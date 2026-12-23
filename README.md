@@ -1,0 +1,19 @@
+# Evaluador UVEG (versión web)
+
+Página web del Evaluador UVEG para el módulo Desarrollo Sustentable, pensada para abrirse en cualquier computadora con navegador (Chrome o Edge en Windows).
+
+## Uso
+
+1. Abre `index.html` desde la página publicada.
+2. La primera vez en esa computadora, entra a **Ajustes** y pega tu clave de Gemini una sola vez. Queda guardada solo en ese navegador y ya no se vuelve a pedir.
+3. En **Evaluar**, adjunta la actividad del alumno (PDF, Word, TXT, imagen o cualquier archivo) y la evaluación se hace en automático: calificación, tabla de la rúbrica EA2 a EA6 y retroalimentación aparecen justo debajo.
+4. Botones extra en Evaluación: archivo de equipos, evidencia de participación de equipo y cronograma de actividades. Equipos y cronograma quedan guardados en ese navegador.
+5. En **Mensajes**, adjunta la lista Excel de alumnos y conexión para detectar quién nunca se ha conectado y quién tiene avance cero, con botoncitos por alumno y asunto y mensaje para copiar por separado. También puedes dictar nombres con el micrófono en Chrome o Edge, o escribirlos.
+
+## Privacidad
+
+Esta versión pública no trae ninguna clave integrada ni datos privados. La clave que pegues, el historial, los alumnos y los archivos guardados quedan únicamente en el navegador de esa computadora (almacenamiento local) y no se suben a ningún servidor de esta página.
+
+## Fechas del módulo
+
+Precargadas: inicio 11 de enero de 2027 y término 3 de febrero de 2027. El cronograma que adjuntes actualiza inicio, término y fechas límite de cada evidencia.
