@@ -17,3 +17,12 @@ Esta versión pública no trae ninguna clave integrada ni datos privados. La cla
 ## Fechas del módulo
 
 Precargadas: inicio 11 de enero de 2027 y término 3 de febrero de 2027. El cronograma que adjuntes actualiza inicio, término y fechas límite de cada evidencia.
+
+## Nuevo módulo
+
+En la pestaña **Nuevo módulo** adjuntas el cronograma del módulo anterior en
+Excel y se te regresa en Excel, en el mismo formato y con solo las fechas
+cambiadas al siguiente módulo, además de un botón para descargarlo en PDF con
+las fechas nuevas. La presentación se sube en PowerPoint (.pptx) y se regresa
+igual en PowerPoint, con solo las fechas cambiadas. El nuevo módulo inicia el
+lunes siguiente al término anterior y dura tres semanas y media.
