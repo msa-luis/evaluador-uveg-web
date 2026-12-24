@@ -46,6 +46,7 @@ details.card summary{font-weight:700;font-size:16px;cursor:pointer;color:#456}
 .alumnoBtns button{margin:0;padding:8px 7px;border-radius:11px;min-height:58px;word-break:break-word;background:#f2f8f2;color:#456;text-align:left;line-height:1.3}
 .alumnoBtns button.sel{background:#14532d;color:#fff;outline:3px solid #a5d6a7}
 .alumnoBtns button b{display:block;font-size:15px}.alumnoBtns button span{display:block;font-size:11px;font-weight:500;opacity:.92}
+.cuadroNuevo{border:3px solid #c8e6c9;border-radius:14px;padding:10px;margin:10px 0;transition:all .3s}.cuadroNuevo.actualizado{border-color:#2e7d32;background:#e8f5e9;box-shadow:0 0 0 4px #a5d6a7,0 4px 16px #2e7d3255}.nuevoResultado{font-weight:700;color:#14532d;margin:8px 0;white-space:pre-line}.nuevoResultado.error{color:#b3261e}
 .toast{position:fixed;left:12px;right:12px;bottom:14px;background:#17301c;color:#fff;padding:12px;border-radius:12px;text-align:center;display:none;z-index:9}
 </style></head><body>
 <header><h1>🌿 Evaluador UVEG</h1><p>Desarrollo Sustentable · Maestro Luis Moreno · Asesor Virtual UVEG</p></header>
@@ -154,12 +155,22 @@ details.card summary{font-weight:700;font-size:16px;cursor:pointer;color:#456}
   <div><label>Inicio del nuevo módulo</label><input id="nuevoInicio" type="date"></div>
   <div><label>Término del nuevo módulo</label><input id="nuevoTermino" type="date"></div></div>
   <p class="small" id="nuevoInfo">Adjunta el cronograma del módulo anterior y calculo el nuevo módulo en automático. Puedes corregir cualquier fecha antes de descargar.</p>
-  <div id="nuevoTablaPrev" style="overflow-x:auto"></div>
+  <div class="extra">
+   <button id="btnDescargarCrono" class="bigbtn" disabled>🔄 Actualizar cronograma</button>
+   <button id="btnDescargarPres" class="bigbtn" disabled>🔄 Actualizar presentación</button>
+  </div>
+  <div id="nuevoCuadro" class="cuadroNuevo">
+   <h3 style="margin-top:0">Cronograma y fechas: anterior → nuevo módulo</h3>
+   <div id="nuevoTablaPrev" style="overflow-x:auto"></div>
+   <p class="nuevoResultado" id="nuevoResultado"></p>
+   <div class="extra" id="nuevoDescargas">
+    <button id="btnBajarCrono" class="bigbtn hidden">⬇️ Descargar cronograma actualizado</button>
+    <button id="btnBajarCronoPdf" class="sec hidden">⬇️ Descargar cronograma en PDF (una página horizontal)</button>
+    <button id="btnBajarPres" class="bigbtn hidden">⬇️ Descargar presentación actualizada</button>
+   </div>
+  </div>
   <p class="small" id="nuevoAviso"></p>
   <div class="extra">
-   <button id="btnDescargarCrono" class="bigbtn" disabled>⬇️ Descargar cronograma actualizado</button>
-   <button id="btnDescargarCronoPdf" class="sec" disabled>⬇️ Descargar cronograma en PDF</button>
-   <button id="btnDescargarPres" class="bigbtn" disabled>⬇️ Descargar presentación actualizada</button>
    <button id="btnAplicarNuevoModulo" class="sec" disabled>✅ Aplicar fechas del nuevo módulo en la app</button>
   </div>
  </div>
@@ -1782,7 +1793,7 @@ function diaComo(dia,referencia){
  return s;}
 function fechaEnPeriodo(iso,inicio,termino,margen){
  if(!iso||!inicio||!termino)return false;
- margen=margen==null?7:margen;
+ margen=margen==null?14:margen;
  return iso>=sumarDiasISO(inicio,-margen)&&iso<=sumarDiasISO(termino,margen);}
 function inferirAnioFecha(dia,mes,inicio,termino){
  if(!inicio||!termino)return "";
@@ -1790,7 +1801,7 @@ function inferirAnioFecha(dia,mes,inicio,termino){
   Number(termino.slice(0,4)),Number(termino.slice(0,4))+1];
  for(var i=0;i<anios.length;i++){
   var iso=fechaISO(anios[i],mes,dia);
-  if(iso&&fechaEnPeriodo(iso,inicio,termino,7))return iso;}
+  if(iso&&fechaEnPeriodo(iso,inicio,termino,14))return iso;}
  return "";}
 function desplazarFechasTextoDetalle(texto,desplazamiento,inicioAnterior,terminoAnterior){
  var t=String(texto==null?"":texto),cambios=[],protegidos=[];
@@ -1805,12 +1816,16 @@ function desplazarFechasTextoDetalle(texto,desplazamiento,inicioAnterior,termino
    fechaAnterior:fechaAnterior,fechaNueva:fechaNueva});}
  function partes(iso){var p=iso.split("-");
   return{anio:Number(p[0]),mes:Number(p[1]),dia:Number(p[2])};}
- function fechaLargaComo(iso,refDia,refMes,conAnio,refAnio){
-  var p=partes(iso);
-  var s=diaComo(p.dia,refDia)+" de "+nombreMesComo(p.mes,refMes);
-  if(conAnio)s+=" de "+(String(refAnio||"").length===2?
-   String(p.anio).slice(2):p.anio);
-  return s;}
+ var iniNuevoISO=sumarDiasISO(inicioAnterior,desplazamiento);
+ var deltaMeses=(Number(iniNuevoISO.slice(0,4))-Number(inicioAnterior.slice(0,4)))*12+
+  (Number(iniNuevoISO.slice(5,7))-Number(inicioAnterior.slice(5,7)));
+ function mesAnioEnPeriodo(anio,mes){
+  var clave=anio*12+mes;
+  return clave>=Number(inicioAnterior.slice(0,4))*12+Number(inicioAnterior.slice(5,7))&&
+   clave<=Number(terminoAnterior.slice(0,4))*12+Number(terminoAnterior.slice(5,7));}
+ function moverMesAnio(anio,mes){
+  var total=anio*12+(mes-1)+deltaMeses;
+  return{anio:Math.floor(total/12),mes:total%12+1};}
  // 1) Rango completo: del lunes 11 de enero de 2027 al viernes 15 de enero de 2027
  var re=new RegExp("\\b(del\\s+|de\\s+)?(?:("+diasSemana+")\\s*,?\\s+)?(\\d{1,2})\\s+de\\s+("+meses+")\\b(?:\\s+de\\s+(\\d{4}))?\\s+(?:al|a|hasta)\\s+(?:("+diasSemana+")\\s*,?\\s+)?(\\d{1,2})\\s+de\\s+("+meses+")\\b(?:\\s+de\\s+(\\d{4}))?","gi");
  t=t.replace(re,function(m,pref,wd1,d1,mes1,anio1,wd2,d2,mes2,anio2){
@@ -1820,8 +1835,8 @@ function desplazarFechasTextoDetalle(texto,desplazamiento,inicioAnterior,termino
    inferirAnioFecha(d2,MESES[mes2.toLowerCase()],inicioAnterior,terminoAnterior);
   if(!iso1||!iso2)return m;
   if(iso2<iso1&&!anio2)iso2=fechaISO(Number(iso2.slice(0,4))+1,MESES[mes2.toLowerCase()],d2);
-  if(!fechaEnPeriodo(iso1,inicioAnterior,terminoAnterior,7)&&
-     !fechaEnPeriodo(iso2,inicioAnterior,terminoAnterior,7))return m;
+  if(!fechaEnPeriodo(iso1,inicioAnterior,terminoAnterior,14)&&
+     !fechaEnPeriodo(iso2,inicioAnterior,terminoAnterior,14))return m;
   var n1=sumarDiasISO(iso1,desplazamiento),n2=sumarDiasISO(iso2,desplazamiento);
   var out=(pref||"")+(wd1?(diaSemanaNombre(n1,wd1)+" "):"")+
    fechaLargaComo(n1,d1,mes1,!!anio1,anio1)+" al "+
@@ -1838,8 +1853,8 @@ function desplazarFechasTextoDetalle(texto,desplazamiento,inicioAnterior,termino
   var mes1=Number(d1)>Number(d2)?(mesN===1?12:mesN-1):mesN;
   var anio1=Number(iso2.slice(0,4))-(Number(d1)>Number(d2)&&mesN===1?1:0);
   var iso1=fechaISO(anio1,mes1,d1);if(!iso1)return m;
-  if(!fechaEnPeriodo(iso1,inicioAnterior,terminoAnterior,7)&&
-     !fechaEnPeriodo(iso2,inicioAnterior,terminoAnterior,7))return m;
+  if(!fechaEnPeriodo(iso1,inicioAnterior,terminoAnterior,14)&&
+     !fechaEnPeriodo(iso2,inicioAnterior,terminoAnterior,14))return m;
   var n1=sumarDiasISO(iso1,desplazamiento),n2=sumarDiasISO(iso2,desplazamiento);
   var p1=partes(n1),p2=partes(n2),out;
   if(p1.mes===p2.mes&&p1.anio===p2.anio)
@@ -1849,22 +1864,53 @@ function desplazarFechasTextoDetalle(texto,desplazamiento,inicioAnterior,termino
    out=(pref||"")+fechaLargaComo(n1,d1,mes,false)+" al "+
     fechaLargaComo(n2,d2,mes,!!anio,anio);
   registrar(m,out,iso1+" a "+iso2,n1+" a "+n2);return proteger(out);});
+ // 2b) Dia-mes abreviado: 11-ene-27, 11/ene/2027, 11 ene 2027, 11-ene
+ re=new RegExp("\\b(\\d{1,2})([-/ ])?("+meses+")\\b\\.?(?:\\2|[-/ ])(\\d{4}|\\d{2})\\b|\\b(\\d{1,2})([-/])("+meses+")\\b\\.?(?!\\s*(?:de\\s+)?\\d)","gi");
+ t=t.replace(re,function(m,d1,sep1,mes1,anio1,d2,sep2,mes2){
+  var d=d1||d2,mes=mes1||mes2,sep=sep1||sep2||"-",anio=anio1;
+  var iso=anio?fechaISO(anio,MESES[mes.toLowerCase()],d):
+   inferirAnioFecha(d,MESES[mes.toLowerCase()],inicioAnterior,terminoAnterior);
+  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))return m;
+  var n=sumarDiasISO(iso,desplazamiento),p=partes(n);
+  var out=diaComo(p.dia,d)+sep+nombreMesComo(p.mes,mes)+
+   (anio?sep+(anio.length===2?String(p.anio).slice(2):p.anio):"");
+  registrar(m,out,iso,n);return proteger(out);});
  // 3) Fecha larga: lunes 11 de enero de 2027 / 11 de enero
  re=new RegExp("\\b(?:("+diasSemana+")\\s*,?\\s+)?(\\d{1,2})\\s+de\\s+("+meses+")\\b(?:\\s+de\\s+(\\d{4}))?","gi");
  t=t.replace(re,function(m,wd,d,mes,anio){
   var iso=anio?fechaISO(anio,MESES[mes.toLowerCase()],d):
    inferirAnioFecha(d,MESES[mes.toLowerCase()],inicioAnterior,terminoAnterior);
-  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,7))return m;
+  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))return m;
   var n=sumarDiasISO(iso,desplazamiento);
   var out=(wd?(diaSemanaNombre(n,wd)+" "):"")+
    fechaLargaComo(n,d,mes,!!anio,anio);
   registrar(m,out,iso,n);return proteger(out);});
+ // 3b) Titulo mes y anio: Ene 2027, enero de 2027, Ene-Feb 2027, ene-27.
+ // Antes "Ene 2027" se leia como dia 20 y salia "Feb 1727".
+ var reMesAnio=new RegExp("\\b("+meses+")\\b\\.?(?:\\s*[-–/]\\s*("+meses+")\\b\\.?)?(\\s+(?:de\\s+|del\\s+)?|\\s*[-/]\\s*)(\\d{4}|\\d{2})\\b","gi");
+ t=t.replace(reMesAnio,function(m,mes1,mes2,sep,anioTxt){
+  var anio=anioTxt.length===2?2000+Number(anioTxt):Number(anioTxt);
+  var n1=MESES[mes1.toLowerCase()],n2=mes2?MESES[mes2.toLowerCase()]:null;
+  if(!mesAnioEnPeriodo(anio,n1)&&!(n2&&mesAnioEnPeriodo(anio,n2)))return m;
+  var a=moverMesAnio(anio,n1),out=nombreMesComo(a.mes,mes1);
+  var anioOut=a.anio;
+  if(n2){var b=moverMesAnio(anio,n2);
+   out+="-"+nombreMesComo(b.mes,mes2);anioOut=b.anio;}
+  out+=sep+(anioTxt.length===2?String(anioOut).slice(2):anioOut);
+  registrar(m,out,anio+"-"+n1,anioOut+"-"+(n2?moverMesAnio(anio,n2).mes:a.mes));
+  return proteger(out);});
+ function fechaLargaComo(iso,refDia,refMes,conAnio,refAnio){
+  var p=partes(iso);
+  var s=diaComo(p.dia,refDia)+" de "+nombreMesComo(p.mes,refMes);
+  if(conAnio)s+=" de "+(String(refAnio||"").length===2?
+   String(p.anio).slice(2):p.anio);
+  return s;}
  // 4) Mes primero: enero 11, 2027
- re=new RegExp("\\b("+meses+")\\b\\.?\\s+(\\d{1,2})(?:\\s*,\\s*(\\d{4}))?","gi");
+ re=new RegExp("\\b("+meses+")\\b\\.?\\s+(\\d{1,2})(?!\\d)(?:\\s*,\\s*(\\d{4}))?","gi");
  t=t.replace(re,function(m,mes,d,anio){
   var iso=anio?fechaISO(anio,MESES[mes.toLowerCase()],d):
    inferirAnioFecha(d,MESES[mes.toLowerCase()],inicioAnterior,terminoAnterior);
-  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,7))return m;
+  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))return m;
   var n=sumarDiasISO(iso,desplazamiento),p=partes(n);
   var out=nombreMesComo(p.mes,mes)+" "+diaComo(p.dia,d)+
    (anio?(", "+p.anio):"");
@@ -1872,14 +1918,14 @@ function desplazarFechasTextoDetalle(texto,desplazamiento,inicioAnterior,termino
  // 5) ISO: 2027-01-11
  t=t.replace(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g,function(m,anio,mes,d){
   var iso=fechaISO(anio,mes,d);
-  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,7))return m;
+  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))return m;
   var n=sumarDiasISO(iso,desplazamiento);
   registrar(m,n,iso,n);return proteger(n);});
  // 6) Numerica: 11/01/2027, 11-01-27, 11.01.2027
  t=t.replace(/\b(\d{1,2})([\/.\-])(\d{1,2})\2(\d{2,4})\b/g,
  function(m,d,sep,mes,anio){
   var iso=fechaISO(anio,mes,d);
-  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,7))return m;
+  if(!iso||!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))return m;
   var n=sumarDiasISO(iso,desplazamiento),p=partes(n);
   var out=diaComo(p.dia,d)+sep+diaComo(p.mes,mes)+sep+
    (anio.length===2?String(p.anio).slice(2):p.anio);
@@ -1917,25 +1963,32 @@ function crearZip(entries){
   (((ahora.getMonth()+1)&15)<<5)|(ahora.getDate()&31);
  entries.forEach(function(e){
   var nombre=encoder.encode(e.nombre),datos=e.datos;
-  var crc=crc32(datos);
+  var intacta=e.crudos&&!e.modificado;
+  var datosZip=intacta?e.crudos:datos;
+  var metodo=intacta?(e.metodo||0):0;
+  var crc=intacta&&e.crc!=null?e.crc:crc32(datos);
   var local=new DataView(new ArrayBuffer(30));
   local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);
-  local.setUint16(6,0x0800,true);local.setUint16(8,0,true);
-  local.setUint16(10,horaDos,true);local.setUint16(12,fechaDos,true);
-  local.setUint32(14,crc,true);local.setUint32(18,datos.length,true);
+  local.setUint16(6,0x0800,true);local.setUint16(8,metodo,true);
+  local.setUint16(10,intacta&&e.horaDos!=null?e.horaDos:horaDos,true);
+  local.setUint16(12,intacta&&e.fechaDos!=null?e.fechaDos:fechaDos,true);
+  local.setUint32(14,crc,true);local.setUint32(18,datosZip.length,true);
   local.setUint32(22,datos.length,true);
   local.setUint16(26,nombre.length,true);local.setUint16(28,0,true);
-  partes.push(new Uint8Array(local.buffer),nombre,datos);
+  partes.push(new Uint8Array(local.buffer),nombre,datosZip);
   var cen=new DataView(new ArrayBuffer(46));
   cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);
   cen.setUint16(6,20,true);cen.setUint16(8,0x0800,true);
-  cen.setUint16(10,0,true);cen.setUint16(12,horaDos,true);
-  cen.setUint16(14,fechaDos,true);cen.setUint32(16,crc,true);
-  cen.setUint32(20,datos.length,true);cen.setUint32(24,datos.length,true);
+  cen.setUint16(10,metodo,true);
+  cen.setUint16(12,intacta&&e.horaDos!=null?e.horaDos:horaDos,true);
+  cen.setUint16(14,intacta&&e.fechaDos!=null?e.fechaDos:fechaDos,true);
+  cen.setUint32(16,crc,true);
+  cen.setUint32(20,datosZip.length,true);cen.setUint32(24,datos.length,true);
   cen.setUint16(28,nombre.length,true);
+  cen.setUint32(38,intacta&&e.attrsExt!=null?e.attrsExt:0,true);
   cen.setUint32(42,offset,true);
   central.push(new Uint8Array(cen.buffer),nombre);
-  offset+=30+nombre.length+datos.length;});
+  offset+=30+nombre.length+datosZip.length;});
  var centralSize=central.reduce(function(s,p){return s+p.length;},0);
  var fin=new DataView(new ArrayBuffer(22));
  fin.setUint32(0,0x06054b50,true);
@@ -1956,17 +2009,20 @@ async function leerZipEntries(buf){
   for(var n=0;n<total&&off+46<=u8.length;n++){
    if(dv.getUint32(off,true)!==0x02014b50)break;
    var metodo=dv.getUint16(off+10,true),comp=dv.getUint32(off+20,true);
+   var crcOrig=dv.getUint32(off+16,true),horaOrig=dv.getUint16(off+12,true),
+    fechaOrig=dv.getUint16(off+14,true),attrsOrig=dv.getUint32(off+38,true);
    var nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),
     clen=dv.getUint16(off+32,true),localOff=dv.getUint32(off+42,true);
    var nombre=new TextDecoder().decode(u8.slice(off+46,off+46+nlen));
-   var datos=new Uint8Array(0);
+   var datos=new Uint8Array(0),crudosOrig=null;
    if(localOff+30<=u8.length&&dv.getUint32(localOff,true)===0x04034b50){
     var lnlen=dv.getUint16(localOff+26,true),
      lelen=dv.getUint16(localOff+28,true);
     var ini=localOff+30+lnlen+lelen;
-    var crudos=u8.slice(ini,ini+comp);
-    datos=metodo===8?await inflar(crudos):crudos;}
-   entries.push({nombre:nombre,datos:datos});
+    crudosOrig=u8.slice(ini,ini+comp);
+    datos=metodo===8?await inflar(crudosOrig):crudosOrig;}
+   entries.push({nombre:nombre,datos:datos,crudos:crudosOrig,metodo:metodo,
+    crc:crcOrig,horaDos:horaOrig,fechaDos:fechaOrig,attrsExt:attrsOrig});
    off+=46+nlen+elen+clen;}
   if(entries.length)return entries;}
  // Respaldo: encabezados locales secuenciales.
@@ -2064,7 +2120,7 @@ function formatosFechaXlsx(files){
  return porEstilo;}
 function columnasFechaXlsx(xmlHoja,shared){
  var columnas={},filas=xmlHoja.match(/<row[^>]*>[\s\S]*?<\/row>/g)||[];
- for(var r=0;r<Math.min(filas.length,6);r++){
+ for(var r=0;r<filas.length;r++){
   (filas[r].match(/<c [^>]*>[\s\S]*?<\/c>|<c [^>]*\/>/g)||[]).forEach(function(c){
    var ref=(c.match(/r="([A-Z]+)\d+"/)||[])[1];if(!ref)return;
    var tipo=(c.match(/t="([^"]+)"/)||[])[1]||"";
@@ -2097,7 +2153,8 @@ async function actualizarArchivoOffice(buf,ext,desplazamiento,
  entries.forEach(function(e){
   var nombre=e.nombre,xml=null;
   function leer(){if(xml==null)xml=xmlTexto(e.datos);return xml;}
-  function guardar(nuevo){if(nuevo!==xml)e.datos=encoder.encode(nuevo);}
+  function guardar(nuevo){if(nuevo!==xml){e.datos=encoder.encode(nuevo);
+   e.modificado=true;}}
   if(ext==="pptx"&&/^ppt\/(slides|notesSlides|slideMasters|slideLayouts|charts)\/[^/]+\.xml$/.test(nombre))
    guardar(desplazarFechasEnParrafosXml(leer(),"a",desplazamiento,
     inicioAnterior,terminoAnterior,cambios));
@@ -2131,9 +2188,10 @@ async function actualizarArchivoOffice(buf,ext,desplazamiento,
     if(!vm)return m;
     var serial=Number(vm[1]);
     if(!(serial>40000&&serial<65000))return m;
-    if(!fechaPorEstilo[estilo]&&!columnas[ref])return m;
     var iso=serialAFechaISO(serial);
-    if(!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,7))return m;
+    if(!fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))return m;
+    // Un numero tipo 46405 dentro del periodo es una fecha de Excel,
+    // aunque no traiga formato de fecha ni encabezado reconocible.
     var nuevoSerial=serial+desplazamiento;
     var nuevaISO=serialAFechaISO(nuevoSerial);
     cambios.push({antes:fechaLarga(iso),despues:fechaLarga(nuevaISO),
@@ -2156,7 +2214,7 @@ function filasCronogramaActualizadas(filas,desplazamiento,
     var serial=Number(texto);
     if(serial>40000&&serial<65000){
      var iso=serialAFechaISO(serial);
-     if(fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,7))
+     if(fechaEnPeriodo(iso,inicioAnterior,terminoAnterior,14))
       return fechaLarga(sumarDiasISO(iso,desplazamiento));}
     return texto;}
    return desplazarFechasTexto(texto,desplazamiento,
@@ -2172,24 +2230,31 @@ function generarPdfCronograma(opciones){
  var filas=(opciones.filas||[]).filter(function(f){
   return f&&f.some(function(c){return String(c||"").trim();});});
  if(!filas.length)filas=[["Sin datos del cronograma"]];
- var nCols=Math.max.apply(null,filas.map(function(f){return f.length;}));
- filas=filas.map(function(f){var r=f.slice();
-  while(r.length<nCols)r.push("");return r;});
- var anchoPagina=842,altoPagina=595,margen=36;
+ // Quitar columnas finales vacias y convertir seriales sueltos a fecha.
+ var nCols=0;
+ filas.forEach(function(f){for(var i=f.length-1;i>=0;i--)
+  if(String(f[i]==null?"":f[i]).trim()){nCols=Math.max(nCols,i+1);break;}});
+ nCols=Math.max(1,nCols);
+ filas=filas.map(function(f){var r=[];
+  for(var i=0;i<nCols;i++){var c=f[i]==null?"":String(f[i]);
+   if(/^\d+(?:\.\d+)?$/.test(c.trim())){var serial=Number(c);
+    if(serial>40000&&serial<65000)c=fechaLarga(serialAFechaISO(serial));}
+   r.push(c);}return r;});
+ // UNA sola pagina horizontal: todo se escala para caber.
+ var anchoPagina=842,altoPagina=595,margen=30;
  var anchoUtil=anchoPagina-margen*2;
  var pesos=[];
- for(var c=0;c<nCols;c++){
-  var maxLen=6;
+ for(var c=0;c<nCols;c++){var maxLen=6;
   filas.forEach(function(f){
-   maxLen=Math.max(maxLen,Math.min(42,String(f[c]||"").length));});
+   maxLen=Math.max(maxLen,Math.min(46,String(f[c]||"").length));});
   pesos.push(maxLen);}
  var sumaPesos=pesos.reduce(function(s,x){return s+x;},0);
  var anchos=pesos.map(function(p){
-  return Math.max(52,anchoUtil*p/sumaPesos);});
+  return Math.max(44,anchoUtil*p/sumaPesos);});
  var sumaAnchos=anchos.reduce(function(s,x){return s+x;},0);
  anchos=anchos.map(function(a){return a*anchoUtil/sumaAnchos;});
  function envolver(texto,ancho,size){
-  var maxChars=Math.max(4,Math.floor(ancho/(size*0.52)));
+  var maxChars=Math.max(3,Math.floor(ancho/(size*0.5)));
   var palabras=String(texto||"").split(/\s+/).filter(Boolean),lineas=[],actual="";
   palabras.forEach(function(p){
    while(p.length>maxChars){
@@ -2200,60 +2265,61 @@ function generarPdfCronograma(opciones){
    else{lineas.push(actual);actual=p;}});
   if(actual||!lineas.length)lineas.push(actual);
   return lineas;}
- var paginas=[],comandos=[],y=0;
- function nuevaPagina(){
-  comandos=[];paginas.push(comandos);y=altoPagina-margen;
-  comandos.push("BT /F2 17 Tf 0.08 0.33 0.18 rg "+margen+" "+y+
-   " Td ("+escaparPdfTexto(opciones.titulo||"Cronograma de actividades")+
-   ") Tj ET");y-=20;
-  if(opciones.subtitulo){
-   comandos.push("BT /F1 11 Tf 0.15 0.19 0.16 rg "+margen+" "+y+
-    " Td ("+escaparPdfTexto(opciones.subtitulo)+") Tj ET");y-=16;}
-  y-=6;}
- function dibujarFila(fila,esEncabezado){
-  var size=esEncabezado?10:10;
-  var celdas=fila.map(function(celda,i){
-   return envolver(celda,anchos[i]-10,size);});
-  var maxLineas=Math.max.apply(null,celdas.map(function(x){return x.length;}));
-  var alto=maxLineas*12+8;
-  if(y-alto<margen+18){nuevaPagina();
-   if(!esEncabezado)dibujarFila(filas[0],true);}
-  var x=margen;
+ var altoTitulo=opciones.subtitulo?52:34;
+ var altoDisponible=altoPagina-margen*2-altoTitulo-14;
+ // Buscar el tamano de letra mas grande que quepa en una pagina.
+ var size=11,celdasPorFila=null,altos=null,altoTotal=0;
+ while(size>=5){
+  celdasPorFila=filas.map(function(fila){
+   return fila.map(function(celda,i){return envolver(celda,anchos[i]-8,size);});});
+  altos=celdasPorFila.map(function(celdas){
+   var ml=Math.max.apply(null,celdas.map(function(x){return x.length;}));
+   return ml*(size*1.22)+5;});
+  altoTotal=altos.reduce(function(s,x){return s+x;},0);
+  if(altoTotal<=altoDisponible)break;
+  size-=0.5;}
+ var escala=altoTotal>altoDisponible?altoDisponible/altoTotal:1;
+ var comandos=[],y=altoPagina-margen;
+ comandos.push("BT /F2 17 Tf 0.08 0.33 0.18 rg "+margen+" "+y+
+  " Td ("+escaparPdfTexto(opciones.titulo||"Cronograma de actividades")+
+  ") Tj ET");y-=20;
+ if(opciones.subtitulo){
+  comandos.push("BT /F1 11 Tf 0.15 0.19 0.16 rg "+margen+" "+y+
+   " Td ("+escaparPdfTexto(opciones.subtitulo)+") Tj ET");y-=16;}
+ y-=8;
+ filas.forEach(function(fila,fi){
+  var esEncabezado=fi===0,alto=altos[fi]*escala,x=margen;
   if(esEncabezado)
    comandos.push("0.85 0.85 0.85 rg "+margen+" "+(y-alto)+" "+
     anchoUtil+" "+alto+" re f");
+  else if(fi%2===0)
+   comandos.push("0.95 0.98 0.95 rg "+margen+" "+(y-alto)+" "+
+    anchoUtil+" "+alto+" re f");
   comandos.push("0.35 0.45 0.36 RG 0.6 w");
-  celdas.forEach(function(lineas,i){
+  celdasPorFila[fi].forEach(function(lineas,i){
    comandos.push(x+" "+(y-alto)+" "+anchos[i]+" "+alto+" re S");
    lineas.forEach(function(linea,li){
     comandos.push("BT /"+(esEncabezado?"F2":"F1")+" "+size+
-     " Tf 0.09 0.19 0.11 rg "+(x+5)+" "+(y-15-li*12)+
+     " Tf 0.09 0.19 0.11 rg "+(x+4)+" "+
+     (y-(size+3)*escala-li*size*1.22*escala)+
      " Td ("+escaparPdfTexto(linea)+") Tj ET");});
    x+=anchos[i];});
-  y-=alto;}
- nuevaPagina();
- filas.forEach(function(fila,i){dibujarFila(fila,i===0);});
- paginas.forEach(function(cmds,i){
-  cmds.push("BT /F1 9 Tf 0.35 0.42 0.36 rg "+margen+" 24 Td ("+
-   escaparPdfTexto("Evaluador UVEG · Desarrollo Sustentable · Página "+
-    (i+1)+" de "+paginas.length)+") Tj ET");});
+  y-=alto;});
+ comandos.push("BT /F1 9 Tf 0.35 0.42 0.36 rg "+margen+" 20 Td ("+
+  escaparPdfTexto("Evaluador UVEG · Desarrollo Sustentable")+") Tj ET");
+ var contenido=comandos.join("\n");
  var objetos=[];
  objetos.push("<< /Type /Catalog /Pages 2 0 R >>");
- var idsPaginas=paginas.map(function(_,i){return 5+i*2;});
- objetos.push("<< /Type /Pages /Kids ["+
-  idsPaginas.map(function(id){return id+" 0 R";}).join(" ")+
-  "] /Count "+paginas.length+" >>");
+ objetos.push("<< /Type /Pages /Kids [5 0 R] /Count 1 >>");
  objetos.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "+
   "/Encoding /WinAnsiEncoding >>");
  objetos.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold "+
   "/Encoding /WinAnsiEncoding >>");
- paginas.forEach(function(cmds,i){
-  var contenido=cmds.join("\n");
-  objetos.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+
-   anchoPagina+" "+altoPagina+"] /Resources << /Font << /F1 3 0 R "+
-   "/F2 4 0 R >> >> /Contents "+(6+i*2)+" 0 R >>");
-  objetos.push("<< /Length "+contenido.length+" >>\nstream\n"+
-   contenido+"\nendstream");});
+ objetos.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+
+  anchoPagina+" "+altoPagina+"] /Resources << /Font << /F1 3 0 R "+
+  "/F2 4 0 R >> >> /Contents 6 0 R >>");
+ objetos.push("<< /Length "+contenido.length+" >>\nstream\n"+
+  contenido+"\nendstream");
  var pdf="%PDF-1.4\n",offsets=[];
  objetos.forEach(function(obj,i){
   offsets.push(pdf.length);
@@ -2267,6 +2333,66 @@ function generarPdfCronograma(opciones){
  var bytes=new Uint8Array(pdf.length);
  for(var i=0;i<pdf.length;i++)bytes[i]=pdf.charCodeAt(i)&0xFF;
  return bytes;}
+function nombreArchivoNuevo(nombre,inicioAnterior,inicioNuevo){
+ nombre=String(nombre||"archivo");
+ var i=nombre.lastIndexOf("."),base=i>0?nombre.slice(0,i):nombre,
+  ext=i>0?nombre.slice(i):"";
+ if(!inicioAnterior||!inicioNuevo)return base+"-nuevo-modulo"+ext;
+ var deltaMeses=(Number(inicioNuevo.slice(0,4))-Number(inicioAnterior.slice(0,4)))*12+
+  (Number(inicioNuevo.slice(5,7))-Number(inicioAnterior.slice(5,7)));
+ var meses=Object.keys(MESES).join("|");
+ var cambio=false;
+ function mover(anio,mes){var t=anio*12+(mes-1)+deltaMeses;
+  return{anio:Math.floor(t/12),mes:t%12+1};}
+ // Mes y anio en el nombre: Ene 2027, enero-2027, Ene-Feb 2027, ene_27
+ var re=new RegExp("\\b("+meses+")\\b\\.?(?:\\s*[-–/]\\s*("+meses+")\\b\\.?)?([\\s_\\-/]+)(\\d{4}|\\d{2})\\b","gi");
+ base=base.replace(re,function(m,mes1,mes2,sep,anioTxt){
+  var anio=anioTxt.length===2?2000+Number(anioTxt):Number(anioTxt);
+  var a=mover(anio,MESES[mes1.toLowerCase()]),out=nombreMesComo(a.mes,mes1);
+  var anioOut=a.anio;
+  if(mes2){var b=mover(anio,MESES[mes2.toLowerCase()]);
+   out+="-"+nombreMesComo(b.mes,mes2);anioOut=b.anio;}
+  cambio=true;
+  return out+sep+(anioTxt.length===2?String(anioOut).slice(2):anioOut);});
+ if(!cambio){
+  // Solo mes: Cronograma Enero, Presentacion ene
+  var re2=new RegExp("\\b("+meses+")\\b\\.?","gi");
+  base=base.replace(re2,function(m,mes){
+   var n=MESES[mes.toLowerCase()];
+   var claveAnt=Number(inicioAnterior.slice(5,7));
+   if(n!==claveAnt&&n!==Number(terminoDesdeInicio(inicioAnterior).slice(5,7)))
+    return m;
+   cambio=true;
+   var a=mover(Number(inicioAnterior.slice(0,4)),n);
+   return nombreMesComo(a.mes,mes);});}
+ if(!cambio){
+  var p=inicioNuevo.split("-");
+  var mesNuevo=nombreMesComo(Number(p[1]),"Ene");
+  base=base.replace(/[\s_\-]+$/,"")+" "+mesNuevo+" "+p[0];}
+ return base+ext;}
+function periodoDesdeArchivo(arch){
+ if(!arch)return null;
+ var fechas=[];
+ if(arch.texto)todasFechasCronograma(arch.texto).forEach(function(f){
+  fechas.push(f.fecha);});
+ (arch.filas||[]).forEach(function(fila){(fila||[]).forEach(function(celda){
+  if(/^\d+(?:\.\d+)?$/.test(String(celda).trim())){
+   var serial=Number(celda);
+   if(serial>40000&&serial<65000)fechas.push(serialAFechaISO(serial));}});});
+ fechas=fechas.filter(Boolean).sort();
+ if(!fechas.length)return null;
+ // Grupo principal: fechas dentro de 60 dias de la mas frecuente/minima util.
+ var inicio=fechas[0],termino=fechas[fechas.length-1];
+ if(diasEntre(inicio,termino)>75){
+  // Quedarse con la ventana de 40 dias con mas fechas.
+  var mejor=null;
+  fechas.forEach(function(f){
+   var dentro=fechas.filter(function(o){
+    return o>=f&&diasEntre(f,o)<=40;});
+   if(!mejor||dentro.length>mejor.length)mejor=dentro;});
+  if(mejor&&mejor.length){inicio=mejor[0];termino=mejor[mejor.length-1];}}
+ if(diasEntre(inicio,termino)<7)termino=terminoDesdeInicio(inicio);
+ return{inicioModulo:inicio,terminoModulo:termino};}
 
 if(typeof document!=="undefined"){
 var $=function(id){return document.getElementById(id);};
@@ -3265,7 +3391,8 @@ async function evaluarConGemini(){var info=$("geminiInfo");
 $("btnGemini").onclick=function(){evaluarConGemini();};
 
 /* Nuevo modulo: interfaz para adecuar cronograma y presentacion. */
-var nuevoModulo={crono:null,pres:null,fechasEA:{},detectado:{}};
+var nuevoModulo={crono:null,pres:null,fechasEA:{},detectado:{},actualizado:{}};
+function invalidarActualizado(){nuevoModulo.actualizado={};var c=$("nuevoCuadro");if(c)c.classList.remove("actualizado");["btnBajarCrono","btnBajarCronoPdf","btnBajarPres"].forEach(function(id){var b=$(id);if(b)b.classList.add("hidden");});var r=$("nuevoResultado");if(r){r.textContent="";r.classList.remove("error");}}
 function descargarBytes(nombre,mime,bytes){
  if(window.Android&&Android.saveFile){
   Android.saveFile(nombre,mime,bytesABase64(bytes));return;}
@@ -3280,6 +3407,8 @@ function mimeOffice(ext){
   pdf:"application/pdf",csv:"text/csv",txt:"text/plain",
   md:"text/markdown"}[ext]||"application/octet-stream";}
 function nombreActualizado(nombre){
+ var d=(typeof datosNuevoModulo==="function")?datosNuevoModulo():null;
+ if(d)return nombreArchivoNuevo(nombre,d.inicioAnterior,d.inicioNuevo);
  var i=String(nombre||"archivo").lastIndexOf(".");
  if(i<=0)return nombre+"-nuevo-modulo";
  return nombre.slice(0,i)+"-nuevo-modulo"+nombre.slice(i);}
@@ -3295,25 +3424,24 @@ function esEditableNuevo(archivo){
   .indexOf(archivo.ext)>=0;}
 function renderNuevoModulo(){
  var d=datosNuevoModulo(),info=$("nuevoInfo"),aviso=$("nuevoAviso");
- var btnC=$("btnDescargarCrono"),btnPdf=$("btnDescargarCronoPdf"),
+ var btnC=$("btnDescargarCrono"),
   btnP=$("btnDescargarPres"),btnA=$("btnAplicarNuevoModulo");
  btnC.disabled=!(d&&esEditableNuevo(nuevoModulo.crono));
- btnPdf.disabled=!(d&&nuevoModulo.crono&&
-  (nuevoModulo.crono.texto||nuevoModulo.crono.filas));
  btnP.disabled=!(d&&esEditableNuevo(nuevoModulo.pres));
  btnA.disabled=!d;
- if(nuevoModulo.crono)
-  btnC.textContent="⬇️ Descargar cronograma actualizado (."+
-   nuevoModulo.crono.ext+")";
- if(nuevoModulo.pres)
-  btnP.textContent="⬇️ Descargar presentación actualizada (."+
-   nuevoModulo.pres.ext+")";
- var avisos=[];
+ btnC.textContent="🔄 Actualizar cronograma"+
+  (nuevoModulo.crono?" (."+nuevoModulo.crono.ext+")":"");
+ btnP.textContent="🔄 Actualizar presentación"+
+  (nuevoModulo.pres?" (."+nuevoModulo.pres.ext+")":"");
+ if(d&&d.desplazamiento===0)
+  avisosExtra="El inicio del nuevo módulo es el mismo que el anterior: no hay fechas que mover. Revisa las fechas del módulo anterior y del nuevo módulo.";
+ var avisos=[],avisosExtra="";
  if(nuevoModulo.pres&&nuevoModulo.pres.ext==="pdf")
   avisos.push("La presentación viene en PDF: para modificarla y descargarla súbela en PowerPoint (.pptx) y se te regresa igual en PowerPoint, con solo las fechas cambiadas.");
  if(nuevoModulo.crono&&!esEditableNuevo(nuevoModulo.crono))
   avisos.push("El cronograma viene en "+nuevoModulo.crono.ext+
    ": de ahí detecto las fechas, pero para descargarlo modificado súbelo en Excel (.xlsx), Word (.docx) o PowerPoint (.pptx); el PDF sí te lo puedo generar con las fechas nuevas.");
+ if(avisosExtra)avisos.push(avisosExtra);
  aviso.textContent=avisos.join(" ");
  if(!d){info.textContent="Adjunta el cronograma del módulo anterior y calculo el nuevo módulo en automático. Puedes corregir cualquier fecha antes de descargar.";
   $("nuevoTablaPrev").innerHTML="";return;}
@@ -3321,7 +3449,7 @@ function renderNuevoModulo(){
   fechaConDia(d.terminoAnterior)+". Nuevo módulo: "+
   fechaConDia(d.inicioNuevo)+" a "+fechaConDia(d.terminoNuevo)+
   ". Todas las fechas del periodo se mueven "+diasTexto(d.desplazamiento)+
-  ", conservando el día de semana. Revisa la tabla y descarga.";
+  ", conservando el día de semana. Oprime Actualizar cronograma y Actualizar presentación; el cuadro se ilumina y desde ahí descargas los archivos ya actualizados.";
  var filasPrev=[],vistos={};
  function agregarFila(origen,etiqueta,antesISO){
   if(!antesISO||!fechaEnPeriodo(antesISO,d.inicioAnterior,d.terminoAnterior,7))
@@ -3397,14 +3525,16 @@ $("archivoNuevoCrono").addEventListener("change",async function(){
     if(!periodo.terminoModulo&&deGemini.terminoModulo)
      periodo.terminoModulo=deGemini.terminoModulo;}
    catch(e2){}}
+  if(!periodo.inicioModulo||!periodo.terminoModulo){
+   var inferido=periodoDesdeArchivo(arch);
+   if(inferido){
+    if(!periodo.inicioModulo)periodo.inicioModulo=inferido.inicioModulo;
+    if(!periodo.terminoModulo)periodo.terminoModulo=inferido.terminoModulo;}}
   nuevoModulo.fechasEA=detectadas;
   nuevoModulo.detectado=periodo;
+  invalidarActualizado();
   if(periodo.inicioModulo)$("nuevoInicioAnterior").value=periodo.inicioModulo;
   if(periodo.terminoModulo)$("nuevoTerminoAnterior").value=periodo.terminoModulo;
-  if(!$("nuevoInicioAnterior").value&&ajustes.inicioModulo)
-   $("nuevoInicioAnterior").value=ajustes.inicioModulo;
-  if(!$("nuevoTerminoAnterior").value&&ajustes.terminoModulo)
-   $("nuevoTerminoAnterior").value=ajustes.terminoModulo;
   if($("nuevoInicioAnterior").value&&!$("nuevoTerminoAnterior").value)
    $("nuevoTerminoAnterior").value=
     terminoDesdeInicio($("nuevoInicioAnterior").value);
@@ -3432,23 +3562,33 @@ $("archivoNuevoPres").addEventListener("change",async function(){
    $("estadoNuevoPres").textContent="Presentación del módulo anterior: "+
     arch.nombre+". Se te regresa en el mismo formato (."+arch.ext+
     ") con solo las fechas cambiadas.";
-  if(!$("nuevoInicioAnterior").value&&ajustes.inicioModulo)
-   $("nuevoInicioAnterior").value=ajustes.inicioModulo;
-  if(!$("nuevoTerminoAnterior").value&&ajustes.terminoModulo)
-   $("nuevoTerminoAnterior").value=ajustes.terminoModulo;
+  invalidarActualizado();
+  if(!$("nuevoInicioAnterior").value||!$("nuevoTerminoAnterior").value){
+   var infPres=periodoDesdeArchivo(arch);
+   if(infPres){
+    if(!$("nuevoInicioAnterior").value)
+     $("nuevoInicioAnterior").value=infPres.inicioModulo;
+    if(!$("nuevoTerminoAnterior").value)
+     $("nuevoTerminoAnterior").value=infPres.terminoModulo;}}
   proponerNuevoDesdeAnterior();
  }catch(e){$("estadoNuevoPres").textContent=
    "No se pudo leer la presentación: "+e.message;renderNuevoModulo();}});
 ["nuevoInicioAnterior","nuevoTerminoAnterior"].forEach(function(id){
- $(id).addEventListener("change",proponerNuevoDesdeAnterior);});
+ $(id).addEventListener("change",function(){
+  invalidarActualizado();proponerNuevoDesdeAnterior();});});
 $("nuevoInicio").addEventListener("change",function(){
+ invalidarActualizado();
  if(this.value)$("nuevoTermino").value=terminoDesdeInicio(this.value);
  renderNuevoModulo();});
-$("nuevoTermino").addEventListener("change",renderNuevoModulo);
-async function descargarArchivoActualizado(arch,etiqueta){
- var d=datosNuevoModulo();
+$("nuevoTermino").addEventListener("change",function(){
+ invalidarActualizado();renderNuevoModulo();});
+async function actualizarArchivoNuevo(arch,etiqueta,clave){
+ var d=datosNuevoModulo(),resultado=$("nuevoResultado");
  if(!arch||!d)return;
  try{
+  if(d.desplazamiento===0){
+   resultado.textContent="No se actualizó nada: el inicio del nuevo módulo es el mismo que el anterior. Revisa las fechas.";
+   resultado.classList.add("error");return;}
   var bytes,cambios;
   if(["xlsx","pptx","docx"].indexOf(arch.ext)>=0){
    var res=await actualizarArchivoOffice(arch.buf,arch.ext,
@@ -3459,15 +3599,50 @@ async function descargarArchivoActualizado(arch,etiqueta){
     d.desplazamiento,d.inicioAnterior,d.terminoAnterior);
    bytes=new TextEncoder().encode(detalle.texto);
    cambios=detalle.cambios;}
-  descargarBytes(nombreActualizado(arch.nombre),mimeOffice(arch.ext),bytes);
-  toast(etiqueta+" actualizado descargado: "+cambios.length+
-   " fecha(s) cambiada(s), todo lo demás quedó igual");
- }catch(e){toast("No se pudo generar el archivo: "+e.message);}}
+  if(!cambios.length){
+   delete nuevoModulo.actualizado[clave];
+   resultado.textContent="No se encontró ninguna fecha del módulo anterior ("+
+    fechaConDia(d.inicioAnterior)+" a "+fechaConDia(d.terminoAnterior)+
+    ") dentro de "+arch.nombre+", así que no se descargó igual. Revisa que el inicio y el término del módulo anterior sean los de ese archivo.";
+   resultado.classList.add("error");
+   toast("Sin fechas para cambiar en "+etiqueta.toLowerCase());
+   return;}
+  var nombreNuevo=nombreArchivoNuevo(arch.nombre,d.inicioAnterior,d.inicioNuevo);
+  nuevoModulo.actualizado[clave]={bytes:bytes,cambios:cambios,
+   nombre:nombreNuevo,ext:arch.ext};
+  $("nuevoCuadro").classList.add("actualizado");
+  var btnBajar=$(clave==="crono"?"btnBajarCrono":"btnBajarPres");
+  btnBajar.textContent="⬇️ Descargar "+nombreNuevo;
+  btnBajar.classList.remove("hidden");
+  if(clave==="crono")$("btnBajarCronoPdf").classList.remove("hidden");
+  var unicas={},lista=[];
+  cambios.forEach(function(c){
+   var k=c.antes+" → "+c.despues;
+   if(!unicas[k]){unicas[k]=true;lista.push(k);}});
+  resultado.classList.remove("error");
+  resultado.textContent="✅ "+etiqueta+" actualizado: "+cambios.length+
+   " fecha(s) cambiada(s) en el interior de "+nombreNuevo+".\n"+
+   lista.slice(0,12).join("\n")+
+   (lista.length>12?"\n… y "+(lista.length-12)+" cambio(s) más.":"")+
+   "\nDescárgalo desde este cuadro iluminado.";
+  toast(etiqueta+" actualizado: "+cambios.length+" fecha(s) cambiada(s)");
+  $("nuevoCuadro").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(e){
+  resultado.textContent="No se pudo actualizar: "+e.message;
+  resultado.classList.add("error");}}
 $("btnDescargarCrono").onclick=function(){
- descargarArchivoActualizado(nuevoModulo.crono,"Cronograma");};
+ actualizarArchivoNuevo(nuevoModulo.crono,"Cronograma","crono");};
 $("btnDescargarPres").onclick=function(){
- descargarArchivoActualizado(nuevoModulo.pres,"Presentación");};
-$("btnDescargarCronoPdf").onclick=function(){
+ actualizarArchivoNuevo(nuevoModulo.pres,"Presentación","pres");};
+$("btnBajarCrono").onclick=function(){
+ var a=nuevoModulo.actualizado.crono;if(!a)return;
+ descargarBytes(a.nombre,mimeOffice(a.ext),a.bytes);
+ toast("Descargando "+a.nombre);};
+$("btnBajarPres").onclick=function(){
+ var a=nuevoModulo.actualizado.pres;if(!a)return;
+ descargarBytes(a.nombre,mimeOffice(a.ext),a.bytes);
+ toast("Descargando "+a.nombre);};
+$("btnBajarCronoPdf").onclick=function(){
  var d=datosNuevoModulo(),arch=nuevoModulo.crono;
  if(!arch||!d)return;
  try{
@@ -3476,14 +3651,15 @@ $("btnDescargarCronoPdf").onclick=function(){
     .map(function(l){return l.split(/\t|;/);});
   filas=filasCronogramaActualizadas(filas,d.desplazamiento,
    d.inicioAnterior,d.terminoAnterior);
+  var nombreBase=nombreArchivoNuevo(arch.nombre,d.inicioAnterior,d.inicioNuevo)
+   .replace(/\.[^.]+$/,"");
   var bytes=generarPdfCronograma({
-   titulo:"Cronograma de actividades · Desarrollo Sustentable",
+   titulo:nombreBase,
    subtitulo:"Nuevo módulo: "+fechaConDia(d.inicioNuevo)+" a "+
     fechaConDia(d.terminoNuevo),
    filas:filas});
-  var nombre=nombreActualizado(arch.nombre).replace(/\.[^.]+$/,"")+".pdf";
-  descargarBytes(nombre,"application/pdf",bytes);
-  toast("Cronograma en PDF descargado con las fechas nuevas");
+  descargarBytes(nombreBase+".pdf","application/pdf",bytes);
+  toast("Cronograma en PDF de una página horizontal descargado");
  }catch(e){toast("No se pudo generar el PDF: "+e.message);}};
 $("btnAplicarNuevoModulo").onclick=function(){
  var d=datosNuevoModulo();if(!d)return;
@@ -3528,5 +3704,5 @@ if(typeof module!=="undefined"&&module.exports){module.exports={RUBRICS:RUBRICS,
  MESSAGE_TYPES:MESSAGE_TYPES,buildMessage:buildMessage,wordCount:wordCount,analizarDictado:analizarDictado,detectarTipoMensaje:detectarTipoMensaje,generarMensajesParaNombres:generarMensajesParaNombres,asuntoMensaje:asuntoMensaje,personalizarMensaje:personalizarMensaje,saludoEstimado:saludoEstimado,
  parseTextoAlumnos:parseTextoAlumnos,parseXlsx:parseXlsx,parseXlsxFilas:parseXlsxFilas,textoXlsx:textoXlsx,parsePptx:parsePptx,filasATexto:filasATexto,parseCronogramaTexto:parseCronogramaTexto,parsePeriodoCronograma:parsePeriodoCronograma,parseCronogramaCompleto:parseCronogramaCompleto,todasFechasCronograma:todasFechasCronograma,diasRestantesModulo:diasRestantesModulo,fraseDiasRestantes:fraseDiasRestantes,sumarDiasISO:sumarDiasISO,siguienteInicioModulo:siguienteInicioModulo,terminoDesdeInicio:terminoDesdeInicio,propuestaSiguienteModulo:propuestaSiguienteModulo,avanzarPeriodoModulo:avanzarPeriodoModulo,fechaConDia:fechaConDia,buscarFechaEnTexto:buscarFechaEnTexto,buscarEquipoEnTexto:buscarEquipoEnTexto,filasAAlumnos:filasAAlumnos,
  parseDocx:parseDocx,promptGemini:promptGemini,validarRespuestaGemini:validarRespuestaGemini,
- resumenRubricas:resumenRubricas,numeroEnLetra:numeroEnLetra,diasTexto:diasTexto,diasEntre:diasEntre,fechaDesdeValor:fechaDesdeValor,esNuncaConexion:esNuncaConexion,parseAvance:parseAvance,textoAFilasConexion:textoAFilasConexion,detectarColumnasConexion:detectarColumnasConexion,detectarInicioModulo:detectarInicioModulo,analizarFilasConexion:analizarFilasConexion,mensajeConexionAlumno:mensajeConexionAlumno,generarMensajesListaConexion:generarMensajesListaConexion,desplazarFechasTexto:desplazarFechasTexto,desplazarFechasTextoDetalle:desplazarFechasTextoDetalle,calcularNuevoModulo:calcularNuevoModulo,actualizarArchivoOffice:actualizarArchivoOffice,crearZip:crearZip,leerZipEntries:leerZipEntries,leerZip:leerZip,generarPdfCronograma:generarPdfCronograma,filasCronogramaActualizadas:filasCronogramaActualizadas,serialAFechaISO:serialAFechaISO,fechaASerial:fechaASerial,fechaEnPeriodo:fechaEnPeriodo};}
+ resumenRubricas:resumenRubricas,numeroEnLetra:numeroEnLetra,diasTexto:diasTexto,diasEntre:diasEntre,fechaDesdeValor:fechaDesdeValor,esNuncaConexion:esNuncaConexion,parseAvance:parseAvance,textoAFilasConexion:textoAFilasConexion,detectarColumnasConexion:detectarColumnasConexion,detectarInicioModulo:detectarInicioModulo,analizarFilasConexion:analizarFilasConexion,mensajeConexionAlumno:mensajeConexionAlumno,generarMensajesListaConexion:generarMensajesListaConexion,desplazarFechasTexto:desplazarFechasTexto,desplazarFechasTextoDetalle:desplazarFechasTextoDetalle,calcularNuevoModulo:calcularNuevoModulo,actualizarArchivoOffice:actualizarArchivoOffice,crearZip:crearZip,leerZipEntries:leerZipEntries,leerZip:leerZip,generarPdfCronograma:generarPdfCronograma,nombreArchivoNuevo:nombreArchivoNuevo,periodoDesdeArchivo:periodoDesdeArchivo,filasCronogramaActualizadas:filasCronogramaActualizadas,serialAFechaISO:serialAFechaISO,fechaASerial:fechaASerial,fechaEnPeriodo:fechaEnPeriodo};}
 </script></body></html>

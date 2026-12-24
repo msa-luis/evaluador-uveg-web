@@ -26,3 +26,5 @@ cambiadas al siguiente módulo, además de un botón para descargarlo en PDF con
 las fechas nuevas. La presentación se sube en PowerPoint (.pptx) y se regresa
 igual en PowerPoint, con solo las fechas cambiadas. El nuevo módulo inicia el
 lunes siguiente al término anterior y dura tres semanas y media.
+
+Nuevo módulo: botones Actualizar cronograma y Actualizar presentación; el cuadro de fechas se ilumina al actualizar y desde ahí se descargan los archivos con nombre y título del nuevo periodo (ej. Cronograma Ene 2027 -> Cronograma Feb 2027), Excel en el mismo formato y PDF en una sola página horizontal. Si no hay fechas que cambiar, avisa y no descarga igual.
