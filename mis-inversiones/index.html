@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <h1>Mis Inversiones Jose <span class="suave" style="font-size:12px">v2026-12-29c</span></h1>
+  <h1>Mis Inversiones Jose <span class="suave" style="font-size:12px">v2026-12-29d</span></h1>
   <button id="btn-tema" type="button">Oscuro / Claro</button>
   <button id="btn-recargar" type="button" hidden>⟳ Recargar</button>
   <button id="btn-guardar" type="button" class="principal" hidden>Guardar cambios</button>
@@ -53,6 +53,13 @@
     <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
        <button id="btn-elegir" type="button" hidden>Elegir mi archivo Excel</button></p>
     <p id="error-entrar" class="suave"></p>
+    <hr>
+    <p class="suave">Si Drive no deja bajarlo, ábrelo directo desde este aparato:
+      elige el Excel que exportaste de la app, edítalo aquí y guarda el archivo actualizado.</p>
+    <p><label class="principal" style="display:inline-block;padding:10px 14px;border-radius:10px;background:var(--acento);color:var(--acento-texto);font-weight:700;cursor:pointer">
+      Abrir mi Excel desde este aparato
+      <input id="archivo-local" type="file" accept=".xlsx" hidden>
+    </label></p>
   </section>
 
   <div id="estado"></div>
@@ -66,8 +73,8 @@
     <button id="btn-cambiar" type="button">Cambiar de archivo</button>
   </p>
 </main>
-<script src="config.js?v=20261229c"></script>
-<script src="app.js?v=20261229c"></script>
+<script src="config.js?v=20261229d"></script>
+<script src="app.js?v=20261229d"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -75,9 +82,15 @@
 const $ = id => document.getElementById(id);
 let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
 let libro = null, foto = {}, ediciones = {}, hojaActual = null;
+let modoLocal = false, bytesLocales = null, nombreLocal = "INV.xlsx";
 const adaptadorDrive = {
-  bajar() {
-    return bajarDeDrive(fetch, archivoId, tokenGoogle);
+  async bajar() {
+    if (modoLocal) return bytesLocales;
+    try { return await bajarConGapi(gapi, archivoId, tokenGoogle); }
+    catch (e1) {
+      try { return await bajarDeDrive(fetch, archivoId, tokenGoogle); }
+      catch (e2) { throw new Error(errorSimpleDrive(e2, "bajar")); }
+    }
   },
   async subir(xlsx) {
     const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/"
@@ -87,7 +100,16 @@ const adaptadorDrive = {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       body: xlsx,
     });
-    if (!r.ok) throw new Error("Drive rechazo la subida (" + r.status + ").");
+    if (modoLocal) {
+      bytesLocales = xlsx;
+      const url = URL.createObjectURL(new Blob([xlsx],
+        { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = nombreLocal.replace(/\.xlsx$/i, "") + "-actualizado.xlsx";
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return;
+    }
+    if (!r.ok) throw new Error("Paso guardar: Drive no aceptó la subida (" + r.status + ").");
   },
 };
 
@@ -233,7 +255,7 @@ $("btn-guardar").onclick = async () => {
   try {
     const r = await guardarCambios(adaptadorDrive, foto, ediciones);
     await cargar();
-    estado("Guardado: " + r.aplicadas + " cambio(s) en tu Drive."
+    estado(modoLocal ? "Excel actualizado descargado en este aparato. Súbelo a tu Drive o impórtalo en la app." : "Guardado: " + r.aplicadas + " cambio(s) en tu Drive."
       + (r.conflictos.length
         ? " " + r.conflictos.length + " valor(es) quedaron guardados en Ajustes > Sincronización de la app."
         : " La app lo jalará al sincronizar."));
@@ -279,6 +301,21 @@ function elegirArchivo() {
 }
 
 $("btn-elegir").onclick = elegirArchivo;
+$("archivo-local").onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  modoLocal = true; nombreLocal = f.name;
+  bytesLocales = new Uint8Array(await f.arrayBuffer());
+  $("btn-guardar").textContent = "Guardar Excel actualizado";
+  try {
+    await cargar();
+    $("panel-entrar").hidden = true;
+    estado("Excel abierto desde este aparato. Edita y toca Guardar Excel actualizado; "
+      + "después súbelo a tu Drive o impórtalo en la app.");
+  } catch (e) {
+    estado("Paso abrir: ese archivo no se pudo abrir como Excel. Elige tu INV.xlsx exportado.");
+    $("btn-reintentar").hidden = true;
+  }
+};
 $("btn-entrar").onclick = () => {
   const cfg = window.CONFIG_GOOGLE || {};
   if (!cfg.clientId || !cfg.apiKey || !cfg.appId) {

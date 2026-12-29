@@ -378,7 +378,7 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
   const intentos = op.intentos || 2;
   const limiteMs = op.limiteMs || 20000;
   const esperar = op.esperar || (ms => new Promise(r => setTimeout(r, ms)));
-  const base = "https://www.googleapis.com/drive/v3/files/"
+  const base = "https://content.googleapis.com/drive/v3/files/"
     + encodeURIComponent(archivoId);
   let ultimoError = null;
   for (let intento = 1; intento <= intentos; intento++) {
@@ -418,4 +418,36 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { leerLibro, metadatosDe, celdasDe, fusionarWeb,
     guardarCambios, serialAFecha, fechaASerial, HOJA_META, bajarDeDrive };
+}
+
+// Ruta principal en navegador: cliente JS oficial de Google (gapi).
+// La peticion directa con fetch a alt=media redirige a otro dominio
+// de Google y Chrome Android la corta («Failed to fetch») aunque el
+// permiso este bien; gapi hace la misma llamada por su transporte.
+async function bajarConGapi(gapi, archivoId, token) {
+  await new Promise((ok, mal) => gapi.load("client", { callback: ok, onerror: mal }));
+  await gapi.client.load("https://www.googleapis.com/discovery/v1/apis/drive/v3/rest");
+  gapi.client.setToken({ access_token: token });
+  const r = await gapi.client.drive.files.get({
+    fileId: archivoId, alt: "media", supportsAllDrives: true });
+  const cuerpo = r && r.body ? r.body : "";
+  if (!cuerpo) throw new Error("Drive entrego el archivo vacio.");
+  const bytes = new Uint8Array(cuerpo.length);
+  for (let i = 0; i < cuerpo.length; i++) bytes[i] = cuerpo.charCodeAt(i) & 0xff;
+  return bytes;
+}
+function errorSimpleDrive(e, paso) {
+  const m = e && e.message ? e.message : "";
+  if (/permiso|ya no está|tardó|Se cortó|vacio|vacío/.test(m)) return m;
+  const codigo = e && (e.status || (e.result && e.result.error && e.result.error.code));
+  if (codigo === 401 || codigo === 403)
+    return "Paso permiso: Google no dio permiso para ese archivo. Entra otra vez con tu cuenta.";
+  if (codigo === 404)
+    return "Paso archivo: ese Excel ya no está en tu Drive. Elige tu INV.xlsx más reciente.";
+  return "Paso " + paso + ": no se pudo bajar tu Excel de Drive. "
+    + "Toca Reintentar, o usa «Abrir mi Excel desde este aparato».";
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports.bajarConGapi = bajarConGapi;
+  module.exports.errorSimpleDrive = errorSimpleDrive;
 }
