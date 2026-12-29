@@ -142,7 +142,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29k</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29l</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -695,6 +695,37 @@ function vistaInicio(cont) {
   filaGbm.onclick = () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0, 0); };
   tarjeta.appendChild(filaGbm);
   cont.appendChild(tarjeta);
+  // Cuadritos a cuadro para distinguir secciones (29-dic-2026).
+  const pend0 = pagos().filter(p => !p.pagado);
+  const hoy0 = serialDeFecha(new Date());
+  const urg0 = pend0.filter(p => p.pago !== null && p.pago - hoy0 <= 3);
+  const sof0 = catalogo ? catalogo.instituciones.filter(i => i.tipo === "SOFIPO").length : 0;
+  const cuad = document.createElement("div");
+  cuad.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0";
+  const defs = [
+    ["🧾","Pagos", urg0.length ? urg0.length + " urgente(s)" : "sin urgentes", "#FF7A6E",
+      () => irA("PAGOS")],
+    ["💰","Inversiones", kpis[0].valor, "#3ECF8E", () => irA("INVERSIONES")],
+    ["🏦","SOFIPO", sof0 + " con NICAP", "#E8B84B",
+      () => { modulo = "invertir"; subInv = "nicap"; pintarTodo(); window.scrollTo(0,0); }],
+    ["💳","Tarjetas", "mejor para hoy ›", "#F5C542",
+      () => { modulo = "tarjetas"; pintarTodo(); window.scrollTo(0,0); }],
+    ["📈","GBM", "ver portafolio ›", "#3ECF8E",
+      () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0,0); }],
+    ["🎯","Invertir", "mejor opción hoy ›", "#E8B84B",
+      () => { modulo = "invertir"; subInv = "comparar"; pintarTodo(); window.scrollTo(0,0); }]];
+  for (const [ic, nombre, dato, color, accion] of defs) {
+    const b = document.createElement("button");
+    b.className = "tarjeta";
+    b.style.cssText = "text-align:left;padding:8px;margin:0;cursor:pointer";
+    b.innerHTML = '<div style="font-size:20px">' + ic + '</div>'
+      + '<div style="font-weight:700;font-size:13px">' + esc(nombre) + '</div>'
+      + '<div style="font-weight:700;font-size:11px;color:' + color + '">'
+      + esc(dato) + '</div>';
+    b.onclick = accion;
+    cuad.appendChild(b);
+  }
+  cont.appendChild(cuad);
   cont.appendChild(bannerMejorTarjeta());
   cont.appendChild(listaTarjetasOrdenadas());
 
