@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <h1>Mis Inversiones Jose <span class="suave" style="font-size:12px">v2026-12-29d</span></h1>
+  <h1>Mis Inversiones Jose <span class="suave" style="font-size:12px">v2026-12-29e</span></h1>
   <button id="btn-tema" type="button">Oscuro / Claro</button>
   <button id="btn-recargar" type="button" hidden>⟳ Recargar</button>
   <button id="btn-guardar" type="button" class="principal" hidden>Guardar cambios</button>
@@ -73,8 +73,8 @@
     <button id="btn-cambiar" type="button">Cambiar de archivo</button>
   </p>
 </main>
-<script src="config.js?v=20261229d"></script>
-<script src="app.js?v=20261229d"></script>
+<script src="config.js?v=20261229e"></script>
+<script src="app.js?v=20261229e"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -264,6 +264,9 @@ $("btn-guardar").onclick = async () => {
   } finally { $("btn-guardar").disabled = false; }
 };
 function falloCarga(e) {
+  if (e && /developer key|api key/i.test(e.message || ""))
+    e = new Error("La clave de Google de la página no fue aceptada. "
+      + "Usa «Abrir mi Excel desde este aparato» mientras se corrige.");
   estado("No se pudo bajar tu información. " + e.message);
   $("error-entrar").textContent = "No se pudo abrir ese archivo. "
     + e.message + " Toca Reintentar o elige tu INV.xlsx más reciente.";
@@ -288,6 +291,14 @@ function elegirArchivo() {
       .addView(vista)
       .setTitle("Elige tu INV.xlsx modificado más recientemente")
       .setCallback(async datos => {
+        if (datos.action === "error" || datos.action === google.picker.Action.ERROR) {
+          $("error-entrar").textContent =
+            "La clave de Google de la página no fue aceptada. "
+            + "No es tu cuenta ni tu archivo: usa «Abrir mi Excel desde este aparato» "
+            + "mientras se corrige.";
+          estado("Paso elegir archivo: la clave de Google de la página no fue aceptada.");
+          return;
+        }
         if (datos.action !== google.picker.Action.PICKED) return;
         archivoId = datos.docs[0].id;
         localStorage.setItem("misInversionesArchivoId", archivoId);
