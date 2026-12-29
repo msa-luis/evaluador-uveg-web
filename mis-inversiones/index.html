@@ -372,6 +372,87 @@ function pagos() {
   return lista.sort((a, b) =>
     (a.pagado - b.pagado) || ((a.pago || 1e9) - (b.pago || 1e9)));
 }
+/* Mejor tarjeta para comprar hoy: con sus fechas tal cual.
+   Dias que gana = hasta el pago del ciclo donde cae la compra de
+   hoy (corte recien pasado = mas dias). No se mueve ninguna fecha. */
+function serialDeFecha(d) {
+  return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+    - Date.UTC(1899, 11, 30)) / 86400000);
+}
+function fechaDeSerial(s) {
+  return new Date(Date.UTC(1899, 11, 30) + Math.round(s) * 86400000);
+}
+function diasQueGana(p) {
+  if (p.corte === null || p.pago === null) return -1;
+  const diaCorte = fechaDeSerial(p.corte).getUTCDate();
+  const diaPago = fechaDeSerial(p.pago).getUTCDate();
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const enMes = (anio, mes, dia) => {
+    const ultimo = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+    return Date.UTC(anio, mes, Math.min(dia, ultimo));
+  };
+  let corte = enMes(hoy.getFullYear(), hoy.getMonth(), diaCorte);
+  if (corte < Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()))
+    corte = enMes(hoy.getFullYear(), hoy.getMonth() + 1, diaCorte);
+  const fc = new Date(corte);
+  let pago = enMes(fc.getUTCFullYear(), fc.getUTCMonth(), diaPago);
+  if (pago <= corte) pago = enMes(fc.getUTCFullYear(), fc.getUTCMonth() + 1, diaPago);
+  return Math.round((pago - Date.UTC(hoy.getFullYear(), hoy.getMonth(),
+    hoy.getDate())) / 86400000);
+}
+function mejorTarjetaHoy() {
+  let mejor = null, mejorDias = -1;
+  for (const p of pagos()) {
+    const d = diasQueGana(p);
+    if (d > mejorDias) { mejorDias = d; mejor = p; }
+  }
+  return mejor ? { p: mejor, dias: mejorDias } : null;
+}
+function bannerMejorTarjeta() {
+  const d = document.createElement("div"); d.className = "tarjeta";
+  const m = libro ? mejorTarjetaHoy() : null;
+  if (!m) {
+    d.innerHTML = "<h3 style=\"margin-top:0\">🏆 Mejor tarjeta para comprar hoy</h3>"
+      + '<p class="suave">Entra con tu Google y elige tu Excel: con tus '
+      + "fechas de corte y pago te digo con cuál comprar para que no "
+      + "se te cobre tan rápido.</p>";
+    return d;
+  }
+  d.innerHTML = "<h3 style=\"margin-top:0\">🏆 Mejor tarjeta para comprar hoy</h3>"
+    + "<p><b>Con " + esc(m.p.nombre) + " puedes hacer un pago hoy y "
+    + "se te va a cobrar en " + m.dias + " días (fecha de pago: "
+    + fechaBonita(m.p.pago) + ").</b></p>"
+    + '<p class="suave">Tu corte: ' + fechaBonita(m.p.corte)
+    + " · Tu pago: " + fechaBonita(m.p.pago)
+    + " (tal cual las pusiste)</p>";
+  d.style.cursor = "pointer";
+  d.onclick = () => { modulo = "midinero"; subMi = "PAGOS";
+    vistaActual = "PAGOS"; pintarTodo(); window.scrollTo(0, 0); };
+  return d;
+}
+function listaTarjetasOrdenadas() {
+  const d = document.createElement("div"); d.className = "tarjeta";
+  let html = "<h3 style=\"margin-top:0\">💳 Tus tarjetas para comprar "
+    + "hoy, de mejor a peor</h3>";
+  const lista = pagos().slice()
+    .sort((a, b) => diasQueGana(b) - diasQueGana(a));
+  if (!lista.length)
+    html += '<p class="suave">Entra con tu Google y elige tu Excel '
+      + "para ver tus tarjetas ordenadas.</p>";
+  lista.forEach((p, i) => {
+    const dias = diasQueGana(p);
+    html += "<p" + (i === 0 ? ' style="font-weight:700"' : "")
+      + ">" + (i + 1) + ". " + esc(p.nombre)
+      + (dias >= 0
+          ? " — se te cobra en " + dias + " días (pago "
+            + fechaBonita(p.pago) + ")"
+          : " — pon tu corte y pago")
+      + (p.corte !== null ? " · corte " + fechaBonita(p.corte) : "")
+      + "</p>";
+  });
+  d.innerHTML = html;
+  return d;
+}
 function nivelPago(p) {
   if (p.pagado) return "gris";
   if (p.pago === null) return "gris";
@@ -614,6 +695,8 @@ function vistaInicio(cont) {
   filaGbm.onclick = () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0, 0); };
   tarjeta.appendChild(filaGbm);
   cont.appendChild(tarjeta);
+  cont.appendChild(bannerMejorTarjeta());
+  cont.appendChild(listaTarjetasOrdenadas());
 
   const pendientes = pagos().filter(p => !p.pagado);
   tituloSeccion(cont, "⏰ Pagos urgentes",
@@ -794,6 +877,8 @@ function vistaTarjetas(cont) {
     tarjetasCat ? "Promociones verificadas el " + tarjetasCat.fecha
       + ". Paga siempre el total: si no, los intereses se comen el cashback."
       : "Cargando catálogo…");
+  cont.appendChild(bannerMejorTarjeta());
+  cont.appendChild(listaTarjetasOrdenadas());
   if (!tarjetasCat) return;
   const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
   tarjeta.innerHTML = "<h3 style=\"margin-top:0\">🧮 ¿Qué tarjeta conviene para esta compra?</h3>"
