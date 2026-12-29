@@ -48,7 +48,8 @@
   <section id="panel-entrar" class="tarjeta">
     <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
     <p class="suave">Sin clave: entras con tu Google y eliges <b>una vez</b>
-      tu archivo Excel de Drive (<b>INV_7.xlsx</b>). La página solo puede ver
+      tu archivo Excel de Drive: tu <b>INV.xlsx modificado más recientemente</b>
+      (no el «anterior» ni versiones viejas). La página solo puede ver
       ese archivo que tú elijas, nada más de tu Drive.</p>
     <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
        <button id="btn-elegir" type="button" hidden>Elegir mi archivo Excel</button></p>
@@ -56,6 +57,7 @@
   </section>
 
   <div id="estado"></div>
+  <p><button id="btn-reintentar" type="button" class="principal" hidden>Reintentar</button></p>
   <nav id="pestanas"></nav>
   <section id="hoja"></section>
   <p id="pie" class="suave" hidden>
@@ -75,12 +77,8 @@ const $ = id => document.getElementById(id);
 let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
 let libro = null, foto = {}, ediciones = {}, hojaActual = null;
 const adaptadorDrive = {
-  async bajar() {
-    const r = await fetch("https://www.googleapis.com/drive/v3/files/"
-      + encodeURIComponent(archivoId) + "?alt=media",
-      { headers: { Authorization: "Bearer " + tokenGoogle } });
-    if (!r.ok) throw new Error("Drive no dejo bajar tu Excel (" + r.status + ").");
-    return new Uint8Array(await r.arrayBuffer());
+  bajar() {
+    return bajarDeDrive(fetch, archivoId, tokenGoogle);
   },
   async subir(xlsx) {
     const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/"
@@ -115,6 +113,7 @@ function colLetras(n) {
 }
 
 async function cargar() {
+  $("btn-reintentar").hidden = true;
   estado("Bajando tu información de Drive…");
   ediciones = {};
   const datos = await adaptadorDrive.bajar();
@@ -236,8 +235,16 @@ $("btn-guardar").onclick = async () => {
     estado("No se pudo guardar y no se subió nada. Tus cambios siguen aquí: " + e.message);
   } finally { $("btn-guardar").disabled = false; }
 };
-$("btn-recargar").onclick = () => cargar().catch(e =>
-  estado("No se pudo bajar tu información: " + e.message));
+function falloCarga(e) {
+  estado("No se pudo bajar tu información. " + e.message);
+  $("error-entrar").textContent = "No se pudo abrir ese archivo. "
+    + e.message + " Toca Reintentar o elige tu INV.xlsx más reciente.";
+  $("btn-reintentar").hidden = false;
+}
+$("btn-reintentar").onclick = () => cargar().then(() => {
+  $("panel-entrar").hidden = true;
+}).catch(falloCarga);
+$("btn-recargar").onclick = () => cargar().catch(falloCarga);
 $("btn-cambiar").onclick = () => elegirArchivo();
 
 function elegirArchivo() {
@@ -251,7 +258,7 @@ function elegirArchivo() {
       .setDeveloperKey(cfg.apiKey)
       .setAppId(cfg.appId)
       .addView(vista)
-      .setTitle("Elige tu archivo Excel (INV_7.xlsx)")
+      .setTitle("Elige tu INV.xlsx modificado más recientemente")
       .setCallback(async datos => {
         if (datos.action !== google.picker.Action.PICKED) return;
         archivoId = datos.docs[0].id;
@@ -259,9 +266,7 @@ function elegirArchivo() {
         try {
           await cargar();
           $("panel-entrar").hidden = true;
-        } catch (e) {
-          $("error-entrar").textContent = "No se pudo abrir ese archivo: " + e.message;
-        }
+        } catch (e) { falloCarga(e); }
       })
       .build().setVisible(true);
   });

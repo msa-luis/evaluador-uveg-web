@@ -367,7 +367,55 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
   return { aplicadas: Object.keys(aplicar).length, conflictos };
 }
 
+// ---------- bajar de Drive con reintentos ----------
+// La descarga alt=media redirige a otro dominio de Google y en el
+// navegador esa redireccion a veces corta la peticion («Failed to
+// fetch») aunque el archivo y el permiso esten bien. Por eso:
+// reintentos con espera, tiempo limite por intento y errores en
+// simple. Un 401/403/404 no se reintenta: es permiso o archivo.
+async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
+  const op = opciones || {};
+  const intentos = op.intentos || 3;
+  const limiteMs = op.limiteMs || 60000;
+  const esperar = op.esperar || (ms => new Promise(r => setTimeout(r, ms)));
+  const base = "https://www.googleapis.com/drive/v3/files/"
+    + encodeURIComponent(archivoId);
+  let ultimoError = null;
+  for (let intento = 1; intento <= intentos; intento++) {
+    const controlador = typeof AbortController !== "undefined"
+      ? new AbortController() : null;
+    const temporizador = controlador
+      ? setTimeout(() => controlador.abort(), limiteMs) : null;
+    try {
+      const r = await fetchImpl(base + "?alt=media&supportsAllDrives=true", {
+        headers: { Authorization: "Bearer " + token },
+        credentials: "omit",
+        mode: "cors",
+        cache: "no-store",
+        ...(controlador ? { signal: controlador.signal } : {}),
+      });
+      if (r.ok) return new Uint8Array(await r.arrayBuffer());
+      if (r.status === 401 || r.status === 403)
+        throw new Error("Google no dio permiso para abrir ese archivo. "
+          + "Entra otra vez con tu cuenta y elige tu INV.xlsx más reciente.");
+      if (r.status === 404)
+        throw new Error("Ese archivo ya no está en tu Drive. "
+          + "Elige tu INV.xlsx modificado más recientemente.");
+      ultimoError = new Error("Drive respondió " + r.status + " al bajar tu Excel.");
+    } catch (e) {
+      if (/no dio permiso|ya no está/.test(e.message)) throw e;
+      ultimoError = e && e.name === "AbortError"
+        ? new Error("Drive tardó demasiado en entregar tu Excel.")
+        : new Error("Se cortó la conexión al bajar tu Excel de Drive.");
+    } finally {
+      if (temporizador) clearTimeout(temporizador);
+    }
+    if (intento < intentos) await esperar(1200 * intento);
+  }
+  throw ultimoError || new Error("No se pudo bajar tu Excel de Drive.");
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { leerLibro, metadatosDe, celdasDe, fusionarWeb,
-    guardarCambios, serialAFecha, fechaASerial, HOJA_META };
+    guardarCambios, serialAFecha, fechaASerial, HOJA_META, bajarDeDrive };
 }
