@@ -473,7 +473,7 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
     const enDrive = celdasDrive[clave] || { t: "x" };
     if (!valoresIguales(enDrive, ed))
       throw new Error("El cambio no quedó en tu Excel de Drive. "
-        + "Revisa que elegiste DondeInvertirJose.xlsx de tu carpeta "
+        + "Revisa que elegiste INV_IA_LM.xlsx de tu carpeta "
         + "de respaldo y toca Guardar otra vez.");
   }
   return { aplicadas: Object.keys(aplicar).length, conflictos };
@@ -509,10 +509,10 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
       if (r.ok) return new Uint8Array(await r.arrayBuffer());
       if (r.status === 401 || r.status === 403)
         throw new Error("Google no dio permiso para abrir ese archivo. "
-          + "Entra otra vez con tu cuenta y elige DondeInvertirJose.xlsx de tu carpeta de respaldo.");
+          + "Entra otra vez con tu cuenta y elige INV_IA_LM.xlsx de tu carpeta de respaldo.");
       if (r.status === 404)
         throw new Error("Ese archivo ya no está en tu Drive. "
-          + "Elige DondeInvertirJose.xlsx de tu carpeta de respaldo.");
+          + "Elige INV_IA_LM.xlsx de tu carpeta de respaldo.");
       ultimoError = new Error("Drive respondió " + r.status + " al bajar tu Excel.");
     } catch (e) {
       if (/no dio permiso|ya no está/.test(e.message)) throw e;
@@ -556,7 +556,7 @@ function errorSimpleDrive(e, paso) {
   if (codigo === 401 || codigo === 403)
     return "Paso permiso: Google no dio permiso para ese archivo. Entra otra vez con tu cuenta.";
   if (codigo === 404)
-    return "Paso archivo: ese Excel ya no está en tu Drive. Elige DondeInvertirJose.xlsx de tu carpeta de respaldo.";
+    return "Paso archivo: ese Excel ya no está en tu Drive. Elige INV_IA_LM.xlsx de tu carpeta de respaldo.";
   return "Paso " + paso + ": no se pudo bajar tu Excel de Drive. "
     + "Toca Reintentar, o usa «Abrir mi Excel desde este aparato».";
 }
