@@ -1,0 +1,373 @@
+"use strict";
+/*
+ * Mis Inversiones Jose — pagina web (solo la carcasa).
+ * Esta pagina NO trae ningun dato de Jose: entra con su cuenta de
+ * Google y elige su archivo Excel de Drive una vez (Picker, alcance
+ * minimo drive.file). Guardar = bajar ese mismo archivo, fusionar
+ * cambio por cambio y subirlo; nunca se sobrescribe sin leer y el
+ * valor que pierde un conflicto queda guardado. La app jala esos
+ * cambios al sincronizar su matriz.
+ */
+const HOJA_META = "SINCRONIZACION";
+
+// ---------- zip minimo (leer deflate, escribir stored) ----------
+const CRC_TABLA = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = -1;
+  for (let i = 0; i < bytes.length; i++)
+    c = (c >>> 8) ^ CRC_TABLA[(c ^ bytes[i]) & 0xff];
+  return (c ^ -1) >>> 0;
+}
+async function inflar(bytes) {
+  if (typeof require !== "undefined") {
+    try { return new Uint8Array(require("zlib").inflateRawSync(Buffer.from(bytes))); }
+    catch (e) { /* navegador */ }
+  }
+  const ds = new DecompressionStream("deflate-raw");
+  const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(buf);
+}
+async function descomprimirZip(datos) {
+  const dv = new DataView(datos.buffer, datos.byteOffset, datos.byteLength);
+  const partes = new Map();
+  let i = 0;
+  while (i + 30 <= datos.length && dv.getUint32(i, true) === 0x04034b50) {
+    const metodo = dv.getUint16(i + 8, true);
+    const tamComp = dv.getUint32(i + 18, true);
+    const nNombre = dv.getUint16(i + 26, true);
+    const nExtra = dv.getUint16(i + 28, true);
+    const nombre = new TextDecoder().decode(datos.subarray(i + 30, i + 30 + nNombre));
+    const ini = i + 30 + nNombre + nExtra;
+    const comp = datos.subarray(ini, ini + tamComp);
+    partes.set(nombre, metodo === 8 ? await inflar(comp) : new Uint8Array(comp));
+    i = ini + tamComp;
+  }
+  if (!partes.size) throw new Error("El archivo bajado no es un Excel valido.");
+  return partes;
+}
+function comprimirZip(partes) {
+  const enc = new TextEncoder();
+  const trozos = [], central = [];
+  let offset = 0;
+  for (const [nombre, datos] of partes) {
+    const nb = enc.encode(nombre), crc = crc32(datos);
+    const cab = new DataView(new ArrayBuffer(30));
+    cab.setUint32(0, 0x04034b50, true); cab.setUint16(4, 20, true);
+    cab.setUint32(14, crc, true);
+    cab.setUint32(18, datos.length, true); cab.setUint32(22, datos.length, true);
+    cab.setUint16(26, nb.length, true);
+    trozos.push(new Uint8Array(cab.buffer), nb, datos);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true); cen.setUint32(16, crc, true);
+    cen.setUint32(20, datos.length, true); cen.setUint32(24, datos.length, true);
+    cen.setUint16(28, nb.length, true); cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nb);
+    offset += 30 + nb.length + datos.length;
+  }
+  let tamCentral = 0; central.forEach(t => tamCentral += t.length);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true);
+  fin.setUint16(8, partes.size, true); fin.setUint16(10, partes.size, true);
+  fin.setUint32(12, tamCentral, true); fin.setUint32(16, offset, true);
+  const todo = [...trozos, ...central, new Uint8Array(fin.buffer)];
+  const salida = new Uint8Array(todo.reduce((a, t) => a + t.length, 0));
+  let p = 0; todo.forEach(t => { salida.set(t, p); p += t.length; });
+  return salida;
+}
+
+// ---------- leer el libro (valores tal cual, formulas con su cache) ----------
+function desescaparXml(s) {
+  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+    .replace(/&amp;/g, "&");
+}
+function escaparXml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function attr(tag, nombre) {
+  const m = tag.match(new RegExp(nombre.replace(":", "\\:") + '="([^"]*)"'));
+  return m ? desescaparXml(m[1]) : "";
+}
+function textoDe(bytes) { return new TextDecoder().decode(bytes); }
+
+function estilosFecha(partes) {
+  // indices de estilo (s="n") cuyo formato es fecha: para mostrar dd/mm/aaaa
+  const fechas = new Set();
+  const xml = partes.has("xl/styles.xml") ? textoDe(partes.get("xl/styles.xml")) : "";
+  if (!xml) return fechas;
+  const formatos = {};
+  for (const m of xml.matchAll(/<numFmt[^>]*numFmtId="(\d+)"[^>]*formatCode="([^"]*)"/g))
+    formatos[m[1]] = desescaparXml(m[2]);
+  const xfs = (xml.match(/<cellXfs[\s\S]*?<\/cellXfs>/) || [""])[0];
+  const lista = [...xfs.matchAll(/<xf\b[^>]*>/g)];
+  lista.forEach((m, idx) => {
+    const id = attr(m[0], "numFmtId");
+    const codigo = formatos[id] || "";
+    if ((+id >= 14 && +id <= 22) || /[dmy]/i.test(codigo.replace(/"[^"]*"/g, "")))
+      fechas.add(idx);
+  });
+  return fechas;
+}
+
+async function leerLibro(datos) {
+  const partes = await descomprimirZip(datos);
+  const compartidos = [];
+  if (partes.has("xl/sharedStrings.xml")) {
+    const xml = textoDe(partes.get("xl/sharedStrings.xml"));
+    for (const si of xml.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
+      let t = "";
+      for (const m of si[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)) t += desescaparXml(m[1]);
+      compartidos.push(t);
+    }
+  }
+  const rels = {};
+  if (partes.has("xl/_rels/workbook.xml.rels")) {
+    const xml = textoDe(partes.get("xl/_rels/workbook.xml.rels"));
+    for (const m of xml.matchAll(/<Relationship\b[^>]*>/g)) {
+      let destino = attr(m[0], "Target").replace(/^\//, "");
+      if (!destino.startsWith("xl/")) destino = "xl/" + destino;
+      rels[attr(m[0], "Id")] = destino;
+    }
+  }
+  const wb = textoDe(partes.get("xl/workbook.xml") || new Uint8Array());
+  const fechas = estilosFecha(partes);
+  const hojas = [];
+  for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
+    const nombre = attr(m[0], "name");
+    const archivo = rels[attr(m[0], "r:id")] || "";
+    const celdas = {};
+    const xml = partes.has(archivo) ? textoDe(partes.get(archivo)) : "";
+    for (const c of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g)) {
+      const attrs = c[1] || c[3] || "", dentro = c[2] || "";
+      const coord = attr(attrs, "r");
+      if (!coord) continue;
+      const tipo = attr(attrs, "t"), estilo = attr(attrs, "s");
+      const f = dentro.match(/<f[^>]*>([\s\S]*?)<\/f>/);
+      const v = dentro.match(/<v>([\s\S]*?)<\/v>/);
+      let celda = null;
+      if (f) celda = { t: "f", v: desescaparXml(f[1]),
+                       cache: v ? desescaparXml(v[1]) : null };
+      else if (tipo === "s" && v)
+        celda = { t: "s", v: compartidos[parseInt(v[1], 10)] ?? "" };
+      else if (tipo === "inlineStr") {
+        let t = "";
+        for (const mm of dentro.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)) t += desescaparXml(mm[1]);
+        celda = { t: "s", v: t };
+      } else if ((tipo === "str" || tipo === "e") && v)
+        celda = { t: "s", v: desescaparXml(v[1]) };
+      else if (v && v[1].trim() !== "") celda = { t: "n", v: parseFloat(v[1]) };
+      if (celda) {
+        if (estilo !== "") celda.s = +estilo;
+        if (celda.t === "n" && fechas.has(+estilo)) celda.esFecha = true;
+        celdas[coord] = celda;
+      }
+    }
+    hojas.push({ nombre, archivo, celdas });
+  }
+  return { partes, hojas };
+}
+
+function metadatosDe(libro) {
+  const hoja = libro.hojas.find(h => h.nombre === HOJA_META);
+  if (!hoja) return null;
+  let sb = "";
+  for (let fila = 1; ; fila++) {
+    const c = hoja.celdas["A" + fila];
+    if (!c) break;
+    sb += c.v;
+  }
+  try { return sb ? JSON.parse(sb) : null; } catch (e) { return null; }
+}
+
+// ---------- fechas tal cual: serial Excel <-> dd/mm/aaaa, sin mover ----------
+function serialAFecha(serial) {
+  const d = new Date(Date.UTC(1899, 11, 30) + Math.round(serial) * 86400000);
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  return dd + "/" + mm + "/" + d.getUTCFullYear();
+}
+function fechaASerial(texto) {
+  const m = String(texto).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const ms = Date.UTC(+m[3], +m[2] - 1, +m[1]);
+  const d = new Date(ms);
+  if (d.getUTCDate() !== +m[1] || d.getUTCMonth() !== +m[2] - 1) return null;
+  return Math.round((ms - Date.UTC(1899, 11, 30)) / 86400000);
+}
+
+// ---------- aplicar ediciones sobre el libro fresco (formato intacto) ----------
+function aplicarEdiciones(partes, libro, ediciones) {
+  // ediciones: {"HOJA!A1": {t:"n"|"s"|"x", v}} — solo se toca esa celda,
+  // conservando su estilo (s="n") y todo lo demas del libro.
+  const porHoja = {};
+  for (const clave of Object.keys(ediciones)) {
+    const i = clave.lastIndexOf("!");
+    (porHoja[clave.slice(0, i)] = porHoja[clave.slice(0, i)] || {})[clave.slice(i + 1)]
+      = ediciones[clave];
+  }
+  for (const hoja of libro.hojas) {
+    const cambios = porHoja[hoja.nombre];
+    if (!cambios || !partes.has(hoja.archivo)) continue;
+    let xml = textoDe(partes.get(hoja.archivo));
+    for (const [coord, cambio] of Object.entries(cambios)) {
+      const fila = coord.replace(/[^0-9]/g, "");
+      const re = new RegExp('<c\\b[^>]*\\br="' + coord + '"[^>]*(?:/>|>[\\s\\S]*?</c>)');
+      const actual = xml.match(re);
+      const estilo = actual ? attr(actual[0], "s") : "";
+      const sAttr = estilo !== "" ? ' s="' + estilo + '"' : "";
+      let nueva;
+      if (cambio.t === "n") nueva = '<c r="' + coord + '"' + sAttr + "><v>" + cambio.v + "</v></c>";
+      else if (cambio.t === "s") nueva = '<c r="' + coord + '"' + sAttr
+        + ' t="inlineStr"><is><t>' + escaparXml(cambio.v) + "</t></is></c>";
+      else nueva = '<c r="' + coord + '"' + sAttr + "/>";
+      if (actual) xml = xml.replace(re, nueva);
+      else {
+        const reFila = new RegExp('(<row\\b[^>]*\\br="' + fila + '"[^>]*>)');
+        if (reFila.test(xml)) xml = xml.replace(reFila, "$1" + nueva);
+        else xml = xml.replace("</sheetData>",
+          '<row r="' + fila + '">' + nueva + "</row></sheetData>");
+      }
+    }
+    partes.set(hoja.archivo, new TextEncoder().encode(xml));
+  }
+  partes.delete("xl/calcChain.xml");
+  return partes;
+}
+
+function ponerMetadatos(partes, libro, meta) {
+  const json = JSON.stringify(meta);
+  const hoja = libro.hojas.find(h => h.nombre === HOJA_META);
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  let fila = 1;
+  for (let i = 0; i < json.length; i += 30000, fila++)
+    xml += '<row r="' + fila + '"><c r="A' + fila + '" t="inlineStr"><is><t>'
+      + escaparXml(json.slice(i, i + 30000)) + "</t></is></c></row>";
+  xml += "</sheetData></worksheet>";
+  if (hoja && partes.has(hoja.archivo)) {
+    partes.set(hoja.archivo, new TextEncoder().encode(xml));
+    return partes;
+  }
+  // Primera vez desde la web: hoja muy oculta, como hace la app.
+  let n = 1;
+  while (partes.has("xl/worksheets/sheet" + n + ".xml")) n++;
+  const archivo = "xl/worksheets/sheet" + n + ".xml";
+  let wb = textoDe(partes.get("xl/workbook.xml"));
+  const ids = [...wb.matchAll(/sheetId="(\d+)"/g)].map(m => +m[1]);
+  const nuevoId = Math.max(0, ...ids) + 1, rid = "rIdFusion" + nuevoId;
+  wb = wb.replace("</sheets>", '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="' + HOJA_META + '" sheetId="' + nuevoId
+    + '" state="veryHidden" r:id="' + rid + '"/></sheets>');
+  partes.set("xl/workbook.xml", new TextEncoder().encode(wb));
+  const relRuta = "xl/_rels/workbook.xml.rels";
+  let rels = textoDe(partes.get(relRuta));
+  rels = rels.replace("</Relationships>", '<Relationship Id="' + rid
+    + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"'
+    + ' Target="' + archivo.slice(3) + '"/></Relationships>');
+  partes.set(relRuta, new TextEncoder().encode(rels));
+  let ct = textoDe(partes.get("[Content_Types].xml"));
+  ct = ct.replace("</Types>", '<Override PartName="/' + archivo
+    + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  partes.set("[Content_Types].xml", new TextEncoder().encode(ct));
+  partes.set(archivo, new TextEncoder().encode(xml));
+  return partes;
+}
+
+// ---------- fusion: lo de la web + lo que cambio fuera, sin borrar ----------
+function valoresIguales(a, b) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  if (a.t !== b.t) return false;
+  if (a.t === "x") return true;
+  if (a.t === "n") return Math.abs(a.v - b.v) < 1e-9;
+  return String(a.v) === String(b.v);
+}
+function celdasDe(libro) {
+  const salida = {};
+  for (const hoja of libro.hojas) {
+    if (hoja.nombre === HOJA_META) continue;
+    for (const [coord, c] of Object.entries(hoja.celdas))
+      if (c.t !== "f") salida[hoja.nombre + "!" + coord] = { t: c.t, v: c.v };
+  }
+  return salida;
+}
+/**
+ * foto = celdas como se cargaron; edicionesWeb = {clave:{t,v,cuando}};
+ * libroFresco = recien bajado. Devuelve {aplicar, conflictos}:
+ * cambios de fuera y de la web en celdas distintas sobreviven todos;
+ * misma celda: gana el mas reciente y el perdedor queda guardado.
+ */
+function fusionarWeb(foto, edicionesWeb, libroFresco) {
+  const frescas = celdasDe(libroFresco);
+  const meta = metadatosDe(libroFresco) || {};
+  const registros = meta.registros || {};
+  const aplicar = {}, conflictos = [];
+  for (const [clave, ed] of Object.entries(edicionesWeb)) {
+    const fuera = frescas[clave] || { t: "x" };
+    const antes = foto[clave] || { t: "x" };
+    const cambioFuera = !valoresIguales(fuera, antes);
+    if (!cambioFuera || valoresIguales(fuera, ed)) { aplicar[clave] = ed; continue; }
+    const reg = registros["celda:" + clave];
+    const cuandoFuera = reg ? reg.cuando || 0 : 0;
+    const ganaWeb = (ed.cuando || 0) >= cuandoFuera;
+    const gana = ganaWeb ? ed : fuera, pierde = ganaWeb ? fuera : ed;
+    if (ganaWeb) aplicar[clave] = ed;
+    conflictos.push({
+      clave: "celda:" + clave,
+      valorGuardado: pierde, cuandoGuardado: ganaWeb ? cuandoFuera : ed.cuando || 0,
+      equipoGuardado: ganaWeb ? "Drive" : "Página web",
+      valorActual: gana, cuandoActual: ganaWeb ? ed.cuando || 0 : cuandoFuera,
+      equipoActual: ganaWeb ? "Página web" : "Drive",
+      motivo: "La misma celda se cambió en la página web y fuera de ella; quedó el cambio más reciente.",
+      detectado: Date.now(),
+    });
+  }
+  return { aplicar, conflictos };
+}
+
+// ---------- guardar en el MISMO archivo de Drive ----------
+// adaptador = { bajar():Promise<Uint8Array>, subir(xlsx):Promise<void> }
+// En la pagina lo da Drive API (archivo elegido con Picker); en la
+// prueba local, un Excel ficticio en memoria.
+async function guardarCambios(adaptador, foto, edicionesWeb) {
+  const datos = await adaptador.bajar();
+  const libro = await leerLibro(datos);
+  const { aplicar, conflictos } = fusionarWeb(foto, edicionesWeb, libro);
+  const meta = metadatosDe(libro) || { versionFusion: 1, registros: {}, conflictos: [] };
+  meta.versionFusion = 1; meta.versionApp = "web";
+  meta.equipo = "web"; meta.equipoNombre = "Página web";
+  meta.cuando = Date.now();
+  meta.registros = meta.registros || {};
+  for (const [claveCelda, ed] of Object.entries(aplicar)) {
+    meta.registros["celda:" + claveCelda] = {
+      v: { t: ed.t, ...(ed.t === "x" ? {} : { v: ed.v }) },
+      cuando: ed.cuando || Date.now(), equipo: "web",
+      equipoNombre: "Página web",
+      opId: "web-" + Date.now() + "-" + Math.random().toString(36).slice(2),
+      ...(ed.t === "x" ? { borrado: true } : {}),
+    };
+  }
+  meta.conflictos = [...(meta.conflictos || []), ...conflictos].slice(-100);
+  let partes = aplicarEdiciones(libro.partes, libro, aplicar);
+  partes = ponerMetadatos(partes, libro, meta);
+  const xlsx = comprimirZip(partes);
+  const releido = await leerLibro(xlsx);
+  const visibles = releido.hojas.filter(h => h.nombre !== HOJA_META);
+  if (!visibles.length || visibles.every(h => !Object.keys(h.celdas).length))
+    throw new Error("El Excel salio en blanco; no se subio nada.");
+  await adaptador.subir(xlsx);
+  return { aplicadas: Object.keys(aplicar).length, conflictos };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { leerLibro, metadatosDe, celdasDe, fusionarWeb,
+    guardarCambios, serialAFecha, fechaASerial, HOJA_META };
+}

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis Inversiones Jose</title>
+<style>
+  :root{--fondo:#f4f5f7;--tarjeta:#fff;--texto:#17202b;--suave:#5c6a7a;
+    --borde:#d7dde5;--acento:#b8860b;--acento-texto:#fff;--cambio:#fff3cd}
+  body.oscuro{--fondo:#10151c;--tarjeta:#1a222d;--texto:#eef3f8;--suave:#9fb0c1;
+    --borde:#2c3947;--acento:#d4a017;--acento-texto:#17202b;--cambio:#4a3d10}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--fondo);color:var(--texto)}
+  header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--tarjeta);
+    border-bottom:1px solid var(--borde);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;flex:1;min-width:160px}
+  button{font-size:15px;padding:10px 14px;border-radius:10px;border:1px solid var(--borde);
+    background:var(--tarjeta);color:var(--texto);cursor:pointer}
+  button.principal{background:var(--acento);color:var(--acento-texto);font-weight:700;border:none}
+  button:disabled{opacity:.5;cursor:default}
+  main{padding:10px 12px;max-width:1400px;margin:auto}
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px;margin:10px 0}
+  textarea{width:100%;font-size:15px;padding:12px;border-radius:10px;border:1px solid var(--borde);
+    background:var(--fondo);color:var(--texto)}
+  .suave{color:var(--suave);font-size:14px}
+  #estado{font-size:15px;margin:8px 0;min-height:20px}
+  #pestanas{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  #pestanas button.activa{background:var(--acento);color:var(--acento-texto);font-weight:700;border:none}
+  .tabla{overflow:auto;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta)}
+  table{border-collapse:collapse;font-size:14px}
+  td{border-bottom:1px solid var(--borde);padding:2px;min-width:92px}
+  td.coord{color:var(--suave);font-size:11px;min-width:34px;text-align:right;padding-right:6px}
+  td input{width:100%;font-size:14px;padding:7px 8px;border:1px solid transparent;border-radius:8px;
+    background:transparent;color:var(--texto)}
+  td input:focus{border-color:var(--acento);outline:none;background:var(--fondo)}
+  td input.cambiada{background:var(--cambio)}
+  td .formula{padding:7px 8px;color:var(--suave)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mis Inversiones Jose</h1>
+  <button id="btn-tema" type="button">Oscuro / Claro</button>
+  <button id="btn-recargar" type="button" hidden>⟳ Recargar</button>
+  <button id="btn-guardar" type="button" class="principal" hidden>Guardar cambios</button>
+</header>
+<main>
+  <section id="panel-entrar" class="tarjeta">
+    <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
+    <p class="suave">Sin clave: entras con tu Google y eliges <b>una vez</b>
+      tu archivo Excel de Drive (<b>INV_7.xlsx</b>). La página solo puede ver
+      ese archivo que tú elijas, nada más de tu Drive.</p>
+    <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
+       <button id="btn-elegir" type="button" hidden>Elegir mi archivo Excel</button></p>
+    <p id="error-entrar" class="suave"></p>
+  </section>
+
+  <div id="estado"></div>
+  <nav id="pestanas"></nav>
+  <section id="hoja"></section>
+  <p id="pie" class="suave" hidden>
+    Edita las celdas y toca <b>Guardar cambios</b>: se baja tu información,
+    se fusiona cambio por cambio y se sube, igual que en la app.
+    Las fechas se quedan tal cual las pongas.
+    <button id="btn-cambiar" type="button">Cambiar de archivo</button>
+  </p>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js" async defer></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
+let libro = null, foto = {}, ediciones = {}, hojaActual = null;
+const adaptadorDrive = {
+  async bajar() {
+    const r = await fetch("https://www.googleapis.com/drive/v3/files/"
+      + encodeURIComponent(archivoId) + "?alt=media",
+      { headers: { Authorization: "Bearer " + tokenGoogle } });
+    if (!r.ok) throw new Error("Drive no dejo bajar tu Excel (" + r.status + ").");
+    return new Uint8Array(await r.arrayBuffer());
+  },
+  async subir(xlsx) {
+    const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/"
+      + encodeURIComponent(archivoId) + "?uploadType=media", {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + tokenGoogle,
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+      body: xlsx,
+    });
+    if (!r.ok) throw new Error("Drive rechazo la subida (" + r.status + ").");
+  },
+};
+
+if (localStorage.getItem("misInversionesTema") === "oscuro")
+  document.body.classList.add("oscuro");
+$("btn-tema").onclick = () => {
+  document.body.classList.toggle("oscuro");
+  localStorage.setItem("misInversionesTema",
+    document.body.classList.contains("oscuro") ? "oscuro" : "claro");
+};
+
+function estado(txt) { $("estado").textContent = txt; }
+function coordFila(c) { return +c.replace(/[^0-9]/g, ""); }
+function coordCol(c) {
+  const letras = c.replace(/[0-9]/g, "");
+  let n = 0; for (const ch of letras) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n;
+}
+function colLetras(n) {
+  let s = ""; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - r - 1) / 26; }
+  return s;
+}
+
+async function cargar() {
+  estado("Bajando tu información de Drive…");
+  ediciones = {};
+  const datos = await adaptadorDrive.bajar();
+  libro = await leerLibro(datos);
+  foto = celdasDe(libro);
+  const visibles = libro.hojas.filter(h => h.nombre !== HOJA_META);
+  if (!visibles.length) throw new Error("Tu Excel no trajo hojas.");
+  hojaActual = visibles[0].nombre;
+  pintarPestanas(visibles);
+  pintarHoja();
+  $("btn-recargar").hidden = false;
+  $("btn-guardar").hidden = false;
+  $("pie").hidden = false;
+  estado("Tu información está al día. Edita y toca Guardar cambios.");
+}
+
+function pintarPestanas(visibles) {
+  const nav = $("pestanas"); nav.innerHTML = "";
+  for (const h of visibles) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = h.nombre === "DASHBOARD" ? "Resumen" : h.nombre;
+    b.className = h.nombre === hojaActual ? "activa" : "";
+    b.onclick = () => { hojaActual = h.nombre; pintarPestanas(visibles); pintarHoja(); };
+    nav.appendChild(b);
+  }
+}
+
+function pintarHoja() {
+  const hoja = libro.hojas.find(h => h.nombre === hojaActual);
+  const cont = $("hoja"); cont.innerHTML = "";
+  if (!hoja) return;
+  const coords = Object.keys(hoja.celdas);
+  if (!coords.length) { cont.innerHTML = '<p class="suave">Hoja vacía.</p>'; return; }
+  const maxFila = Math.max(...coords.map(coordFila));
+  const maxCol = Math.max(...coords.map(coordCol));
+  const div = document.createElement("div"); div.className = "tabla";
+  const tabla = document.createElement("table");
+  for (let fila = 1; fila <= maxFila; fila++) {
+    const tr = document.createElement("tr");
+    const tdNum = document.createElement("td");
+    tdNum.className = "coord"; tdNum.textContent = fila; tr.appendChild(tdNum);
+    let filaConDatos = false;
+    for (let col = 1; col <= maxCol; col++) {
+      const coord = colLetras(col) + fila;
+      const celda = hoja.celdas[coord];
+      const td = document.createElement("td");
+      if (celda) filaConDatos = true;
+      if (celda && celda.t === "f") {
+        const s = document.createElement("div");
+        s.className = "formula";
+        s.textContent = celda.cache === null ? "" : celda.cache;
+        s.title = "Fórmula: se calcula sola";
+        td.appendChild(s);
+      } else {
+        const input = document.createElement("input");
+        input.dataset.clave = hoja.nombre + "!" + coord;
+        const pendiente = ediciones[input.dataset.clave];
+        if (pendiente) {
+          input.value = pendiente.t === "x" ? ""
+            : (celda && celda.esFecha && pendiente.t === "n")
+              ? serialAFecha(pendiente.v) : pendiente.v;
+          input.classList.add("cambiada");
+        } else if (celda) {
+          input.value = celda.esFecha ? serialAFecha(celda.v) : celda.v;
+        }
+        if (celda && celda.esFecha) input.placeholder = "dd/mm/aaaa";
+        input.onchange = () => registrarEdicion(hoja.nombre, coord, celda, input);
+        td.appendChild(input);
+      }
+      tr.appendChild(td);
+    }
+    if (filaConDatos) tabla.appendChild(tr);
+  }
+  div.appendChild(tabla);
+  cont.appendChild(div);
+}
+
+function registrarEdicion(hoja, coord, celda, input) {
+  const claveCelda = hoja + "!" + coord;
+  const texto = input.value.trim();
+  let ed = null;
+  if (texto === "") ed = { t: "x" };
+  else if (celda && celda.esFecha) {
+    const serial = fechaASerial(texto);
+    if (serial === null) {
+      estado("Esa fecha no se entiende: escríbela dd/mm/aaaa. No se guardó.");
+      input.value = serialAFecha(celda.v);
+      return;
+    }
+    ed = { t: "n", v: serial };
+  } else if (celda && celda.t === "n" && !isNaN(Number(texto.replace(/,/g, ""))))
+    ed = { t: "n", v: Number(texto.replace(/,/g, "")) };
+  else if (!celda && texto !== "" && !isNaN(Number(texto)) && /^-?\d+(\.\d+)?$/.test(texto))
+    ed = { t: "n", v: Number(texto) };
+  else ed = { t: "s", v: texto };
+  const antes = foto[claveCelda] || { t: "x" };
+  if (valoresIguales(antes, ed)) delete ediciones[claveCelda];
+  else ediciones[claveCelda] = { ...ed, cuando: Date.now() };
+  input.classList.toggle("cambiada", !!ediciones[claveCelda]);
+  const n = Object.keys(ediciones).length;
+  estado(n ? n + " cambio(s) sin guardar. Toca Guardar cambios."
+           : "Tu información está al día.");
+}
+
+$("btn-guardar").onclick = async () => {
+  const n = Object.keys(ediciones).length;
+  if (!n) { estado("No hay cambios que guardar."); return; }
+  $("btn-guardar").disabled = true;
+  estado("Guardando: bajando, fusionando y subiendo…");
+  try {
+    const r = await guardarCambios(adaptadorDrive, foto, ediciones);
+    await cargar();
+    estado("Guardado: " + r.aplicadas + " cambio(s) en tu Drive."
+      + (r.conflictos.length
+        ? " " + r.conflictos.length + " valor(es) quedaron guardados en Ajustes > Sincronización de la app."
+        : " La app lo jalará al sincronizar."));
+  } catch (e) {
+    estado("No se pudo guardar y no se subió nada. Tus cambios siguen aquí: " + e.message);
+  } finally { $("btn-guardar").disabled = false; }
+};
+$("btn-recargar").onclick = () => cargar().catch(e =>
+  estado("No se pudo bajar tu información: " + e.message));
+$("btn-cambiar").onclick = () => elegirArchivo();
+
+function elegirArchivo() {
+  const cfg = window.CONFIG_GOOGLE || {};
+  gapi.load("picker", () => {
+    const vista = new google.picker.DocsView(google.picker.ViewId.DOCS)
+      .setMimeTypes("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+      .setMode(google.picker.DocsViewMode.LIST);
+    new google.picker.PickerBuilder()
+      .setOAuthToken(tokenGoogle)
+      .setDeveloperKey(cfg.apiKey)
+      .setAppId(cfg.appId)
+      .addView(vista)
+      .setTitle("Elige tu archivo Excel (INV_7.xlsx)")
+      .setCallback(async datos => {
+        if (datos.action !== google.picker.Action.PICKED) return;
+        archivoId = datos.docs[0].id;
+        localStorage.setItem("misInversionesArchivoId", archivoId);
+        try {
+          await cargar();
+          $("panel-entrar").hidden = true;
+        } catch (e) {
+          $("error-entrar").textContent = "No se pudo abrir ese archivo: " + e.message;
+        }
+      })
+      .build().setVisible(true);
+  });
+}
+
+$("btn-elegir").onclick = elegirArchivo;
+$("btn-entrar").onclick = () => {
+  const cfg = window.CONFIG_GOOGLE || {};
+  if (!cfg.clientId || !cfg.apiKey || !cfg.appId) {
+    $("error-entrar").textContent =
+      "Falta un paso de registro en Google para activar la entrada. "
+      + "Todavia no se muestra ningun dato.";
+    return;
+  }
+  const cliente = google.accounts.oauth2.initTokenClient({
+    client_id: cfg.clientId,
+    scope: "https://www.googleapis.com/auth/drive.file",
+    callback: async respuesta => {
+      if (respuesta.error) {
+        $("error-entrar").textContent = "Google no dejo entrar. Intentalo otra vez.";
+        return;
+      }
+      tokenGoogle = respuesta.access_token;  // solo en memoria, no se guarda
+      $("btn-elegir").hidden = false;
+      if (archivoId) {
+        try { await cargar(); $("panel-entrar").hidden = true; return; }
+        catch (e) { /* el archivo guardado ya no abre: elegir otra vez */ }
+      }
+      elegirArchivo();
+    },
+  });
+  cliente.requestAccessToken();
+};
+</script>
+</body>
+</html>
