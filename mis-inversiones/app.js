@@ -395,7 +395,7 @@ function fusionarWeb(foto, edicionesWeb, libroFresco) {
   const frescas = celdasDe(libroFresco);
   const meta = metadatosDe(libroFresco) || {};
   const registros = meta.registros || {};
-  const aplicar = {}, conflictos = [];
+  const aplicar = {}, conflictos = [], noAplicadas = [];
   for (const [clave, ed] of Object.entries(edicionesWeb)) {
     // Vacio sin borrado expreso confirmado NUNCA borra (29-dic-2026).
     if (ed.t === "x" && !ed.borradoExpreso) continue;
@@ -407,7 +407,7 @@ function fusionarWeb(foto, edicionesWeb, libroFresco) {
     const cuandoFuera = reg ? reg.cuando || 0 : 0;
     const ganaWeb = (ed.cuando || 0) >= cuandoFuera;
     const gana = ganaWeb ? ed : fuera, pierde = ganaWeb ? fuera : ed;
-    if (ganaWeb) aplicar[clave] = ed;
+    if (ganaWeb) aplicar[clave] = ed; else noAplicadas.push(clave);
     conflictos.push({
       clave: "celda:" + clave,
       valorGuardado: pierde, cuandoGuardado: ganaWeb ? cuandoFuera : ed.cuando || 0,
@@ -418,7 +418,7 @@ function fusionarWeb(foto, edicionesWeb, libroFresco) {
       detectado: Date.now(),
     });
   }
-  return { aplicar, conflictos };
+  return { aplicar, conflictos, noAplicadas };
 }
 
 // ---------- guardar en el MISMO archivo de Drive ----------
@@ -428,11 +428,15 @@ function fusionarWeb(foto, edicionesWeb, libroFresco) {
 async function guardarCambios(adaptador, foto, edicionesWeb) {
   const datos = await adaptador.bajar();
   const libro = await leerLibro(datos);
-  const { aplicar, conflictos } = fusionarWeb(foto, edicionesWeb, libro);
+  const { aplicar, conflictos, noAplicadas } = fusionarWeb(foto, edicionesWeb, libro);
   // Guardar sin cambios no reescribe el archivo: reescribirlo con
   // metadatos nuevos hacia que la app viera «ediciones externas».
+  // Ojo: si no se aplico nada porque fuera habia un cambio mas
+  // reciente en la misma celda, NO es «guardado»: se reporta en
+  // noAplicadas para decirlo en simple, nunca darlo por hecho.
   if (!Object.keys(aplicar).length)
-    return { aplicadas: 0, conflictos, sinCambios: true };
+    return { aplicadas: 0, conflictos, noAplicadas, sinCambios: true,
+             libroVerificado: libro };
   const meta = metadatosDe(libro) || { versionFusion: 1, registros: {}, conflictos: [] };
   meta.versionFusion = 1; meta.versionApp = "web";
   meta.equipo = "web"; meta.equipoNombre = "Página web";
@@ -476,7 +480,8 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
         + "Revisa que elegiste INV_IA_LM.xlsx de tu carpeta "
         + "de respaldo y toca Guardar otra vez.");
   }
-  return { aplicadas: Object.keys(aplicar).length, conflictos };
+  return { aplicadas: Object.keys(aplicar).length, conflictos, noAplicadas,
+           libroVerificado: releidoDrive };
 }
 
 // ---------- bajar de Drive con reintentos ----------

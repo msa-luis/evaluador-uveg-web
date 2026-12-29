@@ -119,8 +119,16 @@
   .fila-botones{display:flex;gap:10px;margin-top:16px;position:sticky;bottom:0;
     background:var(--tarjeta);padding:10px 0 2px}
   .fila-botones .principal{flex:1}
-  #guardar-flotante{position:fixed;right:14px;bottom:86px;z-index:25;
-    box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #guardar-flotante{position:fixed;left:14px;right:14px;bottom:86px;z-index:25;
+    padding:17px 18px;font-size:18px;border-radius:16px;
+    box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  @media(min-width:760px){#guardar-flotante{left:auto;min-width:420px}}
+  #aviso-guardado{position:fixed;left:14px;right:14px;bottom:86px;z-index:26;
+    border-radius:16px;padding:15px 16px;font-size:16px;line-height:1.45;
+    background:var(--tarjeta);color:var(--texto);border:2px solid var(--verde);
+    box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  #aviso-guardado.error{border-color:var(--rojo)}
+  #aviso-guardado button{margin-top:10px;width:100%}
   .hojas-mas{display:grid;gap:8px;margin:10px 0}
   .hojas-mas button{text-align:left}
   .kpi.grande{grid-column:1/-1;background:linear-gradient(135deg,#14532d,#0f766e);border:0}
@@ -142,7 +150,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29m</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29n</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -190,6 +198,8 @@
 </main>
 
 <button id="guardar-flotante" type="button" class="principal" hidden>Guardar cambios</button>
+<div id="aviso-guardado" hidden><span id="aviso-guardado-txt"></span>
+<button id="btn-reintentar-guardar" type="button" class="principal" hidden>Reintentar guardar</button></div>
 
 <nav id="barra" hidden></nav>
 
@@ -197,8 +207,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229k"></script>
-<script src="app.js?v=20261229k"></script>
+<script src="config.js?v=20261229n"></script>
+<script src="app.js?v=20261229n"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -210,7 +220,9 @@ let modulo = "inicio", subMi = "Resumen", subInv = "comparar";
 let catalogo = null, tarjetasCat = null, filtroTipo = "TODAS", filtroTarjetas = "todas";
 let busquedaCat = "", busquedaTar = "", montoCalc = 100000, diasCalc = 365, modoCalc = 0, aceptarCond = true;
 let modoLocal = false, bytesLocales = null, nombreLocal = "INV_IA_LM.xlsx";
-let archivoNombre = "", archivoFecha = "", esDeLaApp = null, busqueda = "";
+let archivoNombre = localStorage.getItem("misInversionesArchivoNombre") || "",
+    archivoFecha = "", esDeLaApp = null, busqueda = "";
+let clienteGoogle = null, pendienteSubir = false, guardandoAhora = false;
 
 const adaptadorDrive = {
   async bajar() {
@@ -238,7 +250,12 @@ const adaptadorDrive = {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       body: xlsx,
     });
-    if (!r.ok) throw new Error("Paso guardar: Drive no aceptó la subida (" + r.status + ").");
+    if (!r.ok) {
+      const e = new Error(r.status === 401 || r.status === 403
+        ? "Tu sesión de Google se venció."
+        : "Drive no aceptó la subida (" + r.status + ").");
+      e.codigo = r.status; throw e;
+    }
   },
 };
 
@@ -549,8 +566,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261229k").then(r => r.json()),
-      fetch("tarjetas.json?v=20261229k").then(r => r.json()),
+      fetch("catalogo.json?v=20261229n").then(r => r.json()),
+      fetch("tarjetas.json?v=20261229n").then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -1129,10 +1146,24 @@ function pintarVista() {
 function pintarGuardar() {
   const n = Object.keys(ediciones).length;
   const b = $("guardar-flotante");
-  b.hidden = !libro || !n;
-  b.textContent = (modoLocal ? "Guardar Excel actualizado" : "Guardar cambios")
-    + (n ? " (" + n + ")" : "");
+  b.hidden = !libro || !n || guardandoAhora;
+  b.disabled = guardandoAhora;
+  b.textContent = modoLocal
+    ? "💾 Guardar cambios (" + n + ") — subir solo a mi Drive"
+    : "💾 Guardar cambios (" + n + ") — se sube solo a tu Drive";
 }
+function avisoGuardado(txt, esError, conReintentar) {
+  const caja = $("aviso-guardado");
+  caja.hidden = false;
+  caja.classList.toggle("error", !!esError);
+  $("aviso-guardado-txt").textContent = txt;
+  $("btn-reintentar-guardar").hidden = !conReintentar;
+  estado(txt);
+  if (!esError) setTimeout(() => { caja.hidden = true; }, 9000);
+}
+window.addEventListener("beforeunload", ev => {
+  if (Object.keys(ediciones).length) { ev.preventDefault(); ev.returnValue = ""; }
+});
 function pintarTodo() { pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
 cargarCatalogos();
 pintarTodo();
@@ -1199,14 +1230,13 @@ function abrirEditor(hojaNombre, fila) {
   cancelar.onclick = cerrarEditor;
   const guardar = document.createElement("button");
   guardar.className = "principal"; guardar.type = "button";
-  guardar.textContent = "Guardar";
+  guardar.textContent = "💾 Guardar y subir a mi Drive";
   guardar.onclick = () => {
     for (const e of entradas) registrarDesdeEditor(hojaNombre, e);
     cerrarEditor();
     pintarTodo();
-    const n = Object.keys(ediciones).length;
-    estado(n ? n + " cambio(s) listos. Toca Guardar cambios para subirlos a tu Drive."
-             : "Tu información está al día.");
+    if (Object.keys(ediciones).length) guardarAhora();
+    else estado("No cambiaste nada; tu información está al día.");
   };
   filaBotones.appendChild(cancelar); filaBotones.appendChild(guardar);
   ed.appendChild(filaBotones);
@@ -1291,29 +1321,67 @@ function pintarInfoArchivo() {
   cont.innerHTML = html;
 }
 
-$("guardar-flotante").onclick = async () => {
+async function guardarAhora(yaReautentico) {
   const n = Object.keys(ediciones).length;
   if (!n) { estado("No hay cambios que guardar."); return; }
-  $("guardar-flotante").disabled = true;
-  estado("Guardando: bajando, fusionando y subiendo…");
+  if (guardandoAhora) return;
+  // Modo local: nunca descargar para que Jose suba a mano. Se entra
+  // con Google, se recuerda INV_IA_LM.xlsx y se sube solo a ese
+  // mismo archivo, conservando los cambios ya hechos aqui.
+  if (modoLocal && !tokenGoogle) {
+    pendienteSubir = true;
+    avisoGuardado("Para subir solo a tu Drive, entra con tu Google. "
+      + "Tus " + n + " cambio(s) se quedan aquí y se suben solos.", false, false);
+    entrarConGoogle();
+    return;
+  }
+  if (modoLocal && tokenGoogle && archivoId) modoLocal = false;
+  guardandoAhora = true; pintarGuardar();
+  $("aviso-guardado").hidden = true;
+  estado("Guardando en tu Drive… no cierres la página.");
   try {
     const r = await guardarCambios(adaptadorDrive, foto, ediciones);
-    await cargar();
-    estado(modoLocal
-      ? "Excel actualizado descargado en este aparato. Súbelo a tu Drive o impórtalo en la app."
-      : "Guardado: " + r.aplicadas + " cambio(s) en tu Drive."
-        + (r.conflictos.length
-          ? " " + r.conflictos.length + " valor(es) quedaron guardados en Ajustes > Sincronización de la app."
-          : " La app lo jalará al sincronizar."));
+    if (r.noAplicadas && r.noAplicadas.length && !r.aplicadas) {
+      avisoGuardado("⚠️ No se guardó tu cambio: en tu Drive había un cambio "
+        + "más reciente en la misma celda y ese quedó. Tu valor quedó en "
+        + "Ajustes > Sincronización > Valores guardados de la app. "
+        + "Recarga la página para ver lo más reciente.", true, false);
+      ediciones = {}; libro = r.libroVerificado; foto = celdasDe(libro);
+      pintarInfoArchivo(); pintarTodo();
+      return;
+    }
+    ediciones = {};
+    libro = r.libroVerificado; foto = celdasDe(libro);
+    esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
+    pintarInfoArchivo(); pintarTodo();
+    avisoGuardado("✅ Guardado en tu Drive: " + r.aplicadas
+      + " cambio(s) en INV_IA_LM.xlsx. No tienes que subir nada; "
+      + "la app lo jalará al sincronizar."
+      + (r.conflictos.length ? " " + r.conflictos.length
+        + " valor(es) quedaron en Valores guardados de la app." : ""),
+      false, false);
   } catch (e) {
-    estado("No se pudo guardar y no se subió nada. Tus cambios siguen aquí: " + e.message);
-  } finally { $("guardar-flotante").disabled = false; pintarGuardar(); }
-};
+    const codigo = e && (e.codigo || e.status);
+    if ((codigo === 401 || codigo === 403) && !yaReautentico) {
+      pendienteSubir = true;
+      avisoGuardado("Tu sesión de Google se venció. Entra otra vez y "
+        + "tus cambios se suben solos; no se perdió nada.", false, false);
+      entrarConGoogle();
+      return;
+    }
+    avisoGuardado("❌ No se guardó en tu Drive y no se subió nada. "
+      + "Tus cambios siguen aquí. " + (e.message || "")
+      + " Toca Reintentar guardar.", true, true);
+  } finally { guardandoAhora = false; pintarGuardar(); }
+}
+$("guardar-flotante").onclick = () => guardarAhora();
+$("btn-reintentar-guardar").onclick = () => guardarAhora();
 function falloCarga(e) {
   if (e && /developer key|api key/i.test(e.message || ""))
     e = new Error("La clave de Google de la página no fue aceptada. "
       + "Usa «Abrir mi Excel desde este aparato» mientras se corrige.");
-  estado("No se pudo bajar tu información. " + e.message);
+  estado("No se pudo abrir tu INV_IA_LM.xlsx recordado. " + e.message
+    + " Toca Reintentar; no tienes que cargar el archivo otra vez.");
   $("error-entrar").textContent = "No se pudo abrir ese archivo. "
     + e.message + " Toca Reintentar o elige INV_IA_LM.xlsx de tu carpeta de respaldo.";
   $("btn-reintentar").hidden = false;
@@ -1383,7 +1451,7 @@ $("archivo-local").onchange = async ev => {
     $("btn-reintentar").hidden = true;
   }
 };
-$("btn-entrar").onclick = () => {
+function entrarConGoogle() {
   const cfg = window.CONFIG_GOOGLE || {};
   if (!cfg.clientId || !cfg.apiKey || !cfg.appId) {
     $("error-entrar").textContent =
@@ -1391,26 +1459,54 @@ $("btn-entrar").onclick = () => {
       + "Todavia no se muestra ningun dato.";
     return;
   }
-  const cliente = google.accounts.oauth2.initTokenClient({
+  if (!clienteGoogle) clienteGoogle = google.accounts.oauth2.initTokenClient({
     client_id: cfg.clientId,
     scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
     callback: async respuesta => {
       if (respuesta.error) {
         $("error-entrar").textContent = "Google no dejo entrar. Intentalo otra vez.";
+        pendienteSubir = false;
         return;
       }
       tokenGoogle = respuesta.access_token;  // solo en memoria, no se guarda
       $("btn-elegir").hidden = false;
-      archivoNombre = localStorage.getItem("misInversionesArchivoNombre") || archivoNombre;
+      // Archivo recordado en este navegador: se abre solo, sin
+      // selector ni cargar archivo cada vez. Solo se pide elegir
+      // si nunca se eligio.
+      if (pendienteSubir && archivoId) {
+        pendienteSubir = false; modoLocal = false;
+        $("panel-entrar").hidden = true;
+        guardarAhora(true);
+        return;
+      }
       if (archivoId) {
-        try { await cargar(); $("panel-entrar").hidden = true; return; }
-        catch (e) { /* el archivo guardado ya no abre: elegir otra vez */ }
+        try {
+          await cargar(); $("panel-entrar").hidden = true;
+          if (pendienteSubir) { pendienteSubir = false; guardarAhora(true); }
+          return;
+        } catch (e) {
+          // No caer al selector: el archivo recordado se queda y se
+          // reintenta; elegir otro solo si Jose lo pide.
+          falloCarga(e);
+          $("btn-elegir").hidden = false;
+          $("btn-elegir").textContent = "Elegir otro archivo";
+          return;
+        }
       }
       elegirArchivo();
     },
   });
-  cliente.requestAccessToken();
-};
+  clienteGoogle.requestAccessToken();
+}
+$("btn-entrar").onclick = entrarConGoogle;
+/* Al abrir la pagina, si ya hay archivo recordado, decirlo claro:
+   un toque en Entrar con Google y se abre solo. */
+if (archivoId) {
+  $("btn-entrar").textContent = "Entrar con Google y abrir mi INV_IA_LM.xlsx";
+  $("error-entrar").textContent = "Tu archivo INV_IA_LM.xlsx ya está "
+    + "recordado en este navegador: entra con tu Google y se abre solo, "
+    + "sin cargar ni elegir archivo otra vez.";
+}
 </script>
 </body>
 </html>
