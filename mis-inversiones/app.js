@@ -3,7 +3,7 @@
  * Mis Inversiones Jose — pagina web (solo la carcasa).
  * Esta pagina NO trae ningun dato de Jose: entra con su cuenta de
  * Google y elige su archivo Excel de Drive una vez (Picker, alcance
- * minimo drive.file). Guardar = bajar ese mismo archivo, fusionar
+ * drive.readonly para bajar + drive.file para guardar el elegido). Guardar = bajar ese mismo archivo, fusionar
  * cambio por cambio y subirlo; nunca se sobrescribe sin leer y el
  * valor que pierde un conflicto queda guardado. La app jala esos
  * cambios al sincronizar su matriz.
@@ -375,8 +375,8 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
 // simple. Un 401/403/404 no se reintenta: es permiso o archivo.
 async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
   const op = opciones || {};
-  const intentos = op.intentos || 3;
-  const limiteMs = op.limiteMs || 60000;
+  const intentos = op.intentos || 2;
+  const limiteMs = op.limiteMs || 20000;
   const esperar = op.esperar || (ms => new Promise(r => setTimeout(r, ms)));
   const base = "https://www.googleapis.com/drive/v3/files/"
     + encodeURIComponent(archivoId);
@@ -410,7 +410,7 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
     } finally {
       if (temporizador) clearTimeout(temporizador);
     }
-    if (intento < intentos) await esperar(1200 * intento);
+    if (intento < intentos) await esperar(800);
   }
   throw ultimoError || new Error("No se pudo bajar tu Excel de Drive.");
 }

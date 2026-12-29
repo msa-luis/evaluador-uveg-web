@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <h1>Mis Inversiones Jose</h1>
+  <h1>Mis Inversiones Jose <span class="suave" style="font-size:12px">v2026-12-29c</span></h1>
   <button id="btn-tema" type="button">Oscuro / Claro</button>
   <button id="btn-recargar" type="button" hidden>⟳ Recargar</button>
   <button id="btn-guardar" type="button" class="principal" hidden>Guardar cambios</button>
@@ -49,8 +49,7 @@
     <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
     <p class="suave">Sin clave: entras con tu Google y eliges <b>una vez</b>
       tu archivo Excel de Drive: tu <b>INV.xlsx modificado más recientemente</b>
-      (no el «anterior» ni versiones viejas). La página solo puede ver
-      ese archivo que tú elijas, nada más de tu Drive.</p>
+      (no el «anterior» ni versiones viejas). Google te pedirá permiso para ver y bajar tus archivos de Drive y para guardar cambios en el Excel que elijas.</p>
     <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
        <button id="btn-elegir" type="button" hidden>Elegir mi archivo Excel</button></p>
     <p id="error-entrar" class="suave"></p>
@@ -67,8 +66,8 @@
     <button id="btn-cambiar" type="button">Cambiar de archivo</button>
   </p>
 </main>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=20261229c"></script>
+<script src="app.js?v=20261229c"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -114,7 +113,14 @@ function colLetras(n) {
 
 async function cargar() {
   $("btn-reintentar").hidden = true;
-  estado("Bajando tu información de Drive…");
+  const inicioCarga = Date.now();
+  estado("Bajando tu información de Drive… 0 s");
+  const reloj = setInterval(() => estado(
+    "Bajando tu información de Drive… "
+    + Math.floor((Date.now() - inicioCarga) / 1000) + " s"), 1000);
+  try { return await cargarInterno(); } finally { clearInterval(reloj); }
+}
+async function cargarInterno() {
   ediciones = {};
   const datos = await adaptadorDrive.bajar();
   libro = await leerLibro(datos);
@@ -283,7 +289,7 @@ $("btn-entrar").onclick = () => {
   }
   const cliente = google.accounts.oauth2.initTokenClient({
     client_id: cfg.clientId,
-    scope: "https://www.googleapis.com/auth/drive.file",
+    scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
     callback: async respuesta => {
       if (respuesta.error) {
         $("error-entrar").textContent = "Google no dejo entrar. Intentalo otra vez.";

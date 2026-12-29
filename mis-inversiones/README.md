@@ -1,6 +1,6 @@
 # Mis Inversiones Jose — página web
 
-Carcasa sin datos: entra con Google (alcance mínimo `drive.file`),
+Carcasa sin datos: entra con Google (alcances `drive.readonly` (bajar) + `drive.file` (guardar el elegido)),
 Jose elige una vez su archivo Excel de Drive (su `INV.xlsx` modificado más recientemente) con
 Google Picker, lo ve y lo modifica en tablas compactas claro/oscuro,
 y Guardar baja ese mismo archivo, fusiona cambio por cambio y lo
