@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Mis Inversiones Jose</title>
 <style>
   :root{
@@ -150,7 +153,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29n</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29o</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -164,15 +167,14 @@
     <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
     <div class="aviso"><b>El archivo encadenado con tu aplicación es
       INV_IA_LM.xlsx</b>, el que la app guarda en tu carpeta de
-      respaldo de Drive, junto a los archivos .json. Primero toca
-      <b>SINCRONIZAR</b> en la app (así aparece/actualiza ese Excel) y
-      luego aquí elige <b>INV_IA_LM.xlsx</b>. Si eliges una copia
-      (como INV_IA o INV.xlsx), los cambios quedan en la copia y la app
-      no los ve.</div>
-    <p class="suave">Sin clave: entras con tu Google y eliges <b>una vez</b>
-      <b>INV_IA_LM.xlsx</b> de tu carpeta de respaldo
-      (no el «anterior»). Google te pedirá permiso para ver y bajar tus archivos de Drive y para guardar cambios en el Excel que elijas.</p>
-    <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
+      respaldo de Drive, junto a los archivos .json. Al entrar, la
+      página lo <b>busca sola en tu Drive y abre el más reciente</b>
+      modificado, aunque haya duplicados con el mismo nombre. No
+      tienes que cargar ni elegir ningún archivo.</div>
+    <p class="suave">Sin clave: solo entras con tu Google. Google te
+      pedirá permiso para buscar y bajar tu <b>INV_IA_LM.xlsx</b> más
+      reciente y para guardar cambios en ese mismo archivo.</p>
+    <p><button id="btn-entrar" type="button" class="principal">Entrar con Google y abrir mi INV_IA_LM.xlsx más reciente</button>
        <button id="btn-elegir" type="button" class="secundario" hidden>Elegir mi archivo Excel</button></p>
     <p id="error-entrar" class="suave"></p>
     <hr style="border-color:var(--borde)">
@@ -207,8 +209,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229n"></script>
-<script src="app.js?v=20261229n"></script>
+<script src="config.js?v=20261229o"></script>
+<script src="app.js?v=20261229o"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -221,7 +223,7 @@ let catalogo = null, tarjetasCat = null, filtroTipo = "TODAS", filtroTarjetas = 
 let busquedaCat = "", busquedaTar = "", montoCalc = 100000, diasCalc = 365, modoCalc = 0, aceptarCond = true;
 let modoLocal = false, bytesLocales = null, nombreLocal = "INV_IA_LM.xlsx";
 let archivoNombre = localStorage.getItem("misInversionesArchivoNombre") || "",
-    archivoFecha = "", esDeLaApp = null, busqueda = "";
+    archivoFecha = "", archivoDuplicados = 0, esDeLaApp = null, busqueda = "";
 let clienteGoogle = null, pendienteSubir = false, guardandoAhora = false;
 
 const adaptadorDrive = {
@@ -566,8 +568,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261229n").then(r => r.json()),
-      fetch("tarjetas.json?v=20261229n").then(r => r.json()),
+      fetch("catalogo.json?v=20261229o", { cache: "no-store" }).then(r => r.json()),
+      fetch("tarjetas.json?v=20261229o", { cache: "no-store" }).then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -1279,6 +1281,45 @@ function registrarDesdeEditor(hojaNombre, e) {
 }
 
 /* ---------- cargar / guardar ---------- */
+function fechaHora(fecha) {
+  const d = fecha instanceof Date ? fecha : new Date(fecha);
+  return isNaN(d) ? "" : d.toLocaleString("es-MX",
+    { day: "numeric", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit" });
+}
+/* Al entrar con Google NO se confia en el id recordado: puede
+   apuntar a un duplicado viejo de INV_IA_LM.xlsx y la pagina jalaba
+   la version vieja. Se busca por nombre en todo Drive y se abre el
+   modificado mas reciente; el recordado se actualiza a ese. Solo si
+   la busqueda falla y ya habia recordado, se usa ese como respaldo. */
+async function resolverArchivoMasReciente() {
+  if (modoLocal || !tokenGoogle) return;
+  estado("Buscando tu INV_IA_LM.xlsx más reciente en Drive…");
+  try {
+    const { archivo, total } =
+      await buscarEncadenadoEnDrive(fetch, tokenGoogle);
+    if (!archivo) {
+      if (archivoId) return;
+      throw new Error("No encontré INV_IA_LM.xlsx en tu Drive. "
+        + "Primero toca SINCRONIZAR en la app para que lo genere, "
+        + "y entra otra vez aquí.");
+    }
+    archivoId = archivo.id;
+    archivoNombre = archivo.name || NOMBRE_ENCADENADO;
+    archivoFecha = fechaHora(archivo.modifiedTime);
+    archivoDuplicados = total;
+    localStorage.setItem("misInversionesArchivoId", archivoId);
+    localStorage.setItem("misInversionesArchivoNombre", archivoNombre);
+  } catch (e) {
+    if (!archivoId || (e && (e.codigo === 401 || e.codigo === 403)))
+      throw e;
+    /* busqueda caida pero hay recordado: abrir ese, sin cargar a mano */
+  }
+}
+async function cargarDesdeDrive() {
+  await resolverArchivoMasReciente();
+  return cargar();
+}
 async function cargar() {
   $("btn-reintentar").hidden = true;
   const inicioCarga = Date.now();
@@ -1308,7 +1349,11 @@ function pintarInfoArchivo() {
   const nombre = archivoNombre || nombreLocal;
   let html = '<div class="aviso ' + (esDeLaApp ? "ok" : "") + '">'
     + "<b>Archivo abierto:</b> " + esc(nombre)
-    + (archivoFecha ? " · modificado " + esc(archivoFecha) : "") + "<br>";
+    + (archivoFecha ? " · modificado " + esc(archivoFecha) : "")
+    + (archivoDuplicados > 1
+        ? " · el más reciente de " + archivoDuplicados
+          + " archivos con ese nombre en tu Drive" : "")
+    + "<br>";
   if (esDeLaApp)
     html += "✅ Este es el archivo que sincroniza tu aplicación: "
       + "lo que guardes aquí se verá en la app al sincronizar.";
@@ -1338,8 +1383,11 @@ async function guardarAhora(yaReautentico) {
   if (modoLocal && tokenGoogle && archivoId) modoLocal = false;
   guardandoAhora = true; pintarGuardar();
   $("aviso-guardado").hidden = true;
-  estado("Guardando en tu Drive… no cierres la página.");
   try {
+    // Guardar tambien va al INV_IA_LM.xlsx mas reciente, no a un
+    // duplicado viejo recordado.
+    await resolverArchivoMasReciente();
+    estado("Guardando en tu Drive… no cierres la página.");
     const r = await guardarCambios(adaptadorDrive, foto, ediciones);
     if (r.noAplicadas && r.noAplicadas.length && !r.aplicadas) {
       avisoGuardado("⚠️ No se guardó tu cambio: en tu Drive había un cambio "
@@ -1353,6 +1401,7 @@ async function guardarAhora(yaReautentico) {
     ediciones = {};
     libro = r.libroVerificado; foto = celdasDe(libro);
     esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
+    archivoFecha = fechaHora(new Date());
     pintarInfoArchivo(); pintarTodo();
     avisoGuardado("✅ Guardado en tu Drive: " + r.aplicadas
       + " cambio(s) en INV_IA_LM.xlsx. No tienes que subir nada; "
@@ -1380,16 +1429,16 @@ function falloCarga(e) {
   if (e && /developer key|api key/i.test(e.message || ""))
     e = new Error("La clave de Google de la página no fue aceptada. "
       + "Usa «Abrir mi Excel desde este aparato» mientras se corrige.");
-  estado("No se pudo abrir tu INV_IA_LM.xlsx recordado. " + e.message
+  estado("No se pudo abrir tu INV_IA_LM.xlsx más reciente. " + e.message
     + " Toca Reintentar; no tienes que cargar el archivo otra vez.");
   $("error-entrar").textContent = "No se pudo abrir ese archivo. "
-    + e.message + " Toca Reintentar o elige INV_IA_LM.xlsx de tu carpeta de respaldo.";
+    + e.message + " Toca Reintentar y la página lo busca sola en tu Drive.";
   $("btn-reintentar").hidden = false;
 }
-$("btn-reintentar").onclick = () => cargar().then(() => {
+$("btn-reintentar").onclick = () => cargarDesdeDrive().then(() => {
   $("panel-entrar").hidden = true;
 }).catch(falloCarga);
-$("btn-recargar").onclick = () => cargar().catch(falloCarga);
+$("btn-recargar").onclick = () => cargarDesdeDrive().catch(falloCarga);
 $("btn-cambiar").onclick = () => elegirArchivo();
 
 function elegirArchivo() {
@@ -1418,10 +1467,8 @@ function elegirArchivo() {
         const doc = datos.docs[0];
         archivoId = doc.id;
         archivoNombre = doc.name || "";
-        archivoFecha = doc.lastEditedUtc
-          ? new Date(doc.lastEditedUtc).toLocaleString("es-MX",
-              { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-          : "";
+        archivoFecha = doc.lastEditedUtc ? fechaHora(doc.lastEditedUtc) : "";
+        archivoDuplicados = 0;
         localStorage.setItem("misInversionesArchivoId", archivoId);
         localStorage.setItem("misInversionesArchivoNombre", archivoNombre);
         try {
@@ -1438,8 +1485,8 @@ $("archivo-local").onchange = async ev => {
   const f = ev.target.files[0]; if (!f) return;
   modoLocal = true; nombreLocal = f.name;
   archivoNombre = f.name;
-  archivoFecha = new Date(f.lastModified).toLocaleString("es-MX",
-    { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  archivoFecha = fechaHora(f.lastModified);
+  archivoDuplicados = 0;
   bytesLocales = new Uint8Array(await f.arrayBuffer());
   try {
     await cargar();
@@ -1470,43 +1517,34 @@ function entrarConGoogle() {
       }
       tokenGoogle = respuesta.access_token;  // solo en memoria, no se guarda
       $("btn-elegir").hidden = false;
-      // Archivo recordado en este navegador: se abre solo, sin
-      // selector ni cargar archivo cada vez. Solo se pide elegir
-      // si nunca se eligio.
-      if (pendienteSubir && archivoId) {
-        pendienteSubir = false; modoLocal = false;
-        $("panel-entrar").hidden = true;
-        guardarAhora(true);
-        return;
-      }
-      if (archivoId) {
-        try {
-          await cargar(); $("panel-entrar").hidden = true;
-          if (pendienteSubir) { pendienteSubir = false; guardarAhora(true); }
-          return;
-        } catch (e) {
-          // No caer al selector: el archivo recordado se queda y se
-          // reintenta; elegir otro solo si Jose lo pide.
-          falloCarga(e);
-          $("btn-elegir").hidden = false;
-          $("btn-elegir").textContent = "Elegir otro archivo";
+      // Nada de cargar a mano ni confiar en el id recordado (puede
+      // ser un duplicado viejo): se busca INV_IA_LM.xlsx en todo
+      // Drive y se abre el modificado mas reciente.
+      try {
+        await resolverArchivoMasReciente();
+        modoLocal = false;
+        if (pendienteSubir) {
+          pendienteSubir = false;
+          $("panel-entrar").hidden = true;
+          guardarAhora(true);
           return;
         }
+        await cargar(); $("panel-entrar").hidden = true;
+      } catch (e) {
+        falloCarga(e);
+        $("btn-elegir").hidden = false;
+        $("btn-elegir").textContent = "Elegir otro archivo";
       }
-      elegirArchivo();
     },
   });
   clienteGoogle.requestAccessToken();
 }
 $("btn-entrar").onclick = entrarConGoogle;
-/* Al abrir la pagina, si ya hay archivo recordado, decirlo claro:
-   un toque en Entrar con Google y se abre solo. */
-if (archivoId) {
-  $("btn-entrar").textContent = "Entrar con Google y abrir mi INV_IA_LM.xlsx";
-  $("error-entrar").textContent = "Tu archivo INV_IA_LM.xlsx ya está "
-    + "recordado en este navegador: entra con tu Google y se abre solo, "
-    + "sin cargar ni elegir archivo otra vez.";
-}
+/* Al abrir la pagina decirlo claro: un toque en Entrar con Google
+   y la pagina busca y abre sola el INV_IA_LM.xlsx mas reciente. */
+$("error-entrar").textContent = "Entra con tu Google y la página busca "
+  + "sola tu INV_IA_LM.xlsx más reciente en Drive y lo abre, "
+  + "sin cargar ni elegir archivo otra vez.";
 </script>
 </body>
 </html>

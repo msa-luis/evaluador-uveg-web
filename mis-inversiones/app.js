@@ -532,10 +532,66 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
   throw ultimoError || new Error("No se pudo bajar tu Excel de Drive.");
 }
 
+// ---------- archivo encadenado: siempre el MAS RECIENTE ----------
+// En Drive puede haber duplicados con el mismo nombre (la app y la
+// web crearon varios DondeInvertirJose.xlsx / INV_IA_LM.xlsx). El id
+// recordado en el navegador puede apuntar a un duplicado VIEJO y la
+// pagina jalaba la version vieja (29-dic-2026). Por eso, al entrar
+// con Google se busca por nombre en todo Drive y se abre el de
+// modifiedTime mas reciente; el recordado se actualiza a ese.
+const NOMBRE_ENCADENADO = "INV_IA_LM.xlsx";
+function elegirMasReciente(archivos, nombre) {
+  const buscado = nombre || NOMBRE_ENCADENADO;
+  const candidatos = (archivos || []).filter(a => a && a.id
+    && a.name === buscado && !a.trashed);
+  candidatos.sort((a, b) => {
+    const ta = Date.parse(a.modifiedTime || "") || 0;
+    const tb = Date.parse(b.modifiedTime || "") || 0;
+    if (tb !== ta) return tb - ta;
+    return (Number(b.size) || 0) - (Number(a.size) || 0);
+  });
+  return { archivo: candidatos[0] || null, total: candidatos.length };
+}
+async function buscarEncadenadoEnDrive(fetchImpl, token, nombre) {
+  const buscado = nombre || NOMBRE_ENCADENADO;
+  const todos = [];
+  let pagina = "";
+  do {
+    const params = new URLSearchParams({
+      q: "name = '" + buscado.replace(/'/g, "\\'") + "' and trashed = false",
+      fields: "nextPageToken,files(id,name,modifiedTime,mimeType,size,trashed)",
+      orderBy: "modifiedTime desc",
+      pageSize: "100",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+      spaces: "drive",
+    });
+    if (pagina) params.set("pageToken", pagina);
+    const r = await fetchImpl(
+      "https://www.googleapis.com/drive/v3/files?" + params.toString(), {
+        headers: { Authorization: "Bearer " + token },
+        credentials: "omit",
+        mode: "cors",
+        cache: "no-store",
+      });
+    if (!r.ok) {
+      const e = new Error(r.status === 401 || r.status === 403
+        ? "Google no dio permiso para buscar tu archivo. Entra otra vez con tu cuenta."
+        : "Drive respondió " + r.status + " al buscar tu archivo.");
+      e.codigo = r.status; throw e;
+    }
+    const datos = await r.json();
+    for (const a of datos.files || []) todos.push(a);
+    pagina = datos.nextPageToken || "";
+  } while (pagina);
+  return elegirMasReciente(todos, buscado);
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { leerLibro, metadatosDe, celdasDe, fusionarWeb,
     guardarCambios, serialAFecha, fechaASerial, HOJA_META, bajarDeDrive,
-    repararXml, descomprimirZip, comprimirZip };
+    repararXml, descomprimirZip, comprimirZip, NOMBRE_ENCADENADO,
+    elegirMasReciente, buscarEncadenadoEnDrive };
 }
 
 // Ruta principal en navegador: cliente JS oficial de Google (gapi).

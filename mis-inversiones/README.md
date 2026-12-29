@@ -1,11 +1,11 @@
 # Mis Inversiones Jose — página web
 
 Carcasa sin datos: entra con Google (alcances `drive.readonly` (bajar) + `drive.file` (guardar el elegido)),
-Jose elige una vez `INV_IA_LM.xlsx` de su carpeta de respaldo de Drive
-(el Excel encadenado que la app v2.2.0 guarda junto a los JSON) con
-Google Picker, lo ve y lo modifica en tablas compactas claro/oscuro,
-y Guardar baja ese mismo archivo, fusiona cambio por cambio y lo
-sube. La app jala los cambios al sincronizar. Fechas tal cual,
+Al entrar con Google, la página busca `INV_IA_LM.xlsx` en todo Drive
+y abre automáticamente el duplicado modificado más reciente (el id
+recordado puede apuntar a uno viejo), mostrando nombre y hora de
+modificación. Nada de cargar el archivo a mano. Guardar baja ese
+mismo archivo más reciente, fusiona cambio por cambio y lo sube. La app jala los cambios al sincronizar. Fechas tal cual,
 formato original conservado, conflicto perdedor guardado en
 Ajustes > Sincronización de la app.
 
