@@ -1,0 +1,1336 @@
+{
+ "fecha": "2026-12-26",
+ "tarjetas": [
+  {
+   "id": "stori-green",
+   "nombre": "Stori Green",
+   "emisor": "Stori México, S.A. de C.V., S.F.P.",
+   "cashback": {
+    "super": 10,
+    "restaurantes": 6,
+    "telecom": 6,
+    "gasolina": 1
+   },
+   "tope_cashback_mes": 2500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0); apertura $500 condonable según estudio de crédito",
+   "cat_texto": "CAT promedio 202.2% sin IVA, calculado 2026-07-01, vigente al 2026-12-31",
+   "ingreso_minimo_texto": "consultar (sin historial requerido según comparadores; ingreso mínimo no publicado)",
+   "msi": [
+    {
+     "tienda": "Comercios participantes (Amazon, Nike, Temu y más, según comparador)",
+     "plazos": "consultar",
+     "minimo": null,
+     "vigencia": "consultar"
+    }
+   ],
+   "condiciones": [
+    "Cashback es de Stori Pro, no de la tarjeta sola: nivel según gasto mensual con tarjetas Stori (crédito+débito); solo compras con crédito generan cashback.",
+    "Términos Stori Pro 2026-10-01 a 2026-12-31: súper 1% desde $2,000/mes (tope $400), 3% desde $5,000 (tope $1,100), 10% desde $10,000 (tope $2,500).",
+    "CONFLICTO: la página Stori Pro anuncia niveles Pro/Elite y categorías distintas (restaurantes Alsea 6%, recargas 6%, suscripciones 3%, gasolina 1%); manda el término y lo que diga la app.",
+    "CONFLICTO CAT: folleto 202.2% (2026-07-01) vs página del producto 204.3% (2026-04-16); se usa el más reciente.",
+    "Compras a MSI no generan cashback; el cashback cae en Stori Cuenta+ y vence."
+   ],
+   "pros": [
+    "Hasta 10% en súper, el más alto del catálogo",
+    "Sin anualidad",
+    "Buena para empezar/reconstruir historial"
+   ],
+   "contras": [
+    "Exige gastar $10,000/mes para el 10%",
+    "CAT ~202%: carísima si dejas saldo",
+    "Términos del cashback vencen 2026-12-31"
+   ],
+   "url": "https://www.storicard.com",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala (términos y folleto Stori, dic-2026)",
+   "vigencia_promo": "Stori Pro vigente al 2026-12-31",
+   "etiquetas": [
+    "cashback",
+    "sin_anualidad",
+    "super",
+    "restaurantes",
+    "primera"
+   ]
+  },
+  {
+   "id": "stori-black",
+   "nombre": "Stori Black",
+   "emisor": "Stori México, S.A. de C.V., S.F.P.",
+   "cashback": {
+    "general": 1
+   },
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0)",
+   "cat_texto": "CAT promedio ponderado 180.8% sin IVA, calculado 2026-07-01, vigente al 2026-12-31",
+   "ingreso_minimo_texto": "consultar (solo con preaprobación; línea $15,000–$40,000 según evaluación)",
+   "msi": [],
+   "condiciones": [
+    "Página anuncia 1% en todas las compras; términos dicen que Stori asigna de 1% a 3% según evaluación y se ve en la app (se registra 1% verificado, no el máximo).",
+    "Tope de cashback: consultar (no publicado en las fuentes revisadas).",
+    "Solo para quien solicita y recibe preaprobación; clientes actuales no elegibles por ahora según Stori."
+   ],
+   "pros": [
+    "1% en todo sin categorías",
+    "Sin anualidad",
+    "Línea mayor que Green"
+   ],
+   "contras": [
+    "CAT 180.8% si dejas saldo",
+    "Porcentaje real depende de tu perfil",
+    "Tope no publicado"
+   ],
+   "url": "https://www.storicard.com",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala / Estación Negocios (folleto Stori, dic-2026)",
+   "vigencia_promo": "CAT vigente al 2026-12-31",
+   "etiquetas": [
+    "cashback",
+    "sin_anualidad"
+   ]
+  },
+  {
+   "id": "stori-simi",
+   "nombre": "Stori Green x Farmacias Similares",
+   "emisor": "Stori México, S.A. de C.V., S.F.P.",
+   "cashback": {
+    "farmacias": 2
+   },
+   "tope_cashback_mes": 500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0); apertura $500 condonable según estudio",
+   "cat_texto": "CAT promedio 202.2% sin IVA, calculado 2026-07-01, vigente al 2026-12-31 (mismo que Stori Green)",
+   "ingreso_minimo_texto": "consultar",
+   "msi": [],
+   "condiciones": [
+    "NO participa en Stori Pro: su cashback es solo en Farmacias Similares.",
+    "2% por compra en Similares; 25% de bienvenida y 10% mensual en una compra en Similares si haces ≥3 compras fuera de Similares en el mes (tope $500 por beneficio; compras fuera del día 1 al 27)."
+   ],
+   "pros": [
+    "Fuerte si compras seguido en Similares",
+    "Sin anualidad"
+   ],
+   "contras": [
+    "Sin Stori Pro (pierdes el 10% súper)",
+    "CAT ~202% si dejas saldo"
+   ],
+   "url": "https://www.storicard.com",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala (términos Stori Alianzas, dic-2026)",
+   "vigencia_promo": "consultar",
+   "etiquetas": [
+    "cashback",
+    "sin_anualidad",
+    "primera"
+   ]
+  },
+  {
+   "id": "hsbc-2now",
+   "nombre": "HSBC 2Now",
+   "emisor": "HSBC México, S.A., Institución de Banca Múltiple",
+   "cashback": {
+    "general": 2
+   },
+   "tope_cashback_mes": 850,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad; administración $186+IVA/mes ($215.76), exenta si compras ≥$3,500 en el periodo",
+   "cat_texto": "CAT promedio 92.3% sin IVA, calculado 2026-10-09, vigente al 2027-04-09 (folleto; otra ficha dice 2027-04-07)",
+   "ingreso_minimo_texto": "$15,000/mes",
+   "msi": [
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Soriana",
+     "plazos": "consultar (hasta 15 MSI según comparador)",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "iShop Mixup (Navidad, Apple seleccionado)",
+     "plazos": "hasta 18",
+     "minimo": null,
+     "vigencia": "2026-12-26"
+    },
+    {
+     "tienda": "MacStore",
+     "plazos": "hasta 18",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "2% en Saldo HSBC 2Now (1 punto = $1) solo sobre los primeros $42,500 de compras entre cortes: máximo $850/mes.",
+    "Compras a MSI cuentan para el tope de $42,500 por su monto total aunque no generen saldo.",
+    "Bono vuelo redondo nacional: tarjetas nuevas solicitadas hasta 2026-12-31 con $50,000 en compras en 90 días (comparador, verificar términos).",
+    "Home Depot: 6 MSI desde $6,500 y 12 MSI desde $8,500 con tarjetas participantes (incluye HSBC); excluye materiales básicos de construcción."
+   ],
+   "pros": [
+    "2% parejo en todo, en pesos",
+    "Tope alto ($850/mes)",
+    "Sin anualidad si gastas $3,500/mes"
+   ],
+   "contras": [
+    "$186+IVA el mes que gastes menos de $3,500",
+    "Pide ingreso $15,000",
+    "CAT 92.3% si dejas saldo"
+   ],
+   "url": "https://www.hsbc.com.mx/content/dam/hsbc/mx/documents/tarjetas/folleto_digital_2now.pdf",
+   "verificado": "2026-12-26",
+   "fuente": "oficial HSBC (folleto digital) + comparador Ya Pásala",
+   "vigencia_promo": "Bono de bienvenida hasta 2026-12-31; MSI iShop hasta 2026-12-26",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "super",
+    "restaurantes"
+   ]
+  },
+  {
+   "id": "santander-likeu",
+   "nombre": "Santander LikeU",
+   "emisor": "Banco Santander México, S.A.",
+   "cashback": {
+    "farmacias": 6,
+    "restaurantes": 5,
+    "telecom": 4,
+    "super": 1
+   },
+   "tope_cashback_mes": 500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad; mantenimiento $169+IVA/mes si compras menos de $200 en el mes",
+   "cat_texto": "CAT promedio 89.1% sin IVA, calculado 2026-07-01, vigente al 2026-12-31",
+   "ingreso_minimo_texto": "$7,500/mes",
+   "msi": [
+    {
+     "tienda": "Soriana (navidad/juguetes/bicis)",
+     "plazos": "3,6",
+     "minimo": 1000,
+     "vigencia": "2027-01-07"
+    },
+    {
+     "tienda": "Soriana y City Club (toda la tienda)",
+     "plazos": "3",
+     "minimo": 1000,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "MacStore",
+     "plazos": "hasta 20",
+     "minimo": 3000,
+     "vigencia": "sin fecha publicada (consultar)"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "Programa Cashback Baby: hay que inscribirse una vez y tener cuenta de débito Santander; el cashback se deposita ahí.",
+    "Tope $500/mes sumando categorías; solo comercios/giros participantes de la lista oficial.",
+    "Soriana: 3 MSI desde $1,000 y 6 MSI desde $1,500 en artículos navideños/juguetes/bicis, 2026-09-17 a 2027-01-07 (oficial Santander)."
+   ],
+   "pros": [
+    "6% farmacias y 5% restaurantes",
+    "Sin anualidad con uso mínimo de $200",
+    "Cashback en pesos a tu cuenta"
+   ],
+   "contras": [
+    "Tope bajo: $500/mes",
+    "Necesitas cuenta Santander",
+    "CAT 89.1% si dejas saldo"
+   ],
+   "url": "https://www.santander.com.mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala/Digitt (folleto Santander jun-2026) + oficial Santander (promo Soriana)",
+   "vigencia_promo": "CAT/costos vigentes al 2026-12-31; Soriana juguetes al 2027-01-07",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "super",
+    "restaurantes"
+   ]
+  },
+  {
+   "id": "rappicard",
+   "nombre": "RappiCard",
+   "emisor": "Banco Mercantil del Norte, S.A. (Banorte) / Rappi",
+   "cashback": {
+    "restaurantes": 3,
+    "super": 3,
+    "farmacias": 3,
+    "viajes": 3,
+    "general": 1
+   },
+   "tope_cashback_mes": 1500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ni administración ($0)",
+   "cat_texto": "CAT promedio 103.3% sin IVA, calculado 2026-11-23, vigente al 2027-05-23",
+   "ingreso_minimo_texto": "consultar (no publicado; sin comprobante según comparadores)",
+   "msi": [
+    {
+     "tienda": "Mercado Libre y Mercado Pago",
+     "plazos": "3,6,9,12,18",
+     "minimo": 500,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Comercios participantes / diferir compra",
+     "plazos": "3,6,9,12,15,18",
+     "minimo": 500,
+     "vigencia": "consultar (tasa preferencial al diferir; MSI según comercio)"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "3% en restaurantes, súper, farmacias, recargas, tarjetas de regalo y Rappi Travel; 1% en lo demás.",
+    "CONFLICTO: la portada dice «hasta 5% cashback» (5% con Rappi Pro Black en la app según un comparador); el detalle oficial verificado es 3%/1%.",
+    "CONFLICTO tope: comparadores citan tope $1,500/mes y uno dice $1,500 durante todo el contrato (ampliable a $5,000 a criterio de RappiCard); verificar en app.",
+    "El 3% en Rappi aplica si la tarjeta está cargada en la app desde RappiCard."
+   ],
+   "pros": [
+    "3% en gasto diario sin anualidad",
+    "18 MSI en Mercado Libre desde $500",
+    "1% en todo lo demás"
+   ],
+   "contras": [
+    "CAT 103.3% si dejas saldo",
+    "Tope y 5% con letra chica/conflicto entre fuentes"
+   ],
+   "url": "https://rappicard.mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Monediario/MiTarjetaIdeal (sitio oficial, dic-2026) + Ya Pásala (promo Mercado Libre)",
+   "vigencia_promo": "Mercado Libre 18 MSI hasta 2026-12-31",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "super",
+    "restaurantes",
+    "viajes",
+    "primera"
+   ]
+  },
+  {
+   "id": "didi-card",
+   "nombre": "DiDi Card",
+   "emisor": "Regigold, S.A. de C.V. / DiDi Pay, S.A. de C.V.",
+   "cashback": {
+    "categoria_elegida": 6,
+    "super": 2,
+    "gasolina": 2
+   },
+   "tope_cashback_mes": 500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad de por vida ($0)",
+   "cat_texto": "CAT promedio informativo 133.9% sin IVA, calculado 2026-08-31 (vigencia no publicada)",
+   "ingreso_minimo_texto": "consultar (no publicado)",
+   "msi": [
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "6% en UNA categoría que eliges cada mes en la app (farmacias, aerolíneas, telecom, videojuegos, cine/teatro, mascotas, clubes de mayoreo, autobuses, educación); tope $300/mes en el 6%.",
+    "2% fijo en supermercados, gasolineras, DiDi, DiDi Food y DiDi Pay; tope $500/mes en el 2% y tope total $500/mes según comparadores.",
+    "Si no eliges tu categoría del 6% en el mes, según comparador no recibes cashback ni en súper/gasolina: elige cada mes.",
+    "Cashback no aplica en MSI y vence a los 365 días según comparador; se identifica por MCC del comercio."
+   ],
+   "pros": [
+    "6% en tu categoría + 2% súper/gasolina",
+    "Sin anualidad de por vida"
+   ],
+   "contras": [
+    "Topes bajos ($300/$500)",
+    "Hay que elegir categoría cada mes",
+    "CAT 133.9% si dejas saldo"
+   ],
+   "url": "https://didifinance.com/tarjeta-de-credito",
+   "verificado": "2026-12-26",
+   "fuente": "oficial DiDi Finanzas + términos DiDi Card (jul-2026) vía comparadores",
+   "vigencia_promo": "consultar (programa sin fecha de fin publicada en fuentes revisadas)",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "super",
+    "viajes",
+    "primera"
+   ]
+  },
+  {
+   "id": "klar",
+   "nombre": "Tarjeta de Crédito Klar (con Klar Plus)",
+   "emisor": "Klar Technologies, S.A. de C.V., S.F.P.",
+   "cashback": {
+    "telecom": 3,
+    "super": 1
+   },
+   "tope_cashback_mes": 1000,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad; Klar Plus gratis con compras >$2,500/mes o «Paga por Plus» $99+IVA/mes",
+   "cat_texto": "CAT promedio 187.0% sin IVA, calculado 2026-12-01, vigente al 2027-06-01",
+   "ingreso_minimo_texto": "consultar (sin comprobante según comparadores)",
+   "msi": [
+    {
+     "tienda": "Klarfest Navidad (comercios participantes, con Klar Plus)",
+     "plazos": "6 o más (cashback 10% desde $2,000, tope $450; en un pago 5% desde $1,500, tope $200)",
+     "minimo": 1500,
+     "vigencia": "2027-01-07"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "Cashback SOLO con Klar Plus activo: telecom 3%, movilidad/entregas/suscripciones 2%, supermercados 1% en comercios participantes; tope $1,000/mes.",
+    "Sin Klar Plus no hay cashback de categorías. Compras a MSI no generan cashback (salvo promo Klarfest).",
+    "Klarfest 2026-12-11 a 2027-01-07 solo Plus/Platino en comercios participantes (Amazon, Mercado Libre, Walmart, Liverpool, Palacio de Hierro, Juguetrón, LEGO y más)."
+   ],
+   "pros": [
+    "Sin anualidad",
+    "3% en telecom con Plus",
+    "Klarfest hasta 2027-01-07"
+   ],
+   "contras": [
+    "CAT 187% si dejas saldo",
+    "Cashback exige Plus (gasto o membresía)"
+   ],
+   "url": "https://www.klar.mx/cashback",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Klar (klar.mx/cashback y Klarfest) + comparador Ya Pásala",
+   "vigencia_promo": "Klarfest hasta 2027-01-07",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "super",
+    "primera"
+   ]
+  },
+  {
+   "id": "klar-platino",
+   "nombre": "Klar Platino",
+   "emisor": "Klar Technologies, S.A. de C.V., S.F.P.",
+   "cashback": {
+    "super": 6,
+    "viajes": 3,
+    "telecom": 3
+   },
+   "tope_cashback_mes": 3000,
+   "anualidad": 1500,
+   "anualidad_texto": "$1,500+IVA/año; exenta con $60,000 de gasto en los primeros 3 meses y desde el 2º año con $200,000 el año anterior",
+   "cat_texto": "CAT promedio 85.0% sin IVA, calculado 2026-12-01, vigente al 2027-06-01",
+   "ingreso_minimo_texto": "consultar (línea desde $50,000; elegibilidad en la app)",
+   "msi": [
+    {
+     "tienda": "Klarfest Navidad (comercios participantes)",
+     "plazos": "6 o más (cashback 15% desde $3,000, tope $600; en un pago 8% desde $1,500, tope $250)",
+     "minimo": 1500,
+     "vigencia": "2027-01-07"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "6% en supermercados y suscripciones; 3% en viajes, telecom, entregas y movilidad, en comercios preestablecidos; tope $3,000/mes.",
+    "CONFLICTO menor: una página de Klar dice viajes también 6% para Platino; la tabla detallada y comparadores dicen 3%. Se registra 3%.",
+    "5 accesos LoungeKey según comparador; reposición $600+IVA."
+   ],
+   "pros": [
+    "6% súper con tope $3,000",
+    "CAT menor que la Klar estándar",
+    "Klarfest 15% a 6+ MSI hasta 2027-01-07"
+   ],
+   "contras": [
+    "Anualidad $1,500+IVA si no llegas al gasto de exención",
+    "Pide línea/gasto altos"
+   ],
+   "url": "https://www.klar.mx/cashback",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Klar + comparador MiTarjetaIdeal (dic-2026)",
+   "vigencia_promo": "Klarfest hasta 2027-01-07",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "super",
+    "viajes"
+   ]
+  },
+  {
+   "id": "plata",
+   "nombre": "Plata Crédito (Plata Card)",
+   "emisor": "Banco Plata, S.A., Institución de Banca Múltiple",
+   "cashback": {
+    "categoria_elegida": 15,
+    "general": 0.5
+   },
+   "tope_cashback_mes": 1000,
+   "anualidad": 199,
+   "anualidad_texto": "$199+IVA/año ($230.84), sin costo los primeros 3 meses; campañas recurrentes «sin anualidad» para nuevos (la última citada vencía 2026-12-06)",
+   "cat_texto": "CAT promedio ponderado 169.3% sin IVA, calculado 2026-09-18 (vigencia no publicada)",
+   "ingreso_minimo_texto": "consultar",
+   "msi": [
+    {
+     "tienda": "The Home Depot (tarjetas participantes según tienda: verificar Plata en caja)",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "Cada mes eliges hasta 4 categorías en la app; «Todas las compras» 0.5% (1% con Plata Plus) y otras categorías hasta 15% solo en algunos comercios participantes.",
+    "Tope $1,000/mes; con Plata Plus ($99+IVA/mes) tope $3,000/mes y general 1%. La selección vence cada fin de mes.",
+    "CONFLICTO CAT: folleto 169.3% (2026-09-18) vs comparativo Banxico jun-2026 217.1% según comparador; se usa el folleto."
+   ],
+   "pros": [
+    "Hasta 15% en categorías elegidas",
+    "0.5% en todo",
+    "Tope $3,000 con Plus"
+   ],
+   "contras": [
+    "El 15% es solo en algunos comercios y cambia cada mes",
+    "CAT 169.3% si dejas saldo",
+    "Anualidad $199+IVA tras 3 meses"
+   ],
+   "url": "https://bancoplata.mx",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Banco Plata (folleto) vía comparadores Ya Pásala/Tasamira (dic-2026)",
+   "vigencia_promo": "consultar (cashback sin fecha de fin publicada)",
+   "etiquetas": [
+    "cashback",
+    "super",
+    "restaurantes"
+   ]
+  },
+  {
+   "id": "mercado-pago",
+   "nombre": "Tarjeta de Crédito Mercado Pago",
+   "emisor": "Mercado Lending, S.A. de C.V.",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0), sin envío/reposición ni uso en extranjero",
+   "cat_texto": "CAT promedio 144.9% sin IVA, calculado 2026-07-21, vigente al 2026-12-31",
+   "ingreso_minimo_texto": "consultar (no publicado)",
+   "msi": [
+    {
+     "tienda": "Mercado Libre (productos seleccionados)",
+     "plazos": "hasta 24",
+     "minimo": null,
+     "vigencia": "sin fecha de fin publicada (consultar)"
+    },
+    {
+     "tienda": "MacStore",
+     "plazos": "hasta 20",
+     "minimo": 3000,
+     "vigencia": "sin fecha publicada (consultar)"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback general publicado: su fuerte son los MSI. Con Meli+ puede haber cashback en Mercado Libre (tope $150/mes según un comparador; verificar en app, no se registra % por no estar verificado en fuente oficial).",
+    "Hasta 24 MSI solo en productos seleccionados de Mercado Libre; en otras tiendas según promoción vigente."
+   ],
+   "pros": [
+    "Hasta 24 MSI en Mercado Libre",
+    "Sin anualidad"
+   ],
+   "contras": [
+    "Sin cashback general",
+    "CAT 144.9% si dejas saldo; oferta/CAT vencen 2026-12-31"
+   ],
+   "url": "https://www.mercadopago.com.mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Monediario/Ya Pásala (ficha Mercado Pago, dic-2026)",
+   "vigencia_promo": "CAT/oferta vigente al 2026-12-31",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "primera"
+   ]
+  },
+  {
+   "id": "nu",
+   "nombre": "Tarjeta de Crédito Nu",
+   "emisor": "Nubank, S.A., Institución de Banca Múltiple (Nu México)",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0), sin penalización por poco uso ni reposición",
+   "cat_texto": "CAT promedio ponderado 150.1% sin IVA, calculado 2026-08-13, vigente 2026-10-08 a 2027-02-09",
+   "ingreso_minimo_texto": "consultar (sin comprobante según comparadores)",
+   "msi": [
+    {
+     "tienda": "Comercios aliados (p. ej. Amazon)",
+     "plazos": "3,6,12",
+     "minimo": null,
+     "vigencia": "según comercio/promoción (consultar)"
+    },
+    {
+     "tienda": "Mercado Libre",
+     "plazos": "3 a 12",
+     "minimo": null,
+     "vigencia": "consultar"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback publicado: no da cashback ni puntos por compras según fuentes dic-2026.",
+    "Diferir compras >$100 desde la app tiene cargo adicional (no es MSI); MSI solo en comercios aliados."
+   ],
+   "pros": [
+    "Sin anualidad ni gasto mínimo",
+    "Buena primera tarjeta, todo en app"
+   ],
+   "contras": [
+    "Sin cashback",
+    "CAT 150.1% si dejas saldo",
+    "MSI en pocos comercios"
+   ],
+   "url": "https://nubank.com.mx/credito/",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Nu México + comparadores dic-2026",
+   "vigencia_promo": "Oferta vigente al 2027-02-09",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "primera"
+   ]
+  },
+  {
+   "id": "hey-banco",
+   "nombre": "Tarjeta de Crédito Hey",
+   "emisor": "Hey Banco, S.A., Institución de Banca Múltiple, Banregio Grupo Financiero",
+   "cashback": {
+    "general": 1
+   },
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad obligatoria; anualidad OPCIONAL $600+IVA/año que activa recompensas",
+   "cat_texto": "CAT promedio 61.1% sin IVA, calculado 2026-08-31, vigente al 2027-02-28 (incluye anualidad opcional de $600)",
+   "ingreso_minimo_texto": "consultar (no publicado; requiere Cuenta Hey validada)",
+   "msi": [
+    {
+     "tienda": "Walmart, Bodega Aurrera y La Comer",
+     "plazos": "hasta 18",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Amazon, Soriana y Chedraui",
+     "plazos": "hasta 12",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Mercado Libre",
+     "plazos": "hasta 3",
+     "minimo": null,
+     "vigencia": "consultar"
+    }
+   ],
+   "condiciones": [
+    "Cashback SOLO si contratas la anualidad opcional y eres Hey Pro: 1% en compras + 1% adicional con tarjeta virtual en 19 comercios (Amazon, Uber, Rappi, DiDi, Netflix, Spotify y más).",
+    "Tope mensual: 1% de tu línea de crédito (ej. línea $20,000 = $200/mes); por eso tope_cashback_mes es null.",
+    "Hey retiene 20% de ISR al pasar recompensas a tu Cuenta Hey según comparador; vencen a 2 años."
+   ],
+   "pros": [
+    "CAT bajo para su segmento (61.1%)",
+    "1%+1% si pagas la anualidad opcional",
+    "MSI amplios hasta 2026-12-31"
+   ],
+   "contras": [
+    "Sin anualidad opcional no hay cashback",
+    "Tope atado a tu línea",
+    "ISR 20% sobre recompensas"
+   ],
+   "url": "https://banco.hey.inc",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala/Novacard (folleto Hey, dic-2026)",
+   "vigencia_promo": "MSI tiendas hasta 2026-12-31",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "super"
+   ]
+  },
+  {
+   "id": "bbva-azul",
+   "nombre": "Tarjeta Azul BBVA",
+   "emisor": "BBVA México, S.A.",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 748,
+   "anualidad_texto": "$748+IVA/año; contratada 100% en línea como cliente nuevo se ha ofrecido sin anualidad de por vida pagando a tiempo (verificar al solicitar)",
+   "cat_texto": "CAT promedio 89.4% sin IVA, calculado 2026-07-13, vigente al 2027-01-09",
+   "ingreso_minimo_texto": "$6,000/mes",
+   "msi": [
+    {
+     "tienda": "Mercado Libre",
+     "plazos": "15",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12,13",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Soriana (electrónica/hogar/juguetes)",
+     "plazos": "3,6",
+     "minimo": 1000,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Soriana (Reyes: 8% bonificación a 12 MSI, tope $1,000/día)",
+     "plazos": "12",
+     "minimo": 5000,
+     "vigencia": "2027-01-01 a 2027-01-06"
+    },
+    {
+     "tienda": "iShop (Navidad, seleccionado: hasta 25% contado o hasta 20 MSI)",
+     "plazos": "hasta 20",
+     "minimo": null,
+     "vigencia": "2026-12-26"
+    },
+    {
+     "tienda": "iShop/MacStore GET by BBVA (Apple, pago final opcional mes 21)",
+     "plazos": "20",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en pesos: da Puntos BBVA, 9% del monto en puntos en compras de contado (MSI no acumula). Cada punto vale ~$0.07–$0.10 según giro (≈0.63–0.9% efectivo); no se registra como cashback por no ser pesos directos.",
+    "Home Depot BBVA: 6 MSI desde $6,500, 12 desde $8,500, 13 desde $10,000. Mercado Libre 15 MSI excluye Crea y Mi Primera Tarjeta.",
+    "Soriana Reyes: solo tarjeta física en tienda física, no en línea ni digital."
+   ],
+   "pros": [
+    "15 MSI Mercado Libre y promos BBVA amplias",
+    "Puntos en todo lo de contado",
+    "Ingreso desde $6,000"
+   ],
+   "contras": [
+    "Anualidad $748+IVA si no aplica la promo en línea",
+    "Puntos valen menos que cashback directo",
+    "CAT 89.4% si dejas saldo"
+   ],
+   "url": "https://www.bbva.mx/personas/productos/tarjetas-de-credito/tarjeta-de-credito-azul.html",
+   "verificado": "2026-12-26",
+   "fuente": "oficial BBVA + oficial Soriana/Home Depot + comparador Ya Pásala (promos dic-2026)",
+   "vigencia_promo": "iShop Navidad hasta 2026-12-26; Soriana Reyes 2027-01-01 a 2027-01-06",
+   "etiquetas": [
+    "msi",
+    "super"
+   ]
+  },
+  {
+   "id": "bbva-start",
+   "nombre": "Tarjeta Start BBVA",
+   "emisor": "BBVA México, S.A.",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0) al contratar en formulario web",
+   "cat_texto": "CAT promedio 122.6% sin IVA, calculado 2026-12-11, vigente al 2027-06-09",
+   "ingreso_minimo_texto": "$2,000/mes",
+   "msi": [
+    {
+     "tienda": "Todas las compras del primer mes (oferta de estreno)",
+     "plazos": "3",
+     "minimo": null,
+     "vigencia": "primeros 30 días desde contratación (consultar vigencia de la oferta)"
+    },
+    {
+     "tienda": "Mercado Libre",
+     "plazos": "15",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en pesos: acumula Puntos BBVA 9% en compras de contado según comparador (punto ~$0.07–$0.10).",
+    "CONFLICTO CAT por fecha: página actualizada 122.6% (2026-12-11) vs folleto anterior 122.9% (2026-07-13); se usa el reciente."
+   ],
+   "pros": [
+    "Sin anualidad, ingreso desde $2,000",
+    "3 MSI en todo el primer mes",
+    "Promos BBVA"
+   ],
+   "contras": [
+    "CAT 122.6% si dejas saldo",
+    "Sin cashback directo"
+   ],
+   "url": "https://www.bbva.mx/personas/productos/tarjetas-de-credito/tarjeta-de-credito-start.html",
+   "verificado": "2026-12-26",
+   "fuente": "oficial BBVA (dic-2026)",
+   "vigencia_promo": "Oferta CAT vigente al 2027-06-09",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "primera"
+   ]
+  },
+  {
+   "id": "banamex-costco",
+   "nombre": "Tarjeta de Crédito Costco Banamex",
+   "emisor": "Banco Nacional de México, S.A. (Banamex)",
+   "cashback": {
+    "gasolina": 5,
+    "super": 3,
+    "restaurantes": 2,
+    "general": 1
+   },
+   "tope_cashback_mes": null,
+   "anualidad": 650,
+   "anualidad_texto": "Comisión por administración $54.17+IVA/mes ($650/año sin IVA); membresía Costco se paga aparte",
+   "cat_texto": "CAT promedio 79.9% sin IVA, calculado 2026-07-27, vigente al 2027-01-27",
+   "ingreso_minimo_texto": "$7,000/mes (según comparador)",
+   "msi": [
+    {
+     "tienda": "Costco (parcialización según tienda)",
+     "plazos": "12",
+     "minimo": null,
+     "vigencia": "consultar"
+    }
+   ],
+   "condiciones": [
+    "Reembolso ANUAL (no mensual) en diciembre, solo para pagar en tiendas físicas Costco México (no gasolina ni costco.com.mx); cuenta al corriente.",
+    "5% gasolina Costco en primeros $10,000/mes de facturación (después 3%); 4% educación en primeros $20,000/mes (después 1%); 3% Costco MX/USA y costco.com.mx; 2% restaurantes/streaming/TV/internet; 1% resto. Sin tope mensual de reembolso publicado (topes son de facturación por categoría).",
+    "CONFLICTO: un comparador resume «3% Costco y 2% resto»; la página oficial detalla 5/4/3/2/1%. Manda la oficial."
+   ],
+   "pros": [
+    "Reembolso claro 1–5% sin tope mensual",
+    "3% en Costco + 2.3% precio de efectivo en sucursal"
+   ],
+   "contras": [
+    "El dinero llega una vez al año y solo sirve en Costco",
+    "Comisión $650+IVA/año + membresía"
+   ],
+   "url": "https://www.banamex.com/personas/tarjetas-de-credito/tarjeta-costco",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Banamex + comparador Ya Pásala (dic-2026)",
+   "vigencia_promo": "CAT vigente al 2027-01-27",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "super",
+    "restaurantes",
+    "viajes"
+   ]
+  },
+  {
+   "id": "banamex-joy",
+   "nombre": "Tarjeta Joy Banamex",
+   "emisor": "Banco Nacional de México, S.A. (Banamex)",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin comisión por administración; penalización por inactividad $149+IVA/mes si no compras ≥$300 en el mes",
+   "cat_texto": "CAT promedio 81.2% sin IVA, calculado 2026-07-27, vigente al 2027-01-27",
+   "ingreso_minimo_texto": "$7,000/mes",
+   "msi": [
+    {
+     "tienda": "The Home Depot (Banamex: 15 MSI desde $10,500; 18 MSI solo tarjeta Home Depot Banamex desde $12,500)",
+     "plazos": "6,12,15",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "iShop (Apple seleccionado Navidad: descuento contado o hasta 24 MSI)",
+     "plazos": "hasta 24",
+     "minimo": null,
+     "vigencia": "2026-12-26"
+    },
+    {
+     "tienda": "MacStore",
+     "plazos": "hasta 24",
+     "minimo": 3000,
+     "vigencia": "sin fecha publicada (consultar)"
+    },
+    {
+     "tienda": "Soriana (compra ahora y paga en marzo 2027, tienda física)",
+     "plazos": "consultar",
+     "minimo": 1000,
+     "vigencia": "2026-12-22 a 2027-01-07"
+    },
+    {
+     "tienda": "Mercado Pago",
+     "plazos": "3",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback ni puntos: no participa en programas de recompensas Banamex.",
+    "Las parcialidades MSI no cuentan para los $300 que evitan la penalización por inactividad; cargos recurrentes sí.",
+    "Es el nuevo nombre de Simplicity según comparador; Simplicity ya no se ofrece (nov-2026)."
+   ],
+   "pros": [
+    "Sin anualidad y CAT de los más bajos sin anualidad (81.2%)",
+    "Promos Banamex MSI amplias"
+   ],
+   "contras": [
+    "$149+IVA cada mes sin $300 en compras",
+    "Sin recompensas"
+   ],
+   "url": "https://www.banamex.com/personas/tarjetas-de-credito/tarjeta-joy-sin-anualidad",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Banamex + oficial Home Depot/Soriana + comparador Ya Pásala",
+   "vigencia_promo": "iShop Navidad hasta 2026-12-26; Soriana paga en marzo hasta 2027-01-07",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "primera"
+   ]
+  },
+  {
+   "id": "amex-gold-elite",
+   "nombre": "The Gold Elite Credit Card American Express",
+   "emisor": "American Express Company (México), S.A. de C.V.",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 1700,
+   "anualidad_texto": "Primer año sin costo solicitando en línea (nuevos); desde el 2º año $1,700+IVA diferidos a 3 meses",
+   "cat_texto": "CAT promedio 89.1% sin IVA, calculado en septiembre de 2026 (vigencia no publicada; otra fuente: 89.8% calculado jul-2026)",
+   "ingreso_minimo_texto": "$15,000/mes",
+   "msi": [
+    {
+     "tienda": "Comercios afiliados Amex en México (automático)",
+     "plazos": "3",
+     "minimo": 2400,
+     "vigencia": "consultar"
+    },
+    {
+     "tienda": "Soriana (línea blanca/pantallas/cómputo)",
+     "plazos": "3,6",
+     "minimo": 1000,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Soriana (juguetería/Navidad)",
+     "plazos": "3,6",
+     "minimo": 1000,
+     "vigencia": "2027-01-07"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Mercado Libre",
+     "plazos": "hasta 9",
+     "minimo": null,
+     "vigencia": "consultar"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en pesos: Membership Rewards 1 punto por dólar o equivalente; puntos no vencen. 1,000 puntos = $100 al bajar saldo (doble valor en súper/mascotas/restaurantes participantes según comparador); no se registra % de cashback.",
+    "3 MSI automáticos en compras desde $2,400 en afiliados Amex México; 6/12 MSI según comercio.",
+    "Bono $3,000: solicitar en línea 2026-11-10 a 2027-01-19 desde el anuncio y gastar $40,000 en 90 días (comparador; condiciones no accesibles al revisar)."
+   ],
+   "pros": [
+    "Puntos que no vencen + 3 MSI automáticos",
+    "Primer año sin anualidad en línea"
+   ],
+   "contras": [
+    "Anualidad $1,700+IVA desde el 2º año",
+    "No todos los comercios aceptan Amex",
+    "CAT ~89% si dejas saldo"
+   ],
+   "url": "https://www.americanexpress.com/es-mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Finjenios/Ya Pásala (documentos Amex, dic-2026) + Ya Pásala promos",
+   "vigencia_promo": "Bono de bienvenida: solicitud hasta 2027-01-19",
+   "etiquetas": [
+    "msi",
+    "viajes",
+    "restaurantes"
+   ]
+  },
+  {
+   "id": "banorte-oro",
+   "nombre": "Tarjeta Oro Banorte",
+   "emisor": "Banco Mercantil del Norte, S.A. (Banorte)",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 1150,
+   "anualidad_texto": "$1,150+IVA/año; primera anualidad bonificada si solicitas a más tardar 2026-12-31 y compras ≥$6,000 en 30 días",
+   "cat_texto": "CAT promedio 96.3% sin IVA, calculado 2026-08-19, vigente al 2027-02-19",
+   "ingreso_minimo_texto": "$7,000/mes",
+   "msi": [
+    {
+     "tienda": "Compras de los primeros 30 días",
+     "plazos": "6",
+     "minimo": 2000,
+     "vigencia": "primeros 30 días tras activar (folleto ago-2026 a feb-2027)"
+    },
+    {
+     "tienda": "The Home Depot",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Chedraui, Lego, Juguetron, Juguetibici y gasolineras (Días de Compras Banorte: 15% bonificación mié/vie digital, 10% física, o 6 MSI)",
+     "plazos": "6",
+     "minimo": null,
+     "vigencia": "2026-12-30"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en pesos: Recompensa Total 1.15 puntos por cada $10; Banorte no publica valor del punto en pesos (términos: sin valor monetario, variable por canal). Puntos duran 5 años.",
+    "Diferir a 9 meses CON interés fijo 22% anual desde $4,000 (CAT oferta 24.4%) no es MSI."
+   ],
+   "pros": [
+    "Primera anualidad bonificada hasta 2026-12-31",
+    "Promos Banorte frecuentes"
+   ],
+   "contras": [
+    "Anualidad $1,150+IVA",
+    "Valor de puntos no publicado",
+    "CAT 96.3% si dejas saldo"
+   ],
+   "url": "https://www.banorte.com",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Banorte (folleto Oro ago-2026–feb-2027) + comparador Ya Pásala",
+   "vigencia_promo": "Bonificación primera anualidad: solicitar hasta 2026-12-31",
+   "etiquetas": [
+    "msi",
+    "viajes"
+   ]
+  },
+  {
+   "id": "openbank-open",
+   "nombre": "Tarjeta de Crédito Open (Openbank)",
+   "emisor": "Openbank México, S.A., Institución de Banca Múltiple, Grupo Santander",
+   "cashback": {
+    "restaurantes": 3
+   },
+   "tope_cashback_mes": 500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ni mantenimiento ($0), sin uso mínimo",
+   "cat_texto": "CAT promedio 177.5% sin IVA, calculado 2026-09-30, vigente al 2027-03-30",
+   "ingreso_minimo_texto": "$7,000/mes (según comparador; requiere Cuenta Débito Open+)",
+   "msi": [
+    {
+     "tienda": "Compras mayores a $1,500 (diferir desde app)",
+     "plazos": "hasta 6",
+     "minimo": 1500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "3% en compras digitales, restaurantes/cafeterías/comida rápida pagando en terminal del restaurante y pago de servicios en la app; tope $500/mes. Se deposita en Cuenta Débito Open+ (o en la tarjeta) en los primeros 45 días hábiles del mes siguiente.",
+    "VIGENCIA CORTA: términos del 3% cashback del 2026-01-01 al 2026-12-31; al revisar no estaba publicado si sigue en 2027."
+   ],
+   "pros": [
+    "3% digital/restaurantes sin anualidad",
+    "Sin gasto mínimo"
+   ],
+   "contras": [
+    "Cashback vence 2026-12-31 según términos",
+    "CAT 177.5% si dejas saldo"
+   ],
+   "url": "https://www.openbank.mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala/Finjenios (términos Openbank nov-2026, dic-2026)",
+   "vigencia_promo": "3% cashback vigente al 2026-12-31",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "sin_anualidad",
+    "restaurantes"
+   ]
+  },
+  {
+   "id": "volaris-invex-0",
+   "nombre": "Volaris INVEX 0",
+   "emisor": "Banco INVEX, S.A., Institución de Banca Múltiple",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad; inactividad $202+IVA/mes si compras menos de $500 en el mes",
+   "cat_texto": "CAT promedio 31.3% sin IVA, calculado al cierre de agosto de 2026, vigente al 2027-01-31",
+   "ingreso_minimo_texto": "consultar",
+   "msi": [
+    {
+     "tienda": "Volaris (MSI según promoción)",
+     "plazos": "consultar",
+     "minimo": null,
+     "vigencia": "consultar"
+    },
+    {
+     "tienda": "The Home Depot (Invex participante)",
+     "plazos": "6,12",
+     "minimo": 6500,
+     "vigencia": "2026-12-31"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en pesos: puntos altitude 15 por cada $20 en Volaris y 5 por cada $20 en otros comercios; equipaje de mano/documentado sin costo hasta 2 veces al año pagando el vuelo con la tarjeta y cuenta altitude ligada.",
+    "CONFLICTO: fuentes anteriores citan compra mínima $300 y CAT 29.5% (jun-2026, vencido 2026-11-30); la vigente dic-2026 es $500 y CAT 31.3%."
+   ],
+   "pros": [
+    "CAT de los más bajos (31.3%)",
+    "Equipaje gratis 2 veces/año si vuelas Volaris",
+    "Sin anualidad con uso mensual"
+   ],
+   "contras": [
+    "$202+IVA el mes que no llegues a $500",
+    "Beneficio atado a Volaris"
+   ],
+   "url": "https://invextarjetas.com.mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Finjenios/Digitt (tarifario INVEX, dic-2026)",
+   "vigencia_promo": "CAT vigente al 2027-01-31",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "viajes"
+   ]
+  },
+  {
+   "id": "novacard",
+   "nombre": "NOVACARD",
+   "emisor": "Unitron Technology, S.A.P.I. de C.V. (no es banco)",
+   "cashback": {
+    "super": 5,
+    "general": 0.5
+   },
+   "tope_cashback_mes": 500,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ($0 en Plan UNO)",
+   "cat_texto": "CAT promedio 198.33% sin IVA, calculado 2026-11-01, vigente al 2027-11-01",
+   "ingreso_minimo_texto": "consultar (sin comprobante ni Buró según comparadores)",
+   "msi": [],
+   "condiciones": [
+    "5% en supermercados participantes y 0.5% en el resto; tope $500/mes según una fuente (verificar términos).",
+    "Sin tasa de interés nominal si liquidas a tiempo; si no, comisión fija $29+IVA/día (Plan UNO) y mora adicional según comparador.",
+    "Sin MSI publicado. Emisor no bancario: revisar contrato y protección aplicable."
+   ],
+   "pros": [
+    "5% en súper sin anualidad",
+    "Costo fijo por día si no liquidas, sin interés %"
+   ],
+   "contras": [
+    "CAT 198.33%",
+    "Tope $500/mes",
+    "No es banco; sin MSI"
+   ],
+   "url": "https://novacard.mx",
+   "verificado": "2026-12-26",
+   "fuente": "comparador MiTarjetaIdeal/Novacard (dic-2026)",
+   "vigencia_promo": "CAT vigente al 2027-11-01",
+   "etiquetas": [
+    "cashback",
+    "sin_anualidad",
+    "super",
+    "primera"
+   ]
+  },
+  {
+   "id": "falabella",
+   "nombre": "Tarjeta de Crédito Falabella Mastercard",
+   "emisor": "Servicios Financieros Soriana / Falabella (SFS, S.F.P. según comparador)",
+   "cashback": {
+    "super": 3,
+    "gasolina": 3,
+    "restaurantes": 3,
+    "farmacias": 3,
+    "viajes": 3
+   },
+   "tope_cashback_mes": null,
+   "anualidad": 815,
+   "anualidad_texto": "Primer año $0 si la pides en línea y cumples compras iniciales; desde el 2º año $815+IVA",
+   "cat_texto": "CAT promedio 88% sin IVA, calculado 2026-11-30, vigente al 2027-05-31",
+   "ingreso_minimo_texto": "$6,000/mes (según comparador)",
+   "msi": [
+    {
+     "tienda": "Compras de bienvenida (primeros 60 días)",
+     "plazos": "3",
+     "minimo": 1000,
+     "vigencia": "primeros 60 días"
+    },
+    {
+     "tienda": "Soriana (Navidad: 20% dinero electrónico a MSI en categorías de temporada, tope $4,000, con inscripción)",
+     "plazos": "consultar",
+     "minimo": null,
+     "vigencia": "2026-12-31"
+    },
+    {
+     "tienda": "Sodimac",
+     "plazos": "hasta 18",
+     "minimo": null,
+     "vigencia": "consultar"
+    }
+   ],
+   "condiciones": [
+    "3% en Dinero Electrónico en Soriana, City Club, gasolineras, restaurantes, viajes y farmacias participantes; se usa en Soriana, soriana.com y City Club (no es efectivo libre).",
+    "4% en soriana.com según comparador, promoción hasta 2026-12-31; oferta de valor Soriana 3% válida hasta 2026-12-31 según página oficial.",
+    "Tope mensual del 3% base: consultar (no publicado en fuentes revisadas)."
+   ],
+   "pros": [
+    "3% amplio en Soriana y categorías diarias",
+    "Primer año sin anualidad en línea"
+   ],
+   "contras": [
+    "Dinero electrónico solo para Soriana/City Club",
+    "Anualidad $815+IVA desde el 2º año"
+   ],
+   "url": "https://www.falabella.com.mx/tarjeta-credito",
+   "verificado": "2026-12-26",
+   "fuente": "oficial Falabella México + comparador MiTarjetaIdeal (dic-2026)",
+   "vigencia_promo": "Promo Navidad Soriana y 4% soriana.com hasta 2026-12-31",
+   "etiquetas": [
+    "cashback",
+    "msi",
+    "super",
+    "restaurantes",
+    "viajes"
+   ]
+  },
+  {
+   "id": "uala",
+   "nombre": "Tarjeta de Crédito Ualá",
+   "emisor": "Ualá, S.A., Institución de Banca Múltiple",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad, emisión, envío ni mantenimiento ($0)",
+   "cat_texto": "CAT promedio 172.1% sin IVA, calculado 2026-08-28, vigente al 2027-02-28",
+   "ingreso_minimo_texto": "consultar (no publicado)",
+   "msi": [
+    {
+     "tienda": "Mercado Libre",
+     "plazos": "3 a 12",
+     "minimo": null,
+     "vigencia": "consultar"
+    },
+    {
+     "tienda": "Soriana y City Club",
+     "plazos": "3 a 24",
+     "minimo": null,
+     "vigencia": "consultar"
+    },
+    {
+     "tienda": "Comercios participantes",
+     "plazos": "3 a 24",
+     "minimo": null,
+     "vigencia": "según comercio (consultar)"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en la tarjeta de crédito según fuentes dic-2026: no tiene categorías de cashback. El folleto menciona puntos Ualá+ sin publicar cuántos por peso ni su valor; promos pasadas de cashback (p. ej. 10% súper tope $500 en fuentes de meses anteriores) NO están verificadas como vigentes al 2026-12-26, por eso no se registran.",
+    "DATO APARTE (cuenta, no tarjeta): Cuenta con Rendimiento Ualá hasta $30,000 de saldo, mínimo $100: 6.75% anual base; 12% con consumo/nómina ≥$3,000/mes; 15% con ≥$6,000/mes. GAT calculada 2026-08-26, oferta vigente al 2027-01-06 (oficial uala.mx).",
+    "Al 2026-12-26 sus preguntas frecuentes decían que la solicitud de crédito podía no estar habilitada para todos; revisar en la app."
+   ],
+   "pros": [
+    "Sin anualidad ni comisiones fijas",
+    "MSI en tiendas grandes",
+    "Cuenta rinde hasta 15% con consumo (dato aparte)"
+   ],
+   "contras": [
+    "Sin cashback de tarjeta verificado",
+    "CAT 172.1% si dejas saldo",
+    "Solicitud puede estar pausada"
+   ],
+   "url": "https://www.uala.mx/cuenta-con-rendimiento",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala/Tasamira (folleto Ualá, dic-2026) + oficial Ualá (rendimiento cuenta)",
+   "vigencia_promo": "Rendimiento de cuenta vigente al 2027-01-06",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "primera"
+   ]
+  },
+  {
+   "id": "revolut",
+   "nombre": "Tarjeta de Crédito Revolut (Estándar)",
+   "emisor": "Revolut Bank, S.A., Institución de Banca Múltiple (México)",
+   "cashback": {},
+   "tope_cashback_mes": null,
+   "anualidad": 0,
+   "anualidad_texto": "Sin anualidad ni mensualidad en plan Estándar; emisión física $240+IVA una vez. Planes Premium/Metal/Ultra cuestan mensualidad aparte",
+   "cat_texto": "CAT promedio 99.3% sin IVA, calculado 2026-08-12, vigencia vencida 2026-10-01/2026-10-31 según fuente; CAT nuevo: consultar en app",
+   "ingreso_minimo_texto": "$7,000/mes (según comparador)",
+   "msi": [
+    {
+     "tienda": "Cualquier compra desde la app",
+     "plazos": "3",
+     "minimo": 500,
+     "vigencia": "consultar"
+    },
+    {
+     "tienda": "Amazon y Mercado Libre (socios)",
+     "plazos": "hasta 18",
+     "minimo": null,
+     "vigencia": "consultar"
+    }
+   ],
+   "condiciones": [
+    "SIN cashback en pesos: RevPoints 3.5 por cada $100 en compras elegibles (Estándar; más en planes pagados, hasta 9 en Ultra). Revolut no publica valor del RevPoint en pesos; se canjean por millas (hasta 1:1) o tarjetas de regalo.",
+    "CONFLICTO: una fuente cita 2.5 puntos por $100 y otra 3.5 (Estándar); se registra 3.5 de la reseña con documentos del emisor. CAT publicado ya venció: consultar el vigente antes de contratar."
+   ],
+   "pros": [
+    "Sin anualidad en Estándar",
+    "3 MSI en cualquier compra >$500",
+    "Puntos canjeables por millas"
+   ],
+   "contras": [
+    "Sin cashback directo; valor del punto no publicado",
+    "CAT publicado vencido en oct-2026: consultar",
+    "Emisión $240+IVA"
+   ],
+   "url": "https://yapasala.com/tarjetas/revolut-credito/",
+   "verificado": "2026-12-26",
+   "fuente": "comparador Ya Pásala/Rankia (documentos Revolut, dic-2026)",
+   "vigencia_promo": "consultar (CAT y promos sin vigencia vigente publicada)",
+   "etiquetas": [
+    "msi",
+    "sin_anualidad",
+    "viajes"
+   ]
+  }
+ ]
+}

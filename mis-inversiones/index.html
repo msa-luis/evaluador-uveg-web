@@ -123,16 +123,30 @@
     box-shadow:0 6px 20px rgba(0,0,0,.4)}
   .hojas-mas{display:grid;gap:8px;margin:10px 0}
   .hojas-mas button{text-align:left}
+  .kpi.grande{grid-column:1/-1;background:linear-gradient(135deg,#14532d,#0f766e);border:0}
+  .kpi.grande .etiqueta,.kpi.grande .detalle{color:rgba(255,255,255,.88)}
+  .kpi.grande .valor{color:#fff;font-size:30px}
+  .kpi button.ver{margin-top:6px;background:transparent;border:0;color:var(--verde);font-weight:700;padding:0}
+  .kpi.grande button.ver{color:#fff}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:none}
+  .chips button{flex:none;border:1px solid var(--borde);background:var(--tarjeta2);color:var(--texto);border-radius:999px;padding:8px 14px;font-weight:600}
+  .chips button.activa{background:var(--oro);color:var(--oro-texto);border-color:var(--oro)}
+  .fila-saldo{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:var(--texto);padding:9px 2px;font-size:16px}
+  .fila-saldo .monto{margin-left:auto;color:var(--oro);font-weight:800;white-space:nowrap}
+  .campo-num{width:100%;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--borde);background:var(--fondo2);color:var(--texto);margin:4px 0 10px}
+  details.registro summary{cursor:pointer;list-style:none}
+  details.registro .detalle-cat{margin-top:10px;color:var(--suave);font-size:14px;line-height:1.5;white-space:pre-line}
+  .tasa{color:var(--verde);font-weight:800;font-size:18px;white-space:nowrap}
 </style>
 </head>
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29h</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29i</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
-  <p class="subtitulo">Mi dinero · igual que en tu aplicación</p>
+  <p class="subtitulo">Mi dinero · GBM · dónde invertir · tarjetas</p>
 </header>
 
 <div id="franja"></div>
@@ -183,8 +197,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229h"></script>
-<script src="app.js?v=20261229h"></script>
+<script src="config.js?v=20261229i"></script>
+<script src="app.js?v=20261229i"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -192,6 +206,9 @@
 const $ = id => document.getElementById(id);
 let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
 let libro = null, foto = {}, ediciones = {}, vistaActual = "Resumen";
+let modulo = "inicio", subMi = "Resumen", subInv = "comparar";
+let catalogo = null, tarjetasCat = null, filtroTipo = "TODAS", filtroTarjetas = "todas";
+let busquedaCat = "", busquedaTar = "", montoCalc = 100000, diasCalc = 365, modoCalc = 0, aceptarCond = true;
 let modoLocal = false, bytesLocales = null, nombreLocal = "DondeInvertirJose.xlsx";
 let archivoNombre = "", archivoFecha = "", esDeLaApp = null, busqueda = "";
 
@@ -384,52 +401,484 @@ function pintarFranja() {
       + esc(p.nombre) + "</b> · " + esc(textoDias(p))
       + (p.pago !== null ? " · pago " + fechaBonita(p.pago) : "")
       + '</span><span class="monto">' + dinero(p.monto) + "</span>";
-    b.onclick = () => { vistaActual = "PAGOS"; pintarTodo();
+    b.onclick = () => { modulo = "midinero"; subMi = "PAGOS"; vistaActual = "PAGOS"; pintarTodo();
       setTimeout(() => abrirEditor("PAGOS", p.fila), 60); };
     cont.appendChild(b);
   }
 }
 
-/* ---------- saldos del Resumen (DASHBOARD) ---------- */
-function kpisDashboard() {
-  const hoja = libro.hojas.find(h => h.nombre === "DASHBOARD");
-  const salida = [];
-  if (!hoja) return salida;
-  for (const [coord, c] of Object.entries(hoja.celdas)) {
-    if (c.t !== "s") continue;
-    const etiqueta = String(c.v).replace(/[💰🏦📈💵📊📅💼]/g, "").trim();
-    if (!/TOTAL INVERTIDO|PATRIMONIO|A LA VISTA|PLAZO FIJO|PRÓXIMO VENCIMIENTO|PROXIMO VENCIMIENTO/i.test(etiqueta)) continue;
-    const col = coordCol(coord), fila = coordFila(coord);
-    for (let df = 1; df <= 3 && salida.length < 6; df++) {
-      const v = valorActual("DASHBOARD", colLetras(col) + (fila + df));
-      if (v && v.t === "n") {
-        salida.push({ etiqueta: etiqueta.slice(0, 44),
-          valor: v.esFecha ? fechaBonita(v.v) : dinero(v.v) });
-        break;
+/* ---------- Resumen igualito a Mi dinero de la app ----------
+   Mismos totales, mismo orden y nombres que vistaResumen() de la app.
+   Cada total sale de la celda equivalente en el Excel (misma fórmula):
+   Total invertido DASHBOARD I5 (=SOFIPO!E46), Patrimonio C6,
+   Ahorro F6, Deuda PAGOS B25, Sueldo SUELDO B11, Sueldo libre B41,
+   Total a cubrir GASTOS D5, Liquidez GASTOS H5. */
+const KPIS_RESUMEN = [
+  ["💰 Total invertido", "DASHBOARD", "I5", "DASHBOARD", "I6", true, "SOFIPO"],
+  ["🏦 Patrimonio neto", "DASHBOARD", "C6", "DASHBOARD", "C7", false, "HISTORIAL"],
+  ["📈 Ahorro mes vs mes", "DASHBOARD", "F6", "DASHBOARD", "F7", false, "HISTORIAL"],
+  ["💳 Deuda tarjetas", "PAGOS", "B25", "PAGOS", "D25", false, "PAGOS"],
+  ["💵 Sueldo mensual", "SUELDO", "B11", "SUELDO", "F11", false, "SUELDO"],
+  ["🟢 Sueldo libre / ahorro", "SUELDO", "B41", "SUELDO", "E41", false, "SUELDO"],
+  ["🎯 Total a cubrir mes", "GASTOS A CUBRIR", "D5", "GASTOS A CUBRIR", "D6", false, "GASTOS A CUBRIR"],
+  ["💧 Liquidez disponible", "GASTOS A CUBRIR", "H5", "GASTOS A CUBRIR", "H6", false, "GASTOS A CUBRIR"],
+];
+function textoCelda(hoja, coord) {
+  const v = valorActual(hoja, coord);
+  if (!v || v.v === "" || v.v === null) return "";
+  if (v.t === "n") return dinero(v.v);
+  return String(v.v);
+}
+function subCelda(hoja, coord) {
+  const v = valorActual(hoja, coord);
+  if (!v || v.v === "" || v.v === null) return "";
+  if (v.t === "n") {
+    if (Math.abs(v.v) <= 2) return (v.v * 100).toFixed(1) + "% del ingreso";
+    return dinero(v.v);
+  }
+  return String(v.v);
+}
+function kpisResumen() {
+  return KPIS_RESUMEN.map(([et, hoja, coord, hojaSub, coordSub, grande, destino]) => ({
+    etiqueta: et, valor: textoCelda(hoja, coord) || "—",
+    detalle: subCelda(hojaSub, coordSub), grande, destino,
+    hoja, coord,
+  }));
+}
+function irA(destino) {
+  modulo = "midinero"; subMi = destino; vistaActual = destino;
+  busqueda = ""; pintarTodo(); window.scrollTo(0, 0);
+}
+function rejillaKpis() {
+  const rejilla = document.createElement("div"); rejilla.className = "kpis";
+  for (const k of kpisResumen()) {
+    const d = document.createElement("div");
+    d.className = "kpi" + (k.grande ? " grande" : "");
+    d.innerHTML = '<div class="etiqueta">' + esc(k.etiqueta)
+      + '</div><div class="valor">' + esc(k.valor) + "</div>"
+      + (k.detalle ? '<div class="detalle">' + esc(k.detalle) + "</div>" : "")
+      + '<button type="button" class="ver">Ver detalle ›</button>';
+    d.querySelector(".ver").onclick = () => irA(k.destino);
+    rejilla.appendChild(d);
+  }
+  return rejilla;
+}
+
+/* ---------- catálogos públicos (Invertir / Tarjetas) ---------- */
+async function cargarCatalogos() {
+  try {
+    const [a, b] = await Promise.all([
+      fetch("catalogo.json?v=20261229i").then(r => r.json()),
+      fetch("tarjetas.json?v=20261229i").then(r => r.json()),
+    ]);
+    catalogo = a; tarjetasCat = b;
+  } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
+  pintarTodo();
+}
+function pct(n) { return n === null || n === undefined ? "consultar"
+  : Number(n).toLocaleString("es-MX", { maximumFractionDigits: 2 }) + "%"; }
+function mejorTasa(inst) {
+  let m = null;
+  for (const p of inst.productos || [])
+    if (p.tasa !== null && p.tasa !== undefined && (m === null || p.tasa > m)) m = p.tasa;
+  return m;
+}
+function mejorPctTar(t) {
+  let m = 0;
+  for (const v of Object.values(t.cashback || {})) if (v > m) m = v;
+  return m;
+}
+function calcularOpciones(monto, dias, modo, condiciones) {
+  const res = [];
+  if (!catalogo) return res;
+  for (const inst of catalogo.instituciones) {
+    for (const p of inst.productos || []) {
+      if (p.tasa === null || p.tasa === undefined) continue;
+      if (modo === 1 && p.plazoDias > 0) continue;
+      if (modo === 2 && !(p.plazoDias > 0)) continue;
+      if (!condiciones && p.condiciones) continue;
+      if (p.minimo && monto < p.minimo) continue;
+      let tasa = p.tasa, excede = false;
+      if (p.tope && monto > p.tope) {
+        excede = true;
+        const exc = (p.excedente !== null && p.excedente !== undefined) ? p.excedente : 0;
+        tasa = (p.tasa * p.tope + exc * (monto - p.tope)) / monto;
       }
+      const bruta = monto * tasa / 100 * dias / 365;
+      const isr = monto * 0.009 * dias / 365;
+      res.push({ inst, prod: p, gananciaNeta: bruta - isr, tasaEfectiva: tasa, excede });
     }
   }
-  return salida;
+  return res.sort((a, b) => b.gananciaNeta - a.gananciaNeta);
+}
+function tarjetaInstitucionWeb(inst) {
+  const d = document.createElement("details"); d.className = "registro";
+  const mejor = mejorTasa(inst);
+  const nicap = inst.nicap !== null && inst.nicap !== undefined
+    ? "NICAP " + pct(inst.nicap) + " · categoría " + (inst.nicapCat || "")
+      + " · corte " + (inst.nicapCorte || "") : "";
+  let detalle = "";
+  if (inst.nota) detalle += inst.nota + "\n\n";
+  for (const p of inst.productos || []) {
+    detalle += "• " + p.nombre + ": " + (p.tasa !== null && p.tasa !== undefined
+      ? pct(p.tasa) + " anual" : (p.tasaTexto || "consultar"))
+      + "\n  Mínimo: " + (p.minimo > 0 ? dinero(p.minimo) : "sin mínimo conocido")
+      + (p.tope ? " · Tasa alta hasta: " + dinero(p.tope) : "")
+      + "\n  Plazo/liquidez: " + (p.plazoDias ? p.plazoDias + " días" : "a la vista")
+      + (p.liquidez ? " (" + p.liquidez + ")" : "")
+      + (p.gat !== null && p.gat !== undefined ? "\n  GAT nominal: " + pct(p.gat) : "")
+      + (p.condiciones ? "\n  Condiciones: " + p.condiciones : "")
+      + (p.vigencia ? "\n  Vigencia: " + p.vigencia : "") + "\n";
+  }
+  if (inst.pros && inst.pros.length) detalle += "\n👍 " + inst.pros.join(" · ");
+  if (inst.contras && inst.contras.length) detalle += "\n👎 " + inst.contras.join(" · ");
+  detalle += "\n\n🛡 Protección: " + (inst.proteccion || "");
+  if (nicap) detalle += "\n" + nicap + " (CNBV, mensual con rezago)";
+  if (inst.icap !== null && inst.icap !== undefined) detalle += "\nICAP: " + pct(inst.icap);
+  detalle += "\nVerificado: " + (inst.verificado || "");
+  d.innerHTML = '<summary><div class="cab"><span class="nombre">' + esc(inst.nombre)
+    + '</span><span class="tasa">' + esc(mejor === null ? "consultar" : pct(mejor))
+    + '</span></div><div class="campos"><div class="campo"><span class="k">'
+    + esc(inst.tipo) + "</span><span>" + esc(nicap || inst.razon || "")
+    + '</span></div></div><div class="toca">Toca para ver detalle ›</div></summary>'
+    + '<div class="detalle-cat">' + esc(detalle) + "</div>";
+  return d;
+}
+function tarjetaCreditoWeb(t) {
+  const d = document.createElement("details"); d.className = "registro";
+  const mejor = mejorPctTar(t);
+  let detalle = "";
+  const cb = Object.entries(t.cashback || {});
+  if (cb.length) detalle += "Cashback: " + cb.map(([k, v]) => k + " " + pct(v)).join(" · ")
+    + (t.tope_cashback_mes ? " · tope " + dinero(t.tope_cashback_mes) + "/mes" : "") + "\n";
+  for (const m of t.msi || [])
+    detalle += "MSI: " + (m.plazos || "") + " meses en " + (m.tienda || "")
+      + (m.minimo ? " · mínimo " + dinero(m.minimo) : "")
+      + (m.vigencia ? " · " + m.vigencia : "") + "\n";
+  detalle += "Anualidad: " + (t.anualidad_texto || (t.anualidad ? dinero(t.anualidad) : "sin anualidad"))
+    + "\nCAT: " + (t.cat_texto || "consultar")
+    + "\nIngreso mínimo: " + (t.ingreso_minimo_texto || "consultar");
+  if (t.condiciones) detalle += "\nCondiciones: " + t.condiciones;
+  if (t.vigencia_promo) detalle += "\nVigencia promo: " + t.vigencia_promo;
+  if (t.pros && t.pros.length) detalle += "\n👍 " + t.pros.join(" · ");
+  if (t.contras && t.contras.length) detalle += "\n👎 " + t.contras.join(" · ");
+  detalle += "\nVerificado: " + (t.verificado || "");
+  d.innerHTML = '<summary><div class="cab"><span class="nombre">' + esc(t.nombre)
+    + '</span><span class="tasa">' + esc(mejor > 0 ? pct(mejor) + " cash" : "sin cashback")
+    + '</span></div><div class="campos"><div class="campo"><span class="k">'
+    + esc(t.emisor) + "</span><span>"
+    + esc(t.anualidad > 0 ? "anualidad " + dinero(t.anualidad) : "sin anualidad")
+    + '</span></div></div><div class="toca">Toca para ver detalle ›</div></summary>'
+    + '<div class="detalle-cat">' + esc(detalle) + "</div>";
+  return d;
+}
+function chips(opciones, actual, alElegir) {
+  const fila = document.createElement("div"); fila.className = "chips";
+  for (const [valor, etiqueta] of opciones) {
+    const b = document.createElement("button"); b.type = "button";
+    b.textContent = etiqueta;
+    b.className = valor === actual ? "activa" : "";
+    b.onclick = () => alElegir(valor);
+    fila.appendChild(b);
+  }
+  return fila;
+}
+function tituloSeccion(cont, texto, sub) {
+  const h = document.createElement("h2"); h.className = "seccion";
+  h.textContent = texto; cont.appendChild(h);
+  if (sub) { const p = document.createElement("p"); p.className = "suave";
+    p.textContent = sub; cont.appendChild(p); }
+}
+
+/* ---------- Inicio igualito a la app ---------- */
+function vistaInicio(cont) {
+  if (!libro) {
+    tituloSeccion(cont, "🏠 Inicio",
+      "Entra con tu Google y elige DondeInvertirJose.xlsx para ver tus saldos y pagos urgentes, igual que en la aplicación.");
+    return;
+  }
+  const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
+  const kpis = kpisResumen();
+  const filaMi = document.createElement("button"); filaMi.className = "fila-saldo";
+  filaMi.innerHTML = "<span>💼 Mi dinero</span><span class=\"monto\">"
+    + esc("Total invertido " + kpis[0].valor) + "</span>";
+  filaMi.onclick = () => irA("Resumen");
+  tarjeta.appendChild(filaMi);
+  const filaPat = document.createElement("button"); filaPat.className = "fila-saldo";
+  filaPat.innerHTML = "<span>🏦 Patrimonio neto</span><span class=\"monto\">"
+    + esc(kpis[1].valor) + "</span>";
+  filaPat.onclick = () => irA("Resumen");
+  tarjeta.appendChild(filaPat);
+  const filaGbm = document.createElement("button"); filaGbm.className = "fila-saldo";
+  filaGbm.innerHTML = "<span>📈 GBM</span><span class=\"monto\">ver portafolio ›</span>";
+  filaGbm.onclick = () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0, 0); };
+  tarjeta.appendChild(filaGbm);
+  cont.appendChild(tarjeta);
+
+  const pendientes = pagos().filter(p => !p.pagado);
+  tituloSeccion(cont, "⏰ Pagos urgentes",
+    pendientes.length ? "El más urgente primero · toca para corregir" : "");
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  for (const p of pendientes.slice(0, 5)) rej.appendChild(tarjetaPago(p));
+  if (!pendientes.length) rej.innerHTML = '<p class="suave">No tienes pagos pendientes. ✅</p>';
+  cont.appendChild(rej);
+
+  if (tarjetasCat) {
+    tituloSeccion(cont, "💳 Promociones de tarjetas");
+    const rej2 = document.createElement("div"); rej2.className = "rejilla";
+    for (const t of [...tarjetasCat.tarjetas]
+        .sort((a, b) => mejorPctTar(b) - mejorPctTar(a)).slice(0, 3))
+      rej2.appendChild(tarjetaCreditoWeb(t));
+    cont.appendChild(rej2);
+  }
+  if (catalogo) {
+    tituloSeccion(cont, "🏆 Mejor opción para invertir hoy",
+      "Para " + dinero(montoCalc) + " a " + diasCalc
+      + " días (cámbialo en Invertir > Comparar). Neta aprox. ya con ISR.");
+    const rej3 = document.createElement("div"); rej3.className = "rejilla";
+    calcularOpciones(montoCalc, diasCalc, 0, true).slice(0, 3)
+      .forEach((r, i) => rej3.appendChild(tarjetaResultadoWeb(r, i + 1)));
+    cont.appendChild(rej3);
+  }
+  tituloSeccion(cont, "📅 Corte y pago",
+    "Fechas tal cual las pusiste en la aplicación.");
+  const rej4 = document.createElement("div"); rej4.className = "rejilla";
+  for (const p of pendientes) rej4.appendChild(tarjetaPago(p));
+  cont.appendChild(rej4);
+  cont.appendChild(leyenda());
+}
+function tarjetaResultadoWeb(r, lugar) {
+  const d = document.createElement("div"); d.className = "registro";
+  d.innerHTML = '<div class="cab"><span class="nombre">' + lugar + ". "
+    + esc(r.inst.nombre) + '</span><span class="tasa">+' + esc(dinero(r.gananciaNeta))
+    + '</span></div><div class="campos"><div class="campo"><span class="k">'
+    + esc(r.prod.nombre) + "</span><span>" + esc(pct(r.prod.tasa)) + " anual"
+    + (r.prod.tope ? " hasta " + esc(dinero(r.prod.tope)) : "")
+    + (r.excede ? " (excede el tope: efectivo " + r.tasaEfectiva.toFixed(2) + "%)" : "")
+    + '</span></div><div class="campo"><span class="k">Verificado</span><span>'
+    + esc(r.inst.verificado || "") + "</span></div></div>";
+  return d;
+}
+
+/* ---------- Mi dinero: Resumen + todas sus hojas ---------- */
+function vistaMiDinero(cont) {
+  if (!libro) {
+    tituloSeccion(cont, "💼 Mi dinero",
+      "Entra con tu Google y elige DondeInvertirJose.xlsx para verlo igual que en la aplicación.");
+    return;
+  }
+  const hojas = ["Resumen"].concat(
+    libro.hojas.filter(h => h.nombre !== HOJA_META).map(h => h.nombre));
+  cont.appendChild(chips(hojas.map(h => [h,
+    h === "Resumen" ? "🏠 Resumen" : h === "DASHBOARD" ? "📊 Dashboard" : h]),
+    subMi, v => { subMi = v; vistaActual = v; busqueda = ""; pintarTodo();
+      window.scrollTo(0, 0); }));
+  if (subMi === "Resumen") vistaResumen(cont);
+  else vistaHoja(cont, subMi);
+}
+function vistaResumen(cont) {
+  cont.appendChild(rejillaKpis());
+  const dictamen = textoCelda("AUDITORIA", "D2");
+  const nota = textoCelda("SOFIPO", "L2");
+  if (dictamen || nota) {
+    const d = document.createElement("div"); d.className = "aviso ok";
+    d.innerHTML = "🛡️ Auditoría: <b>" + esc(dictamen) + "</b>"
+      + (nota ? "<br>" + esc(nota) : "");
+    cont.appendChild(d);
+  }
+  const pendientes = pagos().filter(p => !p.pagado);
+  const deuda = pendientes.reduce((a, p) => a + p.monto, 0);
+  tituloSeccion(cont, "⏰ Pagos por realizar",
+    "El más urgente primero · total " + dinero(deuda)
+    + " · toca una tarjeta para corregirla");
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  for (const p of pendientes) rej.appendChild(tarjetaPago(p));
+  if (!pendientes.length)
+    rej.innerHTML = '<p class="suave">No tienes pagos pendientes. ✅</p>';
+  cont.appendChild(rej);
+  cont.appendChild(leyenda());
+}
+
+/* ---------- GBM: sin exponer posiciones ---------- */
+function vistaGbm(cont) {
+  tituloSeccion(cont, "📈 GBM");
+  const d = document.createElement("div"); d.className = "aviso";
+  d.innerHTML = "Tu portafolio GBM se ve en la aplicación. "
+    + "Por seguridad, tus posiciones y cantidades <b>no se publican en esta página</b>: "
+    + "aquí solo entra la información de tu Excel de Drive.";
+  cont.appendChild(d);
+}
+
+/* ---------- Invertir: Comparar / Instituciones / NICAP ---------- */
+function vistaInvertir(cont) {
+  tituloSeccion(cont, "🏦 Invertir",
+    catalogo ? "Catálogo verificado el " + catalogo.fecha
+      + " · " + catalogo.instituciones.length + " instituciones" : "Cargando catálogo…");
+  cont.appendChild(chips(
+    [["comparar", "🧮 Comparar"], ["instituciones", "🏦 Instituciones"],
+     ["nicap", "🛡 NICAP"]],
+    subInv, v => { subInv = v; pintarTodo(); window.scrollTo(0, 0); }));
+  if (!catalogo) return;
+  if (subInv === "comparar") {
+    const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
+    tarjeta.innerHTML = "<h3 style=\"margin-top:0\">🧮 Calculadora: ¿dónde rinde más?</h3>"
+      + '<label class="suave">Monto a invertir ($)</label>'
+      + '<input id="calc-monto" class="campo-num" type="number" value="' + montoCalc + '">'
+      + '<label class="suave">Plazo (días)</label>'
+      + '<input id="calc-dias" class="campo-num" type="number" value="' + diasCalc + '">';
+    cont.appendChild(tarjeta);
+    cont.appendChild(chips([[0, "Ambos"], [1, "A la vista"], [2, "Plazo fijo"]],
+      modoCalc, v => { modoCalc = v; pintarTodo(); }));
+    const resultados = document.createElement("div"); resultados.className = "rejilla";
+    const btn = document.createElement("button"); btn.className = "principal";
+    btn.textContent = "CALCULAR MEJORES OPCIONES";
+    const pintar = () => {
+      montoCalc = Number(document.getElementById("calc-monto").value) || montoCalc;
+      diasCalc = Number(document.getElementById("calc-dias").value) || diasCalc;
+      resultados.innerHTML = "";
+      const res = calcularOpciones(montoCalc, diasCalc, modoCalc, aceptarCond);
+      const nota = document.createElement("p"); nota.className = "suave";
+      nota.textContent = res.length + " opciones con tasa verificada para "
+        + dinero(montoCalc) + " a " + diasCalc
+        + " días. Neta = bruta menos ISR provisional 0.90% anual sobre el capital (2026).";
+      resultados.appendChild(nota);
+      res.forEach((r, i) => resultados.appendChild(tarjetaResultadoWeb(r, i + 1)));
+    };
+    btn.onclick = pintar;
+    cont.appendChild(btn);
+    cont.appendChild(resultados);
+    pintar();
+    return;
+  }
+  if (subInv === "nicap") {
+    const lista = catalogo.instituciones
+      .filter(i => i.tipo === "SOFIPO" && i.nicap !== null && i.nicap !== undefined)
+      .sort((a, b) => b.nicap - a.nicap);
+    tituloSeccion(cont, "🛡 NICAP de SOFIPOs",
+      "Categoría 1 es la más sólida. CNBV, mensual con rezago.");
+    const rej = document.createElement("div"); rej.className = "rejilla";
+    for (const i of lista) rej.appendChild(tarjetaInstitucionWeb(i));
+    cont.appendChild(rej);
+    return;
+  }
+  const buscar = document.createElement("input"); buscar.className = "buscar";
+  buscar.placeholder = "Buscar: Finsus, Nu, CETES…"; buscar.value = busquedaCat;
+  cont.appendChild(buscar);
+  cont.appendChild(chips(
+    [["TODAS", "Todas"], ["SOFIPO", "SOFIPOs"], ["BANCO", "Bancos"],
+     ["IFPE", "Fintech/IFPE"], ["CASA_BOLSA", "Casas de bolsa"],
+     ["GOBIERNO", "Gobierno"], ["SOFOM", "SOFOM/SOFOLES"]],
+    filtroTipo, v => { filtroTipo = v; busquedaCat = buscar.value; pintarTodo(); }));
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  const pintar = () => {
+    rej.innerHTML = "";
+    const q = buscar.value.trim().toLowerCase();
+    const vis = catalogo.instituciones.filter(i =>
+      (filtroTipo === "TODAS" || i.tipo === filtroTipo)
+      && (!q || (i.nombre + " " + i.razon).toLowerCase().includes(q)))
+      .sort((a, b) => (mejorTasa(b) ?? -1) - (mejorTasa(a) ?? -1));
+    const nota = document.createElement("p"); nota.className = "suave";
+    nota.textContent = vis.length + " instituciones";
+    rej.appendChild(nota);
+    for (const i of vis) rej.appendChild(tarjetaInstitucionWeb(i));
+  };
+  buscar.onchange = pintar;
+  buscar.onkeydown = e => { if (e.key === "Enter") pintar(); };
+  cont.appendChild(rej);
+  pintar();
+}
+
+/* ---------- Tarjetas: calculadora + catálogo ---------- */
+function vistaTarjetas(cont) {
+  tituloSeccion(cont, "💳 Tarjetas: meses sin intereses y cashback",
+    tarjetasCat ? "Promociones verificadas el " + tarjetasCat.fecha
+      + ". Paga siempre el total: si no, los intereses se comen el cashback."
+      : "Cargando catálogo…");
+  if (!tarjetasCat) return;
+  const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
+  tarjeta.innerHTML = "<h3 style=\"margin-top:0\">🧮 ¿Qué tarjeta conviene para esta compra?</h3>"
+    + '<label class="suave">Monto de la compra ($)</label>'
+    + '<input id="tar-monto" class="campo-num" type="number" value="10000">'
+    + '<label class="suave">Meses sin intereses que quieres (1 = pago total)</label>'
+    + '<input id="tar-meses" class="campo-num" type="number" value="12">';
+  cont.appendChild(tarjeta);
+  const resultados = document.createElement("div"); resultados.className = "rejilla";
+  const btn = document.createElement("button"); btn.className = "principal";
+  btn.textContent = "CALCULAR";
+  btn.onclick = () => {
+    const m = Number(document.getElementById("tar-monto").value) || 0;
+    const ms = Number(document.getElementById("tar-meses").value) || 1;
+    resultados.innerHTML = "";
+    const res = tarjetasCat.tarjetas.map(t => {
+      const pctCb = mejorPctTar(t);
+      let cash = m * pctCb / 100;
+      if (t.tope_cashback_mes) cash = Math.min(cash, t.tope_cashback_mes);
+      const msi = (t.msi || []).find(x => (x.plazos || 0) >= ms);
+      return { t, pctCb, cash, msi };
+    }).filter(r => r.pctCb > 0 || r.msi)
+      .sort((a, b) => b.cash - a.cash).slice(0, 10);
+    res.forEach((r, i) => {
+      const d = document.createElement("div"); d.className = "registro";
+      d.innerHTML = '<div class="cab"><span class="nombre">' + (i + 1) + ". "
+        + esc(r.t.nombre) + '</span></div><div class="campos">'
+        + (r.pctCb > 0 ? '<div class="campo"><span class="k">Cashback</span><span>'
+          + pct(r.pctCb) + " = " + dinero(r.cash) + "</span></div>" : "")
+        + (r.msi ? '<div class="campo"><span class="k">MSI</span><span>'
+          + esc(r.msi.plazos) + " meses en " + esc(r.msi.tienda) + ": "
+          + dinero(m / ms) + " al mes</span></div>" : "")
+        + "</div>";
+      resultados.appendChild(d);
+    });
+    if (!res.length)
+      resultados.innerHTML = '<p class="suave">Ninguna tarjeta del catálogo da cashback o MSI para eso.</p>';
+  };
+  cont.appendChild(btn);
+  cont.appendChild(resultados);
+
+  const buscar = document.createElement("input"); buscar.className = "buscar";
+  buscar.placeholder = "Buscar: DiDi, Klar, Stori, Ualá, HSBC…";
+  buscar.value = busquedaTar;
+  cont.appendChild(buscar);
+  cont.appendChild(chips(
+    [["todas", "Todas"], ["cashback", "Cashback"], ["msi", "MSI"],
+     ["sin_anualidad", "Sin anualidad"], ["super", "Súper"],
+     ["restaurantes", "Restaurantes"], ["viajes", "Viajes"]],
+    filtroTarjetas, v => { filtroTarjetas = v; busquedaTar = buscar.value; pintarTodo(); }));
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  const pintar = () => {
+    rej.innerHTML = "";
+    const q = buscar.value.trim().toLowerCase();
+    const vis = tarjetasCat.tarjetas.filter(t =>
+      (filtroTarjetas === "todas" || (t.etiquetas || []).includes(filtroTarjetas))
+      && (!q || (t.nombre + " " + t.emisor).toLowerCase().includes(q)))
+      .sort((a, b) => mejorPctTar(b) - mejorPctTar(a));
+    const nota = document.createElement("p"); nota.className = "suave";
+    nota.textContent = vis.length + " tarjetas";
+    rej.appendChild(nota);
+    for (const t of vis) rej.appendChild(tarjetaCreditoWeb(t));
+  };
+  buscar.onchange = pintar;
+  buscar.onkeydown = e => { if (e.key === "Enter") pintar(); };
+  cont.appendChild(rej);
+  pintar();
 }
 
 /* ---------- vistas ---------- */
 const VISTAS_BARRA = [
-  ["Resumen", "🏠"], ["DASHBOARD", "📊"], ["SOFIPO", "🏦"],
-  ["INVERSIONES", "📈"], ["PAGOS", "💳"], ["Más", "☰"],
+  ["inicio", "🏠", "Inicio"], ["midinero", "💼", "Mi dinero"],
+  ["gbm", "📈", "GBM"], ["invertir", "🏦", "Invertir"],
+  ["tarjetas", "💳", "Tarjetas"],
 ];
 function pintarBarra() {
   const nav = $("barra");
-  nav.hidden = !libro;
+  nav.hidden = false;
   nav.innerHTML = "";
-  for (const [nombre, ico] of VISTAS_BARRA) {
+  for (const [nombre, ico, etiqueta] of VISTAS_BARRA) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = vistaActual === nombre ? "activa" : "";
-    b.innerHTML = '<span class="ico">' + ico + "</span>"
-      + (nombre === "DASHBOARD" ? "Dashboard"
-         : nombre === "INVERSIONES" ? "Inversiones"
-         : nombre === "PAGOS" ? "Pagos" : nombre);
-    b.onclick = () => { vistaActual = nombre; busqueda = ""; pintarTodo();
+    b.className = modulo === nombre ? "activa" : "";
+    b.innerHTML = '<span class="ico">' + ico + "</span>" + etiqueta;
+    b.onclick = () => { modulo = nombre; busqueda = ""; pintarTodo();
       window.scrollTo(0, 0); };
     nav.appendChild(b);
   }
@@ -458,43 +907,6 @@ function hayCambioEnFila(hoja, fila) {
     k.startsWith(hoja + "!") && coordFila(k.split("!")[1]) === fila);
 }
 
-function vistaResumen(cont) {
-  const lista = pagos();
-  const pendientes = lista.filter(p => !p.pagado);
-  const deuda = pendientes.reduce((a, p) => a + p.monto, 0);
-  const kpis = kpisDashboard();
-  const rejilla = document.createElement("div"); rejilla.className = "kpis";
-  for (const k of kpis) {
-    const d = document.createElement("div"); d.className = "kpi";
-    d.innerHTML = '<div class="etiqueta">' + esc(k.etiqueta)
-      + '</div><div class="valor">' + esc(k.valor) + "</div>";
-    rejilla.appendChild(d);
-  }
-  const kd = document.createElement("div"); kd.className = "kpi";
-  kd.innerHTML = '<div class="etiqueta">Deuda total</div><div class="valor">'
-    + dinero(deuda) + '</div><div class="detalle">'
-    + pendientes.length + " pendiente(s)</div>";
-  rejilla.appendChild(kd);
-  const kp = document.createElement("div"); kp.className = "kpi";
-  kp.innerHTML = '<div class="etiqueta">Pagados</div><div class="valor">'
-    + lista.filter(p => p.pagado).length + ' pagados</div>';
-  rejilla.appendChild(kp);
-  cont.appendChild(rejilla);
-
-  const h = document.createElement("h2"); h.className = "seccion";
-  h.textContent = "⏰ Pagos por realizar";
-  cont.appendChild(h);
-  const sub = document.createElement("p"); sub.className = "suave";
-  sub.textContent = "El más urgente primero · total " + dinero(deuda)
-    + " · toca una tarjeta para corregirla";
-  cont.appendChild(sub);
-  const rej = document.createElement("div"); rej.className = "rejilla";
-  for (const p of pendientes) rej.appendChild(tarjetaPago(p));
-  if (!pendientes.length)
-    rej.innerHTML = '<p class="suave">No tienes pagos pendientes. ✅</p>';
-  cont.appendChild(rej);
-  cont.appendChild(leyenda());
-}
 function leyenda() {
   const d = document.createElement("div"); d.className = "leyenda";
   d.innerHTML = '<span><span class="punto rojo"></span>1 día o menos</span>'
@@ -591,10 +1003,12 @@ function vistaMas(cont) {
 
 function pintarVista() {
   const cont = $("vista"); cont.innerHTML = "";
-  if (!libro) return;
-  if (vistaActual === "Resumen") vistaResumen(cont);
-  else if (vistaActual === "Más") vistaMas(cont);
-  else vistaHoja(cont, vistaActual);
+  $("panel-entrar").hidden = !!libro || modulo === "invertir" || modulo === "tarjetas";
+  if (modulo === "inicio") vistaInicio(cont);
+  else if (modulo === "midinero") vistaMiDinero(cont);
+  else if (modulo === "gbm") vistaGbm(cont);
+  else if (modulo === "invertir") vistaInvertir(cont);
+  else if (modulo === "tarjetas") vistaTarjetas(cont);
 }
 function pintarGuardar() {
   const n = Object.keys(ediciones).length;
@@ -604,6 +1018,8 @@ function pintarGuardar() {
     + (n ? " (" + n + ")" : "");
 }
 function pintarTodo() { pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
+cargarCatalogos();
+pintarTodo();
 
 /* ---------- editor claro: campos grandes etiquetados ---------- */
 let editorAbierto = null;
@@ -726,7 +1142,7 @@ async function cargarInterno() {
   const visibles = libro.hojas.filter(h => h.nombre !== HOJA_META);
   if (!visibles.length) throw new Error("Tu Excel no trajo hojas.");
   esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
-  vistaActual = "Resumen"; busqueda = "";
+  vistaActual = "Resumen"; subMi = "Resumen"; modulo = "inicio"; busqueda = "";
   pintarInfoArchivo();
   pintarTodo();
   $("pie").hidden = false;
