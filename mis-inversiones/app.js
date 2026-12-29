@@ -28,8 +28,9 @@ function crc32(bytes) {
 }
 async function inflar(bytes) {
   if (typeof require !== "undefined") {
-    try { return new Uint8Array(require("zlib").inflateRawSync(Buffer.from(bytes))); }
-    catch (e) { /* navegador */ }
+    let zlib = null;
+    try { zlib = require("zlib"); } catch (e) { /* navegador */ }
+    if (zlib) return new Uint8Array(zlib.inflateRawSync(Buffer.from(bytes)));
   }
   const ds = new DecompressionStream("deflate-raw");
   const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
@@ -38,19 +39,65 @@ async function inflar(bytes) {
 async function descomprimirZip(datos) {
   const dv = new DataView(datos.buffer, datos.byteOffset, datos.byteLength);
   const partes = new Map();
-  let i = 0;
-  while (i + 30 <= datos.length && dv.getUint32(i, true) === 0x04034b50) {
-    const metodo = dv.getUint16(i + 8, true);
-    const tamComp = dv.getUint32(i + 18, true);
-    const nNombre = dv.getUint16(i + 26, true);
-    const nExtra = dv.getUint16(i + 28, true);
-    const nombre = new TextDecoder().decode(datos.subarray(i + 30, i + 30 + nNombre));
-    const ini = i + 30 + nNombre + nExtra;
-    const comp = datos.subarray(ini, ini + tamComp);
-    partes.set(nombre, metodo === 8 ? await inflar(comp) : new Uint8Array(comp));
-    i = ini + tamComp;
+  // Leer por el directorio central: los xlsx que escribe la app (Java)
+  // usan descriptor de datos y la cabecera local trae tamanos en cero;
+  // ahi estan los tamanos reales y el desplazamiento de cada parte.
+  let eocd = -1;
+  for (let i = datos.length - 22; i >= Math.max(0, datos.length - 66000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (!partes.size) throw new Error("El archivo bajado no es un Excel valido.");
+  if (eocd >= 0) {
+    const total = dv.getUint16(eocd + 10, true);
+    let i = dv.getUint32(eocd + 16, true);
+    for (let n = 0; n < total && i + 46 <= datos.length
+        && dv.getUint32(i, true) === 0x02014b50; n++) {
+      const metodo = dv.getUint16(i + 10, true);
+      let tamComp = dv.getUint32(i + 20, true);
+      let tamReal = dv.getUint32(i + 24, true);
+      const nNombre = dv.getUint16(i + 28, true);
+      const nExtra = dv.getUint16(i + 30, true);
+      const nComentario = dv.getUint16(i + 32, true);
+      let local = dv.getUint32(i + 42, true);
+      const nombre = new TextDecoder().decode(datos.subarray(i + 46, i + 46 + nNombre));
+      // ZIP64: tamanos/desplazamiento reales en el campo extra 0x0001.
+      let extra = i + 46 + nNombre;
+      const finExtra = extra + nExtra;
+      while (extra + 4 <= finExtra) {
+        const id = dv.getUint16(extra, true), tam = dv.getUint16(extra + 2, true);
+        if (id === 0x0001) {
+          let p = extra + 4;
+          if (tamReal === 0xffffffff) { tamReal = Number(dv.getBigUint64(p, true)); p += 8; }
+          if (tamComp === 0xffffffff) { tamComp = Number(dv.getBigUint64(p, true)); p += 8; }
+          if (local === 0xffffffff) local = Number(dv.getBigUint64(p, true));
+        }
+        extra += 4 + tam;
+      }
+      if (local + 30 <= datos.length && dv.getUint32(local, true) === 0x04034b50) {
+        const ini = local + 30 + dv.getUint16(local + 26, true)
+          + dv.getUint16(local + 28, true);
+        const comp = datos.subarray(ini, ini + tamComp);
+        if (comp.length === tamComp)
+          partes.set(nombre, metodo === 8 ? await inflar(comp) : new Uint8Array(comp));
+      }
+      i += 46 + nNombre + nExtra + nComentario;
+    }
+  }
+  if (!partes.size) {  // respaldo: cabeceras locales con tamanos
+    let i = 0;
+    while (i + 30 <= datos.length && dv.getUint32(i, true) === 0x04034b50) {
+      const metodo = dv.getUint16(i + 8, true);
+      const tamComp = dv.getUint32(i + 18, true);
+      const nNombre = dv.getUint16(i + 26, true);
+      const nExtra = dv.getUint16(i + 28, true);
+      const nombre = new TextDecoder().decode(datos.subarray(i + 30, i + 30 + nNombre));
+      const ini = i + 30 + nNombre + nExtra;
+      const comp = datos.subarray(ini, ini + tamComp);
+      partes.set(nombre, metodo === 8 ? await inflar(comp) : new Uint8Array(comp));
+      i = ini + tamComp;
+    }
+  }
+  if (!partes.size || !partes.has("xl/workbook.xml"))
+    throw new Error("El archivo bajado no es un Excel valido.");
   return partes;
 }
 function comprimirZip(partes) {
@@ -86,9 +133,40 @@ function comprimirZip(partes) {
 
 // ---------- leer el libro (valores tal cual, formulas con su cache) ----------
 function desescaparXml(s) {
-  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+  return repararXml(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);|&#x([0-9a-fA-F]+);/g,
+      (_, n, x) => String.fromCodePoint(n ? +n : parseInt(x, 16)))
     .replace(/&amp;/g, "&");
+}
+/*
+ * Misma reparacion que la app v2.1.0 (Excel.repararXml): los Excel
+ * viejos de la app traen los emojis de las formulas como referencias
+ * de surrogados UTF-16 (&#55357;&#56628;), XML 1.0 invalido que
+ * Sheets tolera pero Excel y este parser no. Antes de parsear se
+ * recompone el par al caracter real y se quitan referencias sueltas
+ * invalidas y controles crudos. Los datos no cambian; al guardar,
+ * el archivo ya sale con XML valido.
+ */
+function repararXml(xml) {
+  let salida = String(xml).replace(
+    /&#(\d+);&#(\d+);|&#x([0-9a-fA-F]+);&#x([0-9a-fA-F]+);/g,
+    (todo, dHi, dLo, xHi, xLo) => {
+      const hi = dHi ? +dHi : parseInt(xHi, 16);
+      const lo = dLo ? +dLo : parseInt(xLo, 16);
+      if (hi >= 0xd800 && hi <= 0xdbff && lo >= 0xdc00 && lo <= 0xdfff)
+        return String.fromCodePoint(0x10000 + ((hi - 0xd800) << 10) + (lo - 0xdc00));
+      return todo;
+    });
+  salida = salida.replace(/&#(\d+);|&#x([0-9a-fA-F]+);/g, (todo, n, x) => {
+    const cp = n ? +n : parseInt(x, 16);
+    const ok = cp === 9 || cp === 10 || cp === 13
+      || (cp >= 0x20 && cp <= 0xd7ff)
+      || (cp >= 0xe000 && cp <= 0xfffd)
+      || (cp >= 0x10000 && cp <= 0x10ffff);
+    return ok ? todo : "";
+  });
+  return salida.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 }
 function escaparXml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -97,7 +175,7 @@ function attr(tag, nombre) {
   const m = tag.match(new RegExp(nombre.replace(":", "\\:") + '="([^"]*)"'));
   return m ? desescaparXml(m[1]) : "";
 }
-function textoDe(bytes) { return new TextDecoder().decode(bytes); }
+function textoDe(bytes) { return repararXml(new TextDecoder().decode(bytes)); }
 
 function estilosFecha(partes) {
   // indices de estilo (s="n") cuyo formato es fecha: para mostrar dd/mm/aaaa
@@ -120,6 +198,14 @@ function estilosFecha(partes) {
 
 async function leerLibro(datos) {
   const partes = await descomprimirZip(datos);
+  // Reparar en memoria el XML invalido viejo (emojis surrogados) en
+  // todas las partes: se parsea bien y al guardar sale XML valido.
+  for (const [nombre, bytes] of partes) {
+    if (!/\.(xml|rels)$/i.test(nombre)) continue;
+    const texto = new TextDecoder().decode(bytes);
+    const reparado = repararXml(texto);
+    if (reparado !== texto) partes.set(nombre, new TextEncoder().encode(reparado));
+  }
   const compartidos = [];
   if (partes.has("xl/sharedStrings.xml")) {
     const xml = textoDe(partes.get("xl/sharedStrings.xml"));
@@ -417,7 +503,8 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { leerLibro, metadatosDe, celdasDe, fusionarWeb,
-    guardarCambios, serialAFecha, fechaASerial, HOJA_META, bajarDeDrive };
+    guardarCambios, serialAFecha, fechaASerial, HOJA_META, bajarDeDrive,
+    repararXml, descomprimirZip, comprimirZip };
 }
 
 // Ruta principal en navegador: cliente JS oficial de Google (gapi).
