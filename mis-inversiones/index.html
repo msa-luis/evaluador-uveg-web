@@ -142,7 +142,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29j</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29k</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -197,8 +197,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229j"></script>
-<script src="app.js?v=20261229j"></script>
+<script src="config.js?v=20261229k"></script>
+<script src="app.js?v=20261229k"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -549,8 +549,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261229j").then(r => r.json()),
-      fetch("tarjetas.json?v=20261229j").then(r => r.json()),
+      fetch("catalogo.json?v=20261229k").then(r => r.json()),
+      fetch("tarjetas.json?v=20261229k").then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -1193,7 +1193,15 @@ function registrarDesdeEditor(hojaNombre, e) {
   const clave = hojaNombre + "!" + e.coord;
   const texto = e.input.value.trim();
   let ed = null;
-  if (texto === "") ed = { t: "x" };
+  if (texto === "") {
+    // Vaciar un campo no borra solo: solo con confirmacion expresa.
+    const antesV = foto[clave];
+    if (antesV && antesV.t !== "x"
+        && !confirm("¿Borrar este dato? Quedará guardado en "
+          + "Valores guardados de la app por si quieres recuperarlo."))
+      return;
+    ed = { t: "x", borradoExpreso: true };
+  }
   else if (e.esFecha) {
     const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const serial = m ? fechaASerial(m[3] + "/" + m[2] + "/" + m[1]) : null;

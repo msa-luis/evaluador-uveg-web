@@ -397,6 +397,8 @@ function fusionarWeb(foto, edicionesWeb, libroFresco) {
   const registros = meta.registros || {};
   const aplicar = {}, conflictos = [];
   for (const [clave, ed] of Object.entries(edicionesWeb)) {
+    // Vacio sin borrado expreso confirmado NUNCA borra (29-dic-2026).
+    if (ed.t === "x" && !ed.borradoExpreso) continue;
     const fuera = frescas[clave] || { t: "x" };
     const antes = foto[clave] || { t: "x" };
     const cambioFuera = !valoresIguales(fuera, antes);
@@ -427,6 +429,10 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
   const datos = await adaptador.bajar();
   const libro = await leerLibro(datos);
   const { aplicar, conflictos } = fusionarWeb(foto, edicionesWeb, libro);
+  // Guardar sin cambios no reescribe el archivo: reescribirlo con
+  // metadatos nuevos hacia que la app viera «ediciones externas».
+  if (!Object.keys(aplicar).length)
+    return { aplicadas: 0, conflictos, sinCambios: true };
   const meta = metadatosDe(libro) || { versionFusion: 1, registros: {}, conflictos: [] };
   meta.versionFusion = 1; meta.versionApp = "web";
   meta.equipo = "web"; meta.equipoNombre = "Página web";
@@ -438,7 +444,7 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
       cuando: ed.cuando || Date.now(), equipo: "web",
       equipoNombre: "Página web",
       opId: "web-" + Date.now() + "-" + Math.random().toString(36).slice(2),
-      ...(ed.t === "x" ? { borrado: true } : {}),
+      ...(ed.t === "x" && ed.borradoExpreso ? { borrado: true } : {}),
     };
   }
   meta.conflictos = [...(meta.conflictos || []), ...conflictos].slice(-100);
@@ -449,6 +455,14 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
   const visibles = releido.hojas.filter(h => h.nombre !== HOJA_META);
   if (!visibles.length || visibles.every(h => !Object.keys(h.celdas).length))
     throw new Error("El Excel salio en blanco; no se subio nada.");
+  // Freno anti-borrado masivo: si el resultado pierde muchas celdas
+  // con dato frente al archivo bajado, no se sube nada.
+  const conDato = l => Object.values(celdasDe(l))
+    .filter(c => c.t !== "x").length;
+  const antesN = conDato(libro), despuesN = conDato(releido);
+  if (antesN >= 20 && despuesN < antesN * 0.8)
+    throw new Error("Guardar perdería información; no se subió nada. "
+      + "Tu Excel de Drive sigue como estaba.");
   await adaptador.subir(xlsx);
   // v2026-12-29j: verificar en Drive que el cambio SI quedo en el
   // archivo encadenado antes de decir «Guardado». Si no aparece, se
