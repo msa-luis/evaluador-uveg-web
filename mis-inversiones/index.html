@@ -2,87 +2,196 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis Inversiones Jose</title>
 <style>
-  :root{--fondo:#f4f5f7;--tarjeta:#fff;--texto:#17202b;--suave:#5c6a7a;
-    --borde:#d7dde5;--acento:#b8860b;--acento-texto:#fff;--cambio:#fff3cd}
-  body.oscuro{--fondo:#10151c;--tarjeta:#1a222d;--texto:#eef3f8;--suave:#9fb0c1;
-    --borde:#2c3947;--acento:#d4a017;--acento-texto:#17202b;--cambio:#4a3d10}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--fondo);color:var(--texto)}
-  header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--tarjeta);
-    border-bottom:1px solid var(--borde);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-  header h1{font-size:18px;margin:0;flex:1;min-width:160px}
-  button{font-size:15px;padding:10px 14px;border-radius:10px;border:1px solid var(--borde);
-    background:var(--tarjeta);color:var(--texto);cursor:pointer}
-  button.principal{background:var(--acento);color:var(--acento-texto);font-weight:700;border:none}
-  button:disabled{opacity:.5;cursor:default}
-  main{padding:10px 12px;max-width:1400px;margin:auto}
-  .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px;margin:10px 0}
-  textarea{width:100%;font-size:15px;padding:12px;border-radius:10px;border:1px solid var(--borde);
-    background:var(--fondo);color:var(--texto)}
+  :root{
+    --fondo:#07130d; --fondo2:#0a1f14; --tarjeta:#0e2a1a; --tarjeta2:#123521;
+    --borde:#1e4d31; --texto:#f2f7f2; --suave:#a9c4b2; --oro:#f5c542;
+    --oro-texto:#231a00; --verde:#35d07f; --amarillo:#ffd23f; --rojo:#ff5a4e;
+    --cambio:#4a3d10;
+  }
+  body.claro{
+    --fondo:#eef4ee; --fondo2:#e2eee3; --tarjeta:#ffffff; --tarjeta2:#f2f8f2;
+    --borde:#c4dcc9; --texto:#12241a; --suave:#4d6a58; --oro:#e9b10c;
+    --oro-texto:#231a00; --verde:#128a4c; --amarillo:#b8860b; --rojo:#c62828;
+    --cambio:#fff3cd;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:linear-gradient(180deg,var(--fondo2),var(--fondo) 220px);
+    color:var(--texto);min-height:100vh;padding-bottom:76px}
+  button{font:inherit;cursor:pointer}
+  /* ---------- encabezado como la app ---------- */
+  header{position:sticky;top:0;z-index:20;padding:10px 14px 8px;
+    background:linear-gradient(180deg,#0d2b19,#0a2113);color:#f2f7f2;
+    border-bottom:1px solid #1e4d31}
+  body.claro header{background:linear-gradient(180deg,#14532d,#0f4023)}
+  .fila-titulo{display:flex;align-items:center;gap:10px;max-width:1280px;margin:auto}
+  .fila-titulo h1{font-size:21px;margin:0;color:var(--oro);font-weight:700;flex:1;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fila-titulo h1 .ver{font-size:11px;color:#a9c4b2;font-weight:400}
+  .subtitulo{max-width:1280px;margin:2px auto 0;color:#cfe3d4;font-size:13px}
+  .nube{font-size:20px;color:var(--verde)}
+  .btn-tema{background:transparent;border:1px solid #2c6b45;color:#eaf5ec;
+    border-radius:999px;padding:6px 12px;font-size:13px}
+  /* ---------- franja amarillo/rojo ---------- */
+  #franja{max-width:1280px;margin:8px auto 0;padding:0 12px}
+  .urgente{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    border-radius:12px;padding:9px 12px;margin:6px 0;font-size:15px;
+    background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
+  .urgente.rojo{border-color:var(--rojo);box-shadow:inset 4px 0 0 var(--rojo)}
+  .urgente.amarillo{border-color:var(--amarillo);box-shadow:inset 4px 0 0 var(--amarillo)}
+  .urgente .monto{margin-left:auto;font-weight:700}
+  .punto{width:14px;height:14px;border-radius:50%;flex:none}
+  .punto.rojo{background:var(--rojo)} .punto.amarillo{background:var(--amarillo)}
+  .punto.verde{background:var(--verde)} .punto.gris{background:#8aa393}
+  main{max-width:1280px;margin:auto;padding:10px 12px}
   .suave{color:var(--suave);font-size:14px}
-  #estado{font-size:15px;margin:8px 0;min-height:20px}
-  #pestanas{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-  #pestanas button.activa{background:var(--acento);color:var(--acento-texto);font-weight:700;border:none}
-  .tabla{overflow:auto;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta)}
-  table{border-collapse:collapse;font-size:14px}
-  td{border-bottom:1px solid var(--borde);padding:2px;min-width:92px}
-  td.coord{color:var(--suave);font-size:11px;min-width:34px;text-align:right;padding-right:6px}
-  td input{width:100%;font-size:14px;padding:7px 8px;border:1px solid transparent;border-radius:8px;
-    background:transparent;color:var(--texto)}
-  td input:focus{border-color:var(--acento);outline:none;background:var(--fondo)}
-  td input.cambiada{background:var(--cambio)}
-  td .formula{padding:7px 8px;color:var(--suave)}
+  #estado{font-size:15px;margin:8px 2px;min-height:20px}
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);
+    border-radius:16px;padding:16px;margin:10px 0}
+  .principal{background:var(--oro);color:var(--oro-texto);font-weight:700;
+    border:none;border-radius:12px;padding:12px 18px;font-size:16px}
+  .secundario{background:var(--tarjeta2);color:var(--texto);
+    border:1px solid var(--borde);border-radius:12px;padding:12px 16px;font-size:15px}
+  button:disabled{opacity:.5;cursor:default}
+  .aviso{border:1px solid var(--amarillo);border-radius:12px;padding:12px 14px;
+    margin:10px 0;background:var(--tarjeta);font-size:15px;line-height:1.45}
+  .aviso b{color:var(--amarillo)}
+  body.claro .aviso b{color:#8a6508}
+  .ok{border-color:var(--verde)} .ok b{color:var(--verde)}
+  /* ---------- saldos / KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+  @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}}
+  @media(max-width:759px){.kpi .valor{font-size:20px}.kpi{padding:11px}}
+  .kpi{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:14px}
+  .kpi .etiqueta{font-size:12px;letter-spacing:.06em;color:var(--suave);
+    text-transform:uppercase;margin-bottom:6px}
+  .kpi .valor{font-size:26px;font-weight:800;color:var(--oro);word-break:break-word}
+  .kpi .detalle{color:var(--suave);font-size:14px;margin-top:4px}
+  h2.seccion{font-size:20px;margin:16px 2px 4px}
+  .buscar{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;
+    border:1px solid var(--borde);background:var(--tarjeta);color:var(--texto);margin:8px 0}
+  /* ---------- tarjetas de registro ---------- */
+  .rejilla{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+  @media(min-width:760px){.rejilla{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:1120px){.rejilla{grid-template-columns:repeat(3,1fr)}}
+  .registro{background:var(--tarjeta);border:1px solid var(--borde);
+    border-radius:16px;padding:14px;text-align:left;color:var(--texto);width:100%}
+  .registro:hover{border-color:var(--verde)}
+  .registro .cab{display:flex;align-items:center;gap:10px}
+  .registro .nombre{font-size:17px;font-weight:700;flex:1;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .registro .monto{font-size:19px;font-weight:800;color:var(--oro);white-space:nowrap}
+  .registro .campos{margin-top:8px;display:grid;gap:3px}
+  .registro .campo{display:flex;gap:8px;font-size:14px}
+  .registro .campo .k{color:var(--suave);min-width:118px}
+  .registro .toca{margin-top:10px;color:var(--verde);font-size:14px;font-weight:600}
+  .registro.cambiado{border-color:var(--amarillo);background:var(--cambio)}
+  .leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--suave);margin:8px 2px}
+  .leyenda span{display:inline-flex;align-items:center;gap:6px}
+  /* ---------- barra inferior delgada ---------- */
+  nav#barra{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;
+    background:var(--fondo2);border-top:1px solid var(--borde);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  nav#barra button{flex:1;background:transparent;border:none;color:var(--suave);
+    font-size:12px;padding:6px 2px;border-radius:12px;line-height:1.25}
+  nav#barra button .ico{display:block;font-size:19px}
+  nav#barra button.activa{background:var(--tarjeta2);color:var(--oro);font-weight:700}
+  /* ---------- editor ---------- */
+  #fondo-editor{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:30;
+    display:none;align-items:flex-end;justify-content:center}
+  #fondo-editor.abierto{display:flex}
+  #editor{background:var(--tarjeta);color:var(--texto);width:100%;max-width:640px;
+    max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
+  @media(min-width:760px){#fondo-editor{align-items:center}#editor{border-radius:20px}}
+  #editor h2{margin:0 0 2px;font-size:21px}
+  .campo-editor{margin:12px 0}
+  .campo-editor label{display:block;font-size:14px;color:var(--suave);margin-bottom:5px}
+  .campo-editor input{width:100%;font-size:17px;padding:13px 14px;border-radius:12px;
+    border:1px solid var(--borde);background:var(--fondo2);color:var(--texto)}
+  .campo-editor input:focus{border-color:var(--oro);outline:none}
+  .campo-editor input.cambiada{background:var(--cambio);border-color:var(--amarillo)}
+  .campo-editor .formula{font-size:16px;padding:12px 14px;border-radius:12px;
+    background:var(--fondo2);color:var(--suave)}
+  .fila-botones{display:flex;gap:10px;margin-top:16px;position:sticky;bottom:0;
+    background:var(--tarjeta);padding:10px 0 2px}
+  .fila-botones .principal{flex:1}
+  #guardar-flotante{position:fixed;right:14px;bottom:86px;z-index:25;
+    box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  .hojas-mas{display:grid;gap:8px;margin:10px 0}
+  .hojas-mas button{text-align:left}
 </style>
 </head>
 <body>
 <header>
-  <h1>Mis Inversiones Jose <span class="suave" style="font-size:12px">v2026-12-29e</span></h1>
-  <button id="btn-tema" type="button">Oscuro / Claro</button>
-  <button id="btn-recargar" type="button" hidden>⟳ Recargar</button>
-  <button id="btn-guardar" type="button" class="principal" hidden>Guardar cambios</button>
+  <div class="fila-titulo">
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29f</span></h1>
+    <span class="nube" id="nube" title="Sincronización">☁</span>
+    <button id="btn-tema" class="btn-tema" type="button">Claro</button>
+  </div>
+  <p class="subtitulo">Mi dinero · igual que en tu aplicación</p>
 </header>
+
+<div id="franja"></div>
+
 <main>
   <section id="panel-entrar" class="tarjeta">
     <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
+    <div class="aviso"><b>Para que se vea en tu aplicación:</b>
+      primero toca <b>SINCRONIZAR</b> en la app, y luego aquí elige en Drive
+      el Excel que se <b>modificó en ese momento</b>. Si eliges una copia
+      (como INV_IA), los cambios quedan en la copia y la app no los ve.</div>
     <p class="suave">Sin clave: entras con tu Google y eliges <b>una vez</b>
       tu archivo Excel de Drive: tu <b>INV.xlsx modificado más recientemente</b>
       (no el «anterior» ni versiones viejas). Google te pedirá permiso para ver y bajar tus archivos de Drive y para guardar cambios en el Excel que elijas.</p>
     <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
-       <button id="btn-elegir" type="button" hidden>Elegir mi archivo Excel</button></p>
+       <button id="btn-elegir" type="button" class="secundario" hidden>Elegir mi archivo Excel</button></p>
     <p id="error-entrar" class="suave"></p>
-    <hr>
+    <hr style="border-color:var(--borde)">
     <p class="suave">Si Drive no deja bajarlo, ábrelo directo desde este aparato:
       elige el Excel que exportaste de la app, edítalo aquí y guarda el archivo actualizado.</p>
-    <p><label class="principal" style="display:inline-block;padding:10px 14px;border-radius:10px;background:var(--acento);color:var(--acento-texto);font-weight:700;cursor:pointer">
+    <p><label class="principal" style="display:inline-block;cursor:pointer">
       Abrir mi Excel desde este aparato
       <input id="archivo-local" type="file" accept=".xlsx" hidden>
     </label></p>
   </section>
 
+  <div id="archivo-info"></div>
   <div id="estado"></div>
   <p><button id="btn-reintentar" type="button" class="principal" hidden>Reintentar</button></p>
-  <nav id="pestanas"></nav>
-  <section id="hoja"></section>
+  <section id="vista"></section>
   <p id="pie" class="suave" hidden>
-    Edita las celdas y toca <b>Guardar cambios</b>: se baja tu información,
-    se fusiona cambio por cambio y se sube, igual que en la app.
+    Toca una tarjeta para corregirla. Al terminar toca <b>Guardar cambios</b>:
+    se baja tu información, se fusiona cambio por cambio y se sube, igual que en la app.
     Las fechas se quedan tal cual las pongas.
-    <button id="btn-cambiar" type="button">Cambiar de archivo</button>
+    <button id="btn-cambiar" type="button" class="secundario">Cambiar de archivo</button>
+    <button id="btn-recargar" type="button" class="secundario">⟳ Recargar</button>
   </p>
 </main>
-<script src="config.js?v=20261229e"></script>
-<script src="app.js?v=20261229e"></script>
+
+<button id="guardar-flotante" type="button" class="principal" hidden>Guardar cambios</button>
+
+<nav id="barra" hidden></nav>
+
+<div id="fondo-editor" role="dialog" aria-modal="true">
+  <div id="editor"></div>
+</div>
+
+<script src="config.js?v=20261229f"></script>
+<script src="app.js?v=20261229f"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
-let libro = null, foto = {}, ediciones = {}, hojaActual = null;
+let libro = null, foto = {}, ediciones = {}, vistaActual = "Resumen";
 let modoLocal = false, bytesLocales = null, nombreLocal = "INV.xlsx";
+let archivoNombre = "", archivoFecha = "", esDeLaApp = null, busqueda = "";
+
 const adaptadorDrive = {
   async bajar() {
     if (modoLocal) return bytesLocales;
@@ -93,13 +202,6 @@ const adaptadorDrive = {
     }
   },
   async subir(xlsx) {
-    const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/"
-      + encodeURIComponent(archivoId) + "?uploadType=media", {
-      method: "PATCH",
-      headers: { Authorization: "Bearer " + tokenGoogle,
-        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
-      body: xlsx,
-    });
     if (modoLocal) {
       bytesLocales = xlsx;
       const url = URL.createObjectURL(new Blob([xlsx],
@@ -109,19 +211,37 @@ const adaptadorDrive = {
       a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       return;
     }
+    const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/"
+      + encodeURIComponent(archivoId) + "?uploadType=media", {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + tokenGoogle,
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+      body: xlsx,
+    });
     if (!r.ok) throw new Error("Paso guardar: Drive no aceptó la subida (" + r.status + ").");
   },
 };
 
-if (localStorage.getItem("misInversionesTema") === "oscuro")
-  document.body.classList.add("oscuro");
+/* tema: oscuro por defecto, como la app */
+if (localStorage.getItem("misInversionesTema") === "claro")
+  document.body.classList.add("claro");
+function pintarTema() {
+  $("btn-tema").textContent =
+    document.body.classList.contains("claro") ? "Oscuro" : "Claro";
+}
+pintarTema();
 $("btn-tema").onclick = () => {
-  document.body.classList.toggle("oscuro");
+  document.body.classList.toggle("claro");
   localStorage.setItem("misInversionesTema",
-    document.body.classList.contains("oscuro") ? "oscuro" : "claro");
+    document.body.classList.contains("claro") ? "claro" : "oscuro");
+  pintarTema();
 };
 
 function estado(txt) { $("estado").textContent = txt; }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 function coordFila(c) { return +c.replace(/[^0-9]/g, ""); }
 function coordCol(c) {
   const letras = c.replace(/[0-9]/g, "");
@@ -132,7 +252,460 @@ function colLetras(n) {
   let s = ""; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - r - 1) / 26; }
   return s;
 }
+function valorActual(hojaNombre, coord) {
+  const ed = ediciones[hojaNombre + "!" + coord];
+  if (ed) return ed.t === "x" ? null : { t: ed.t, v: ed.v, cambiada: true };
+  const hoja = libro.hojas.find(h => h.nombre === hojaNombre);
+  const c = hoja && hoja.celdas[coord];
+  if (!c) return null;
+  if (c.t === "f") {
+    const n = parseFloat(c.cache);
+    return { t: isNaN(n) ? "s" : "n", v: isNaN(n) ? c.cache : n,
+             formula: true, esFecha: c.esFecha };
+  }
+  return c;
+}
+function dinero(n) {
+  return "$" + Number(n).toLocaleString("es-MX",
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fechaBonita(serial) {
+  const meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const f = serialAFecha(serial).split("/");
+  return f[0] + "/" + meses[+f[1] - 1] + "/" + f[2];
+}
+function diasPara(serial) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const serialHoy = Math.round((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+    - Date.UTC(1899, 11, 30)) / 86400000);
+  return Math.round(serial) - serialHoy;
+}
+function formatear(celda, etiqueta) {
+  if (!celda || celda.v === null || celda.v === "") return "—";
+  const e = (etiqueta || "").toUpperCase();
+  if (celda.t === "n") {
+    if (celda.esFecha || /FECHA|LIMITE|LÍMITE|CORTE|VENCE/.test(e) && celda.v > 30000)
+      return fechaBonita(celda.v);
+    if (/%|PORCENT/.test(e)) return (celda.v * 100).toFixed(2) + "%";
+    if (/\$|MONTO|SALDO|TOTAL|DEUDA|PAGO|INGRESO|GASTO|PRECIO/.test(e))
+      return dinero(celda.v);
+    return Number(celda.v).toLocaleString("es-MX", { maximumFractionDigits: 2 });
+  }
+  return String(celda.v);
+}
 
+/* ---------- estructura de cada hoja: encabezados y registros ---------- */
+function estructura(hoja) {
+  const filas = {};
+  for (const [coord, c] of Object.entries(hoja.celdas)) {
+    const f = coordFila(coord);
+    (filas[f] = filas[f] || []).push([coordCol(coord), coord, c]);
+  }
+  let filaEnc = 0, mejor = 2;
+  for (let f = 1; f <= 14; f++) {
+    const textos = (filas[f] || []).filter(([, , c]) => c.t === "s" && String(c.v).trim());
+    if (textos.length > mejor) { mejor = textos.length; filaEnc = f; }
+  }
+  const encabezados = {};
+  if (filaEnc) for (const [col, , c] of filas[filaEnc])
+    if (c.t === "s" && String(c.v).trim())
+      encabezados[col] = String(c.v).replace(/[🖊📋]/g, "").trim();
+  const cols = Object.keys(encabezados).map(Number).sort((a, b) => a - b);
+  /* columna del nombre: la primera con textos en los registros (suele ser B) */
+  let colNombre = cols.find(c => c > 1) || cols[0] || 2;
+  for (const col of cols) {
+    let textos = 0, total = 0;
+    for (let f = filaEnc + 1; f <= filaEnc + 25; f++) {
+      const c = hoja.celdas[colLetras(col) + f];
+      if (c) { total++; if (c.t === "s" && String(c.v).trim()) textos++; }
+    }
+    if (total && textos / total > 0.7 && col > 1) { colNombre = col; break; }
+  }
+  const registros = [];
+  const maxFila = Math.max(0, ...Object.keys(filas).map(Number));
+  for (let f = filaEnc + 1; f <= maxFila; f++) {
+    const nombreCelda = valorActual(hoja.nombre, colLetras(colNombre) + f);
+    const hayDatos = (filas[f] || []).length >= 2;
+    if (!hayDatos) continue;
+    const nombre = nombreCelda && nombreCelda.t === "s"
+      ? String(nombreCelda.v).trim() : "";
+    registros.push({ fila: f, nombre: nombre || ("Renglón " + f) });
+  }
+  return { filaEnc, encabezados, cols, colNombre, registros };
+}
+
+function pagos() {
+  const hoja = libro && libro.hojas.find(h => h.nombre === "PAGOS");
+  if (!hoja) return [];
+  const est = estructura(hoja);
+  const lista = [];
+  for (const r of est.registros) {
+    const monto = valorActual("PAGOS", "C" + r.fila);
+    const pago = valorActual("PAGOS", "D" + r.fila);
+    const corte = valorActual("PAGOS", "E" + r.fila);
+    if (!monto || monto.t !== "n") continue;
+    lista.push({ fila: r.fila, nombre: r.nombre, monto: monto.v,
+      pago: pago && pago.t === "n" ? pago.v : null,
+      corte: corte && corte.t === "n" ? corte.v : null,
+      pagado: monto.v === 0 });
+  }
+  return lista.sort((a, b) =>
+    (a.pagado - b.pagado) || ((a.pago || 1e9) - (b.pago || 1e9)));
+}
+function nivelPago(p) {
+  if (p.pagado) return "gris";
+  if (p.pago === null) return "gris";
+  const d = diasPara(p.pago);
+  return d <= 1 ? "rojo" : d <= 3 ? "amarillo" : "verde";
+}
+function textoDias(p) {
+  if (p.pagado) return "✅ Ya pagado";
+  if (p.pago === null) return "Sin fecha de pago";
+  const d = diasPara(p.pago);
+  if (d < 0) return "Venció hace " + (-d) + (d === -1 ? " día" : " días");
+  if (d === 0) return "Paga hoy";
+  if (d === 1) return "Paga mañana";
+  return "Faltan " + d + " días";
+}
+
+/* ---------- franja amarillo/rojo arriba, como la app ---------- */
+function pintarFranja() {
+  const cont = $("franja"); cont.innerHTML = "";
+  if (!libro) return;
+  for (const p of pagos()) {
+    const nivel = nivelPago(p);
+    if (nivel !== "rojo" && nivel !== "amarillo") continue;
+    const b = document.createElement("button");
+    b.className = "urgente " + nivel; b.type = "button";
+    b.innerHTML = '<span class="punto ' + nivel + '"></span><span><b>'
+      + esc(p.nombre) + "</b> · " + esc(textoDias(p))
+      + (p.pago !== null ? " · pago " + fechaBonita(p.pago) : "")
+      + '</span><span class="monto">' + dinero(p.monto) + "</span>";
+    b.onclick = () => { vistaActual = "PAGOS"; pintarTodo();
+      setTimeout(() => abrirEditor("PAGOS", p.fila), 60); };
+    cont.appendChild(b);
+  }
+}
+
+/* ---------- saldos del Resumen (DASHBOARD) ---------- */
+function kpisDashboard() {
+  const hoja = libro.hojas.find(h => h.nombre === "DASHBOARD");
+  const salida = [];
+  if (!hoja) return salida;
+  for (const [coord, c] of Object.entries(hoja.celdas)) {
+    if (c.t !== "s") continue;
+    const etiqueta = String(c.v).replace(/[💰🏦📈💵📊📅💼]/g, "").trim();
+    if (!/TOTAL INVERTIDO|PATRIMONIO|A LA VISTA|PLAZO FIJO|PRÓXIMO VENCIMIENTO|PROXIMO VENCIMIENTO/i.test(etiqueta)) continue;
+    const col = coordCol(coord), fila = coordFila(coord);
+    for (let df = 1; df <= 3 && salida.length < 6; df++) {
+      const v = valorActual("DASHBOARD", colLetras(col) + (fila + df));
+      if (v && v.t === "n") {
+        salida.push({ etiqueta: etiqueta.slice(0, 44),
+          valor: v.esFecha ? fechaBonita(v.v) : dinero(v.v) });
+        break;
+      }
+    }
+  }
+  return salida;
+}
+
+/* ---------- vistas ---------- */
+const VISTAS_BARRA = [
+  ["Resumen", "🏠"], ["DASHBOARD", "📊"], ["SOFIPO", "🏦"],
+  ["INVERSIONES", "📈"], ["PAGOS", "💳"], ["Más", "☰"],
+];
+function pintarBarra() {
+  const nav = $("barra");
+  nav.hidden = !libro;
+  nav.innerHTML = "";
+  for (const [nombre, ico] of VISTAS_BARRA) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = vistaActual === nombre ? "activa" : "";
+    b.innerHTML = '<span class="ico">' + ico + "</span>"
+      + (nombre === "DASHBOARD" ? "Dashboard"
+         : nombre === "INVERSIONES" ? "Inversiones"
+         : nombre === "PAGOS" ? "Pagos" : nombre);
+    b.onclick = () => { vistaActual = nombre; busqueda = ""; pintarTodo();
+      window.scrollTo(0, 0); };
+    nav.appendChild(b);
+  }
+}
+
+function tarjetaPago(p) {
+  const nivel = nivelPago(p);
+  const b = document.createElement("button");
+  b.className = "registro" + (hayCambioEnFila("PAGOS", p.fila) ? " cambiado" : "");
+  b.type = "button";
+  b.innerHTML =
+    '<div class="cab"><span class="punto ' + nivel + '"></span>'
+    + '<span class="nombre">' + esc(p.nombre) + "</span>"
+    + '<span class="monto">' + dinero(p.monto) + "</span></div>"
+    + '<div class="campos">'
+    + '<div class="campo"><span class="k">' + esc(textoDias(p)) + "</span>"
+    + "<span>" + (p.pago !== null ? "Fecha de pago " + fechaBonita(p.pago) : "") + "</span></div>"
+    + '<div class="campo"><span class="k">Fecha de corte</span><span>'
+    + (p.corte !== null ? fechaBonita(p.corte) : "—") + "</span></div></div>"
+    + '<div class="toca">Toca para corregir ›</div>';
+  b.onclick = () => abrirEditor("PAGOS", p.fila);
+  return b;
+}
+function hayCambioEnFila(hoja, fila) {
+  return Object.keys(ediciones).some(k =>
+    k.startsWith(hoja + "!") && coordFila(k.split("!")[1]) === fila);
+}
+
+function vistaResumen(cont) {
+  const lista = pagos();
+  const pendientes = lista.filter(p => !p.pagado);
+  const deuda = pendientes.reduce((a, p) => a + p.monto, 0);
+  const kpis = kpisDashboard();
+  const rejilla = document.createElement("div"); rejilla.className = "kpis";
+  for (const k of kpis) {
+    const d = document.createElement("div"); d.className = "kpi";
+    d.innerHTML = '<div class="etiqueta">' + esc(k.etiqueta)
+      + '</div><div class="valor">' + esc(k.valor) + "</div>";
+    rejilla.appendChild(d);
+  }
+  const kd = document.createElement("div"); kd.className = "kpi";
+  kd.innerHTML = '<div class="etiqueta">Deuda total</div><div class="valor">'
+    + dinero(deuda) + '</div><div class="detalle">'
+    + pendientes.length + " pendiente(s)</div>";
+  rejilla.appendChild(kd);
+  const kp = document.createElement("div"); kp.className = "kpi";
+  kp.innerHTML = '<div class="etiqueta">Pagados</div><div class="valor">'
+    + lista.filter(p => p.pagado).length + ' pagados</div>';
+  rejilla.appendChild(kp);
+  cont.appendChild(rejilla);
+
+  const h = document.createElement("h2"); h.className = "seccion";
+  h.textContent = "⏰ Pagos por realizar";
+  cont.appendChild(h);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = "El más urgente primero · total " + dinero(deuda)
+    + " · toca una tarjeta para corregirla";
+  cont.appendChild(sub);
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  for (const p of pendientes) rej.appendChild(tarjetaPago(p));
+  if (!pendientes.length)
+    rej.innerHTML = '<p class="suave">No tienes pagos pendientes. ✅</p>';
+  cont.appendChild(rej);
+  cont.appendChild(leyenda());
+}
+function leyenda() {
+  const d = document.createElement("div"); d.className = "leyenda";
+  d.innerHTML = '<span><span class="punto rojo"></span>1 día o menos</span>'
+    + '<span><span class="punto amarillo"></span>2 a 3 días</span>'
+    + '<span><span class="punto verde"></span>3 días o más</span>';
+  return d;
+}
+
+function vistaHoja(cont, nombre) {
+  const hoja = libro.hojas.find(h => h.nombre === nombre);
+  if (!hoja) { cont.innerHTML = '<p class="suave">Esa hoja no está en tu Excel.</p>'; return; }
+  const h = document.createElement("h2"); h.className = "seccion";
+  h.textContent = nombre === "DASHBOARD" ? "📊 Dashboard" : nombre;
+  cont.appendChild(h);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = "Toca una tarjeta para corregirla. Nada se mueve solo: las fechas quedan tal cual las pongas.";
+  cont.appendChild(sub);
+  const buscar = document.createElement("input");
+  buscar.className = "buscar"; buscar.placeholder = "Buscar…";
+  buscar.value = busqueda;
+  buscar.oninput = () => { busqueda = buscar.value; pintarVista(false);
+    const b2 = document.querySelector(".buscar");
+    if (b2) { b2.focus(); b2.setSelectionRange(b2.value.length, b2.value.length); } };
+  cont.appendChild(buscar);
+
+  if (nombre === "PAGOS") {
+    const rej = document.createElement("div"); rej.className = "rejilla";
+    for (const p of pagos())
+      if (!busqueda || p.nombre.toLowerCase().includes(busqueda.toLowerCase()))
+        rej.appendChild(tarjetaPago(p));
+    cont.appendChild(rej);
+    cont.appendChild(leyenda());
+    return;
+  }
+  const est = estructura(hoja);
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  let mostradas = 0;
+  for (const r of est.registros) {
+    if (busqueda && !r.nombre.toLowerCase().includes(busqueda.toLowerCase())) continue;
+    if (++mostradas > 300) break;
+    rej.appendChild(tarjetaRegistro(hoja, est, r));
+  }
+  if (!mostradas) rej.innerHTML = '<p class="suave">No se encontró nada con esa búsqueda.</p>';
+  cont.appendChild(rej);
+}
+
+function tarjetaRegistro(hoja, est, r) {
+  const b = document.createElement("button");
+  b.className = "registro" + (hayCambioEnFila(hoja.nombre, r.fila) ? " cambiado" : "");
+  b.type = "button";
+  /* monto principal: primera columna de dinero con valor */
+  let monto = "";
+  const campos = [];
+  for (const col of est.cols) {
+    if (col === est.colNombre) continue;
+    const etiqueta = est.encabezados[col];
+    const v = valorActual(hoja.nombre, colLetras(col) + r.fila);
+    if (!v || v.v === "" || v.v === null) continue;
+    if (!monto && v.t === "n" && /\$|SALDO|TOTAL|MONTO/.test(etiqueta.toUpperCase()))
+      monto = dinero(v.v);
+    else if (campos.length < 4)
+      campos.push([etiqueta, formatear(v, etiqueta)]);
+  }
+  b.innerHTML = '<div class="cab"><span class="nombre">' + esc(r.nombre) + "</span>"
+    + (monto ? '<span class="monto">' + monto + "</span>" : "") + "</div>"
+    + '<div class="campos">'
+    + campos.map(([k, v]) => '<div class="campo"><span class="k">' + esc(k)
+        + "</span><span>" + esc(v) + "</span></div>").join("")
+    + '</div><div class="toca">Toca para corregir ›</div>';
+  b.onclick = () => abrirEditor(hoja.nombre, r.fila);
+  return b;
+}
+
+function vistaMas(cont) {
+  const h = document.createElement("h2"); h.className = "seccion";
+  h.textContent = "☰ Más hojas";
+  cont.appendChild(h);
+  const visibles = libro.hojas.filter(x => x.nombre !== HOJA_META);
+  const lista = document.createElement("div"); lista.className = "hojas-mas";
+  for (const hoja of visibles) {
+    const b = document.createElement("button");
+    b.className = "secundario"; b.type = "button";
+    b.textContent = hoja.nombre === "DASHBOARD" ? "📊 Dashboard" : hoja.nombre;
+    b.onclick = () => { vistaActual = hoja.nombre; busqueda = ""; pintarTodo();
+      window.scrollTo(0, 0); };
+    lista.appendChild(b);
+  }
+  cont.appendChild(lista);
+  const info = document.createElement("p"); info.className = "suave";
+  info.textContent = "Archivo abierto: " + (archivoNombre || nombreLocal)
+    + (archivoFecha ? " · modificado " + archivoFecha : "");
+  cont.appendChild(info);
+}
+
+function pintarVista() {
+  const cont = $("vista"); cont.innerHTML = "";
+  if (!libro) return;
+  if (vistaActual === "Resumen") vistaResumen(cont);
+  else if (vistaActual === "Más") vistaMas(cont);
+  else vistaHoja(cont, vistaActual);
+}
+function pintarGuardar() {
+  const n = Object.keys(ediciones).length;
+  const b = $("guardar-flotante");
+  b.hidden = !libro || !n;
+  b.textContent = (modoLocal ? "Guardar Excel actualizado" : "Guardar cambios")
+    + (n ? " (" + n + ")" : "");
+}
+function pintarTodo() { pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
+
+/* ---------- editor claro: campos grandes etiquetados ---------- */
+let editorAbierto = null;
+function abrirEditor(hojaNombre, fila) {
+  const hoja = libro.hojas.find(h => h.nombre === hojaNombre);
+  const est = estructura(hoja);
+  const nombreCelda = valorActual(hojaNombre, colLetras(est.colNombre) + fila);
+  const titulo = hojaNombre === "PAGOS"
+    ? (pagos().find(p => p.fila === fila) || {}).nombre
+    : (nombreCelda && nombreCelda.t === "s" ? nombreCelda.v : "Renglón " + fila);
+  const ed = $("editor");
+  ed.innerHTML = "";
+  const h2 = document.createElement("h2"); h2.textContent = titulo || "Corregir";
+  ed.appendChild(h2);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = hojaNombre + " · corrige lo que quieras y toca Guardar. "
+    + "Las fechas quedan tal cual las pongas; poner 0 en el monto es «ya pagado» y no mueve ninguna fecha.";
+  ed.appendChild(sub);
+
+  const entradas = [];
+  const cols = hojaNombre === "PAGOS" ? [2, 3, 4, 5] : est.cols;
+  const etiquetasPagos = { 2: "Banco / tarjeta", 3: "Cantidad a pagar ($)",
+    4: "Fecha de pago (último día sin intereses)", 5: "Fecha de corte (cierra tu estado de cuenta)" };
+  for (const col of cols) {
+    const coord = colLetras(col) + fila;
+    const original = hoja.celdas[coord];
+    const actual = valorActual(hojaNombre, coord);
+    const etiqueta = hojaNombre === "PAGOS" ? etiquetasPagos[col]
+      : (est.encabezados[col] || ("Columna " + colLetras(col)));
+    const div = document.createElement("div"); div.className = "campo-editor";
+    const lab = document.createElement("label"); lab.textContent = etiqueta;
+    div.appendChild(lab);
+    if (original && original.t === "f") {
+      const f = document.createElement("div"); f.className = "formula";
+      f.textContent = formatear(actual, etiqueta) + "  ·  se calcula solo";
+      div.appendChild(f);
+    } else {
+      const input = document.createElement("input");
+      const esFecha = (original && original.esFecha)
+        || (hojaNombre === "PAGOS" && (col === 4 || col === 5));
+      if (esFecha) {
+        input.type = "date";
+        if (actual && actual.t === "n") {
+          const [dd, mm, aaaa] = serialAFecha(actual.v).split("/");
+          input.value = aaaa + "-" + mm + "-" + dd;
+        }
+      } else {
+        input.type = actual && actual.t === "n" ? "number" : "text";
+        if (input.type === "number") input.step = "any";
+        input.value = actual ? actual.v : "";
+      }
+      if (actual && actual.cambiada) input.classList.add("cambiada");
+      div.appendChild(input);
+      entradas.push({ coord, original, input, esFecha });
+    }
+    ed.appendChild(div);
+  }
+  const filaBotones = document.createElement("div"); filaBotones.className = "fila-botones";
+  const cancelar = document.createElement("button");
+  cancelar.className = "secundario"; cancelar.type = "button"; cancelar.textContent = "Cancelar";
+  cancelar.onclick = cerrarEditor;
+  const guardar = document.createElement("button");
+  guardar.className = "principal"; guardar.type = "button";
+  guardar.textContent = "Guardar";
+  guardar.onclick = () => {
+    for (const e of entradas) registrarDesdeEditor(hojaNombre, e);
+    cerrarEditor();
+    pintarTodo();
+    const n = Object.keys(ediciones).length;
+    estado(n ? n + " cambio(s) listos. Toca Guardar cambios para subirlos a tu Drive."
+             : "Tu información está al día.");
+  };
+  filaBotones.appendChild(cancelar); filaBotones.appendChild(guardar);
+  ed.appendChild(filaBotones);
+  $("fondo-editor").classList.add("abierto");
+  editorAbierto = { hojaNombre, fila };
+}
+function cerrarEditor() {
+  $("fondo-editor").classList.remove("abierto");
+  editorAbierto = null;
+}
+$("fondo-editor").addEventListener("click", ev => {
+  if (ev.target === $("fondo-editor")) cerrarEditor();
+});
+function registrarDesdeEditor(hojaNombre, e) {
+  const clave = hojaNombre + "!" + e.coord;
+  const texto = e.input.value.trim();
+  let ed = null;
+  if (texto === "") ed = { t: "x" };
+  else if (e.esFecha) {
+    const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const serial = m ? fechaASerial(m[3] + "/" + m[2] + "/" + m[1]) : null;
+    if (serial === null) return;
+    ed = { t: "n", v: serial };
+  } else if (e.input.type === "number" && !isNaN(Number(texto)))
+    ed = { t: "n", v: Number(texto) };
+  else if (/^-?\d+(\.\d+)?$/.test(texto) && e.original && e.original.t === "n")
+    ed = { t: "n", v: Number(texto) };
+  else ed = { t: "s", v: texto };
+  const antes = foto[clave] || { t: "x" };
+  if (valoresIguales(antes, ed)) delete ediciones[clave];
+  else ediciones[clave] = { ...ed, cuando: Date.now() };
+}
+
+/* ---------- cargar / guardar ---------- */
 async function cargar() {
   $("btn-reintentar").hidden = true;
   const inicioCarga = Date.now();
@@ -149,119 +722,49 @@ async function cargarInterno() {
   foto = celdasDe(libro);
   const visibles = libro.hojas.filter(h => h.nombre !== HOJA_META);
   if (!visibles.length) throw new Error("Tu Excel no trajo hojas.");
-  hojaActual = visibles[0].nombre;
-  pintarPestanas(visibles);
-  pintarHoja();
-  $("btn-recargar").hidden = false;
-  $("btn-guardar").hidden = false;
+  esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
+  vistaActual = "Resumen"; busqueda = "";
+  pintarInfoArchivo();
+  pintarTodo();
   $("pie").hidden = false;
-  estado("Tu información está al día. Edita y toca Guardar cambios.");
+  estado("Tu información está al día. Toca una tarjeta para corregirla.");
+}
+function pintarInfoArchivo() {
+  const cont = $("archivo-info");
+  if (!libro) { cont.innerHTML = ""; return; }
+  const nombre = archivoNombre || nombreLocal;
+  let html = '<div class="aviso ' + (esDeLaApp ? "ok" : "") + '">'
+    + "<b>Archivo abierto:</b> " + esc(nombre)
+    + (archivoFecha ? " · modificado " + esc(archivoFecha) : "") + "<br>";
+  if (esDeLaApp)
+    html += "✅ Este es el archivo que sincroniza tu aplicación: "
+      + "lo que guardes aquí se verá en la app al sincronizar.";
+  else
+    html += "⚠️ <b>Este archivo no es el que sincroniza tu app</b> "
+      + "(parece una copia, como INV_IA): lo que guardes aquí no se verá "
+      + "en la aplicación. Primero toca <b>SINCRONIZAR</b> en la app y "
+      + "luego elige en Drive el Excel modificado en ese momento.";
+  html += "</div>";
+  cont.innerHTML = html;
 }
 
-function pintarPestanas(visibles) {
-  const nav = $("pestanas"); nav.innerHTML = "";
-  for (const h of visibles) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = h.nombre === "DASHBOARD" ? "Resumen" : h.nombre;
-    b.className = h.nombre === hojaActual ? "activa" : "";
-    b.onclick = () => { hojaActual = h.nombre; pintarPestanas(visibles); pintarHoja(); };
-    nav.appendChild(b);
-  }
-}
-
-function pintarHoja() {
-  const hoja = libro.hojas.find(h => h.nombre === hojaActual);
-  const cont = $("hoja"); cont.innerHTML = "";
-  if (!hoja) return;
-  const coords = Object.keys(hoja.celdas);
-  if (!coords.length) { cont.innerHTML = '<p class="suave">Hoja vacía.</p>'; return; }
-  const maxFila = Math.max(...coords.map(coordFila));
-  const maxCol = Math.max(...coords.map(coordCol));
-  const div = document.createElement("div"); div.className = "tabla";
-  const tabla = document.createElement("table");
-  for (let fila = 1; fila <= maxFila; fila++) {
-    const tr = document.createElement("tr");
-    const tdNum = document.createElement("td");
-    tdNum.className = "coord"; tdNum.textContent = fila; tr.appendChild(tdNum);
-    let filaConDatos = false;
-    for (let col = 1; col <= maxCol; col++) {
-      const coord = colLetras(col) + fila;
-      const celda = hoja.celdas[coord];
-      const td = document.createElement("td");
-      if (celda) filaConDatos = true;
-      if (celda && celda.t === "f") {
-        const s = document.createElement("div");
-        s.className = "formula";
-        s.textContent = celda.cache === null ? "" : celda.cache;
-        s.title = "Fórmula: se calcula sola";
-        td.appendChild(s);
-      } else {
-        const input = document.createElement("input");
-        input.dataset.clave = hoja.nombre + "!" + coord;
-        const pendiente = ediciones[input.dataset.clave];
-        if (pendiente) {
-          input.value = pendiente.t === "x" ? ""
-            : (celda && celda.esFecha && pendiente.t === "n")
-              ? serialAFecha(pendiente.v) : pendiente.v;
-          input.classList.add("cambiada");
-        } else if (celda) {
-          input.value = celda.esFecha ? serialAFecha(celda.v) : celda.v;
-        }
-        if (celda && celda.esFecha) input.placeholder = "dd/mm/aaaa";
-        input.onchange = () => registrarEdicion(hoja.nombre, coord, celda, input);
-        td.appendChild(input);
-      }
-      tr.appendChild(td);
-    }
-    if (filaConDatos) tabla.appendChild(tr);
-  }
-  div.appendChild(tabla);
-  cont.appendChild(div);
-}
-
-function registrarEdicion(hoja, coord, celda, input) {
-  const claveCelda = hoja + "!" + coord;
-  const texto = input.value.trim();
-  let ed = null;
-  if (texto === "") ed = { t: "x" };
-  else if (celda && celda.esFecha) {
-    const serial = fechaASerial(texto);
-    if (serial === null) {
-      estado("Esa fecha no se entiende: escríbela dd/mm/aaaa. No se guardó.");
-      input.value = serialAFecha(celda.v);
-      return;
-    }
-    ed = { t: "n", v: serial };
-  } else if (celda && celda.t === "n" && !isNaN(Number(texto.replace(/,/g, ""))))
-    ed = { t: "n", v: Number(texto.replace(/,/g, "")) };
-  else if (!celda && texto !== "" && !isNaN(Number(texto)) && /^-?\d+(\.\d+)?$/.test(texto))
-    ed = { t: "n", v: Number(texto) };
-  else ed = { t: "s", v: texto };
-  const antes = foto[claveCelda] || { t: "x" };
-  if (valoresIguales(antes, ed)) delete ediciones[claveCelda];
-  else ediciones[claveCelda] = { ...ed, cuando: Date.now() };
-  input.classList.toggle("cambiada", !!ediciones[claveCelda]);
-  const n = Object.keys(ediciones).length;
-  estado(n ? n + " cambio(s) sin guardar. Toca Guardar cambios."
-           : "Tu información está al día.");
-}
-
-$("btn-guardar").onclick = async () => {
+$("guardar-flotante").onclick = async () => {
   const n = Object.keys(ediciones).length;
   if (!n) { estado("No hay cambios que guardar."); return; }
-  $("btn-guardar").disabled = true;
+  $("guardar-flotante").disabled = true;
   estado("Guardando: bajando, fusionando y subiendo…");
   try {
     const r = await guardarCambios(adaptadorDrive, foto, ediciones);
     await cargar();
-    estado(modoLocal ? "Excel actualizado descargado en este aparato. Súbelo a tu Drive o impórtalo en la app." : "Guardado: " + r.aplicadas + " cambio(s) en tu Drive."
-      + (r.conflictos.length
-        ? " " + r.conflictos.length + " valor(es) quedaron guardados en Ajustes > Sincronización de la app."
-        : " La app lo jalará al sincronizar."));
+    estado(modoLocal
+      ? "Excel actualizado descargado en este aparato. Súbelo a tu Drive o impórtalo en la app."
+      : "Guardado: " + r.aplicadas + " cambio(s) en tu Drive."
+        + (r.conflictos.length
+          ? " " + r.conflictos.length + " valor(es) quedaron guardados en Ajustes > Sincronización de la app."
+          : " La app lo jalará al sincronizar."));
   } catch (e) {
     estado("No se pudo guardar y no se subió nada. Tus cambios siguen aquí: " + e.message);
-  } finally { $("btn-guardar").disabled = false; }
+  } finally { $("guardar-flotante").disabled = false; pintarGuardar(); }
 };
 function falloCarga(e) {
   if (e && /developer key|api key/i.test(e.message || ""))
@@ -289,7 +792,7 @@ function elegirArchivo() {
       .setDeveloperKey(cfg.apiKey)
       .setAppId(cfg.appId)
       .addView(vista)
-      .setTitle("Elige tu INV.xlsx modificado más recientemente")
+      .setTitle("Elige el Excel que se modificó al sincronizar tu app")
       .setCallback(async datos => {
         if (datos.action === "error" || datos.action === google.picker.Action.ERROR) {
           $("error-entrar").textContent =
@@ -300,8 +803,15 @@ function elegirArchivo() {
           return;
         }
         if (datos.action !== google.picker.Action.PICKED) return;
-        archivoId = datos.docs[0].id;
+        const doc = datos.docs[0];
+        archivoId = doc.id;
+        archivoNombre = doc.name || "";
+        archivoFecha = doc.lastEditedUtc
+          ? new Date(doc.lastEditedUtc).toLocaleString("es-MX",
+              { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+          : "";
         localStorage.setItem("misInversionesArchivoId", archivoId);
+        localStorage.setItem("misInversionesArchivoNombre", archivoNombre);
         try {
           await cargar();
           $("panel-entrar").hidden = true;
@@ -315,13 +825,15 @@ $("btn-elegir").onclick = elegirArchivo;
 $("archivo-local").onchange = async ev => {
   const f = ev.target.files[0]; if (!f) return;
   modoLocal = true; nombreLocal = f.name;
+  archivoNombre = f.name;
+  archivoFecha = new Date(f.lastModified).toLocaleString("es-MX",
+    { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   bytesLocales = new Uint8Array(await f.arrayBuffer());
-  $("btn-guardar").textContent = "Guardar Excel actualizado";
   try {
     await cargar();
     $("panel-entrar").hidden = true;
-    estado("Excel abierto desde este aparato. Edita y toca Guardar Excel actualizado; "
-      + "después súbelo a tu Drive o impórtalo en la app.");
+    estado("Excel abierto desde este aparato. Toca una tarjeta para corregirla y "
+      + "después Guardar Excel actualizado; súbelo a tu Drive o impórtalo en la app.");
   } catch (e) {
     estado("Paso abrir: ese archivo no se pudo abrir como Excel. Elige tu INV.xlsx exportado.");
     $("btn-reintentar").hidden = true;
@@ -345,6 +857,7 @@ $("btn-entrar").onclick = () => {
       }
       tokenGoogle = respuesta.access_token;  // solo en memoria, no se guarda
       $("btn-elegir").hidden = false;
+      archivoNombre = localStorage.getItem("misInversionesArchivoNombre") || archivoNombre;
       if (archivoId) {
         try { await cargar(); $("panel-entrar").hidden = true; return; }
         catch (e) { /* el archivo guardado ya no abre: elegir otra vez */ }
