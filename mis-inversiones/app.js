@@ -397,10 +397,10 @@ async function bajarDeDrive(fetchImpl, archivoId, token, opciones) {
       if (r.ok) return new Uint8Array(await r.arrayBuffer());
       if (r.status === 401 || r.status === 403)
         throw new Error("Google no dio permiso para abrir ese archivo. "
-          + "Entra otra vez con tu cuenta y elige tu INV.xlsx más reciente.");
+          + "Entra otra vez con tu cuenta y elige DondeInvertirJose.xlsx de tu carpeta de respaldo.");
       if (r.status === 404)
         throw new Error("Ese archivo ya no está en tu Drive. "
-          + "Elige tu INV.xlsx modificado más recientemente.");
+          + "Elige DondeInvertirJose.xlsx de tu carpeta de respaldo.");
       ultimoError = new Error("Drive respondió " + r.status + " al bajar tu Excel.");
     } catch (e) {
       if (/no dio permiso|ya no está/.test(e.message)) throw e;
@@ -443,7 +443,7 @@ function errorSimpleDrive(e, paso) {
   if (codigo === 401 || codigo === 403)
     return "Paso permiso: Google no dio permiso para ese archivo. Entra otra vez con tu cuenta.";
   if (codigo === 404)
-    return "Paso archivo: ese Excel ya no está en tu Drive. Elige tu INV.xlsx más reciente.";
+    return "Paso archivo: ese Excel ya no está en tu Drive. Elige DondeInvertirJose.xlsx de tu carpeta de respaldo.";
   return "Paso " + paso + ": no se pudo bajar tu Excel de Drive. "
     + "Toca Reintentar, o usa «Abrir mi Excel desde este aparato».";
 }

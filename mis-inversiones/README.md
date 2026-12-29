@@ -1,7 +1,8 @@
 # Mis Inversiones Jose — página web
 
 Carcasa sin datos: entra con Google (alcances `drive.readonly` (bajar) + `drive.file` (guardar el elegido)),
-Jose elige una vez su archivo Excel de Drive (su `INV.xlsx` modificado más recientemente) con
+Jose elige una vez `DondeInvertirJose.xlsx` de su carpeta de respaldo de Drive
+(el Excel encadenado que la app v2.2.0 guarda junto a los JSON) con
 Google Picker, lo ve y lo modifica en tablas compactas claro/oscuro,
 y Guardar baja ese mismo archivo, fusiona cambio por cambio y lo
 sube. La app jala los cambios al sincronizar. Fechas tal cual,

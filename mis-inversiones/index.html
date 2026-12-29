@@ -128,7 +128,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29f</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29g</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -140,13 +140,16 @@
 <main>
   <section id="panel-entrar" class="tarjeta">
     <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
-    <div class="aviso"><b>Para que se vea en tu aplicación:</b>
-      primero toca <b>SINCRONIZAR</b> en la app, y luego aquí elige en Drive
-      el Excel que se <b>modificó en ese momento</b>. Si eliges una copia
-      (como INV_IA), los cambios quedan en la copia y la app no los ve.</div>
+    <div class="aviso"><b>El archivo encadenado con tu aplicación es
+      DondeInvertirJose.xlsx</b>, el que la app guarda en tu carpeta de
+      respaldo de Drive, junto a los archivos .json. Primero toca
+      <b>SINCRONIZAR</b> en la app (así aparece/actualiza ese Excel) y
+      luego aquí elige <b>DondeInvertirJose.xlsx</b>. Si eliges una copia
+      (como INV_IA o INV.xlsx), los cambios quedan en la copia y la app
+      no los ve.</div>
     <p class="suave">Sin clave: entras con tu Google y eliges <b>una vez</b>
-      tu archivo Excel de Drive: tu <b>INV.xlsx modificado más recientemente</b>
-      (no el «anterior» ni versiones viejas). Google te pedirá permiso para ver y bajar tus archivos de Drive y para guardar cambios en el Excel que elijas.</p>
+      <b>DondeInvertirJose.xlsx</b> de tu carpeta de respaldo
+      (no el «anterior»). Google te pedirá permiso para ver y bajar tus archivos de Drive y para guardar cambios en el Excel que elijas.</p>
     <p><button id="btn-entrar" type="button" class="principal">Entrar con Google</button>
        <button id="btn-elegir" type="button" class="secundario" hidden>Elegir mi archivo Excel</button></p>
     <p id="error-entrar" class="suave"></p>
@@ -180,8 +183,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229f"></script>
-<script src="app.js?v=20261229f"></script>
+<script src="config.js?v=20261229g"></script>
+<script src="app.js?v=20261229g"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -189,7 +192,7 @@
 const $ = id => document.getElementById(id);
 let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
 let libro = null, foto = {}, ediciones = {}, vistaActual = "Resumen";
-let modoLocal = false, bytesLocales = null, nombreLocal = "INV.xlsx";
+let modoLocal = false, bytesLocales = null, nombreLocal = "DondeInvertirJose.xlsx";
 let archivoNombre = "", archivoFecha = "", esDeLaApp = null, busqueda = "";
 
 const adaptadorDrive = {
@@ -743,7 +746,7 @@ function pintarInfoArchivo() {
     html += "⚠️ <b>Este archivo no es el que sincroniza tu app</b> "
       + "(parece una copia, como INV_IA): lo que guardes aquí no se verá "
       + "en la aplicación. Primero toca <b>SINCRONIZAR</b> en la app y "
-      + "luego elige en Drive el Excel modificado en ese momento.";
+      + "luego elige <b>DondeInvertirJose.xlsx</b> de tu carpeta de respaldo.";
   html += "</div>";
   cont.innerHTML = html;
 }
@@ -772,7 +775,7 @@ function falloCarga(e) {
       + "Usa «Abrir mi Excel desde este aparato» mientras se corrige.");
   estado("No se pudo bajar tu información. " + e.message);
   $("error-entrar").textContent = "No se pudo abrir ese archivo. "
-    + e.message + " Toca Reintentar o elige tu INV.xlsx más reciente.";
+    + e.message + " Toca Reintentar o elige DondeInvertirJose.xlsx de tu carpeta de respaldo.";
   $("btn-reintentar").hidden = false;
 }
 $("btn-reintentar").onclick = () => cargar().then(() => {
@@ -792,7 +795,8 @@ function elegirArchivo() {
       .setDeveloperKey(cfg.apiKey)
       .setAppId(cfg.appId)
       .addView(vista)
-      .setTitle("Elige el Excel que se modificó al sincronizar tu app")
+      .setQuery("DondeInvertirJose.xlsx")
+      .setTitle("Elige DondeInvertirJose.xlsx de tu carpeta de respaldo")
       .setCallback(async datos => {
         if (datos.action === "error" || datos.action === google.picker.Action.ERROR) {
           $("error-entrar").textContent =
@@ -835,7 +839,7 @@ $("archivo-local").onchange = async ev => {
     estado("Excel abierto desde este aparato. Toca una tarjeta para corregirla y "
       + "después Guardar Excel actualizado; súbelo a tu Drive o impórtalo en la app.");
   } catch (e) {
-    estado("Paso abrir: ese archivo no se pudo abrir como Excel. Elige tu INV.xlsx exportado.");
+    estado("Paso abrir: ese archivo no se pudo abrir como Excel. Elige tu DondeInvertirJose.xlsx exportado.");
     $("btn-reintentar").hidden = true;
   }
 };
