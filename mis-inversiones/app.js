@@ -450,6 +450,18 @@ async function guardarCambios(adaptador, foto, edicionesWeb) {
   if (!visibles.length || visibles.every(h => !Object.keys(h.celdas).length))
     throw new Error("El Excel salio en blanco; no se subio nada.");
   await adaptador.subir(xlsx);
+  // v2026-12-29j: verificar en Drive que el cambio SI quedo en el
+  // archivo encadenado antes de decir «Guardado». Si no aparece, se
+  // avisa en simple en vez de darlo por hecho.
+  const releidoDrive = await leerLibro(await adaptador.bajar());
+  const celdasDrive = celdasDe(releidoDrive);
+  for (const [clave, ed] of Object.entries(aplicar)) {
+    const enDrive = celdasDrive[clave] || { t: "x" };
+    if (!valoresIguales(enDrive, ed))
+      throw new Error("El cambio no quedó en tu Excel de Drive. "
+        + "Revisa que elegiste DondeInvertirJose.xlsx de tu carpeta "
+        + "de respaldo y toca Guardar otra vez.");
+  }
   return { aplicadas: Object.keys(aplicar).length, conflictos };
 }
 

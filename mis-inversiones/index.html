@@ -142,7 +142,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29i</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29j</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -197,8 +197,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229i"></script>
-<script src="app.js?v=20261229i"></script>
+<script src="config.js?v=20261229j"></script>
+<script src="app.js?v=20261229j"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -468,8 +468,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261229i").then(r => r.json()),
-      fetch("tarjetas.json?v=20261229i").then(r => r.json()),
+      fetch("catalogo.json?v=20261229j").then(r => r.json()),
+      fetch("tarjetas.json?v=20261229j").then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
