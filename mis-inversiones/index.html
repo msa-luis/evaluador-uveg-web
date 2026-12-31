@@ -31,14 +31,21 @@
     background:linear-gradient(180deg,#0d2b19,#0a2113);color:#f2f7f2;
     border-bottom:1px solid #1e4d31}
   body.claro header{background:linear-gradient(180deg,#14532d,#0f4023)}
-  .fila-titulo{display:flex;align-items:center;gap:10px;max-width:1280px;margin:auto}
-  .fila-titulo h1{font-size:21px;margin:0;color:var(--oro);font-weight:700;flex:1;min-width:0;
+  .fila-titulo{display:flex;align-items:center;gap:8px;max-width:1280px;
+    margin:auto;flex-wrap:wrap}
+  .fila-titulo h1{font-size:clamp(16px,4.6vw,21px);margin:0;color:var(--oro);
+    font-weight:700;flex:1 1 auto;min-width:0;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fila-titulo h1 .ver{font-size:11px;color:#a9c4b2;font-weight:400}
+  /* Total capital junto al titulo, antes de ⟳/nube: nunca se corta
+     (sin ellipsis; si no cabe, baja completo a la siguiente linea). */
+  .total-titulo{flex:0 0 auto;white-space:nowrap;color:var(--verde);
+    font-size:clamp(15px,4.4vw,18px);font-weight:800}
+  .total-titulo:empty{display:none}
   .subtitulo{max-width:1280px;margin:2px auto 0;color:#cfe3d4;font-size:13px}
-  .nube{font-size:20px;color:var(--verde)}
+  .nube{font-size:20px;color:var(--verde);flex:0 0 auto}
   .btn-tema{background:transparent;border:1px solid #2c6b45;color:#eaf5ec;
-    border-radius:999px;padding:6px 12px;font-size:13px}
+    border-radius:999px;padding:6px 10px;font-size:13px;flex:0 0 auto}
   /* ---------- franja amarillo/rojo ---------- */
   .urgente{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
     border-radius:12px;padding:9px 12px;margin:6px 0;font-size:15px;
@@ -97,10 +104,15 @@
   /* ---------- barra inferior delgada ---------- */
   nav#barra{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;
     background:var(--fondo2);border-top:1px solid var(--borde);
-    padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-  nav#barra button{flex:1;background:transparent;border:none;color:var(--suave);
-    font-size:12px;padding:6px 2px;border-radius:12px;line-height:1.25}
-  nav#barra button .ico{display:block;font-size:19px}
+    padding:5px 2px calc(5px + env(safe-area-inset-bottom))}
+  /* Etiquetas completas sin corte: Mi dinero / Compras caben enteras
+     (letra que se achica en pantallas angostas, sin ellipsis). */
+  nav#barra button{flex:1 1 0;min-width:0;background:transparent;border:none;
+    color:var(--suave);font-size:clamp(10px,2.9vw,12px);padding:5px 1px;
+    border-radius:12px;line-height:1.2;white-space:nowrap;
+    overflow:visible;text-overflow:clip;letter-spacing:-.02em}
+  nav#barra button .ico{display:block;font-size:18px;line-height:1.15}
+  nav#barra button .etiqueta{display:block;white-space:nowrap}
   nav#barra button.activa{background:var(--tarjeta2);color:var(--oro);font-weight:700}
   /* ---------- editor ---------- */
   #fondo-editor{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:30;
@@ -234,12 +246,16 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span id="total-titulo" style="color:var(--verde);font-size:17px"></span> <span class="ver">v2026-12-31f</span></h1>
-    <button id="btn-sync" class="btn-tema" type="button" title="Actualizar y sincronizar con Drive">⟳</button>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31g</span></h1>
+    <span id="total-titulo" class="total-titulo"
+      title="Total invertido (Mi dinero)"></span>
+    <button id="btn-sync" class="btn-tema" type="button"
+      title="Actualizar ahora (también se actualiza solo cada 5 min)">⟳</button>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
-  <p class="subtitulo">Mi dinero · GBM · dónde invertir · tarjetas</p>
+  <p class="subtitulo">Mi dinero · GBM · dónde invertir · tarjetas
+    · <span id="auto-txt">se actualiza cada 5 min o con ⟳</span></p>
 </header>
 
 <main>
@@ -290,8 +306,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261231d"></script>
-<script src="app.js?v=20261231d"></script>
+<script src="config.js?v=20261231g"></script>
+<script src="app.js?v=20261231g"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -310,6 +326,19 @@ let compras = [], comprasAplicadas = [], opsPendientes = [], minimos = {};
 let msi = [], msiAplicadas = [];
 let filtroCompraTarjeta = "", minimosPendientes = false, minimosVersion = 0;
 let capturaTexto = "";
+/* Velocidad: versionDatos sube solo cuando cambian datos (cargar,
+   guardar, editar), no al cambiar de pestana. Con eso se cachean
+   la franja de arriba y el DOM de cada pestana ya pintada. */
+let versionDatos = 0, cacheRender = null, franjaVersion = -1;
+let actualizandoAhora = false, ultimaActualizacion = Date.now();
+let claveVistaActual = "";
+const cacheVistas = new Map();
+const cacheEstructura = new WeakMap();
+function nuevoCacheRender() {
+  cacheRender = { pagos: null, nombres: null, info: new Map(),
+    resumenMeta: null, comprasRealizar: null };
+}
+nuevoCacheRender();
 
 const adaptadorDrive = {
   async bajar() {
@@ -420,6 +449,17 @@ function formatear(celda, etiqueta) {
 
 /* ---------- estructura de cada hoja: encabezados y registros ---------- */
 function estructura(hoja) {
+  const enCache = cacheEstructura.get(hoja);
+  if (enCache) {
+    // Solo los nombres pueden cambiar por una edicion sin guardar;
+    // encabezados/columnas/renglones salen de la cache.
+    return { ...enCache, registros: enCache.registros.map(r => {
+      const nc = valorActual(hoja.nombre,
+        colLetras(enCache.colNombre) + r.fila);
+      const nombre = nc && nc.t === "s" ? String(nc.v).trim() : "";
+      return { fila: r.fila, nombre: nombre || ("Renglón " + r.fila) };
+    }) };
+  }
   const filas = {};
   for (const [coord, c] of Object.entries(hoja.celdas)) {
     const f = coordFila(coord);
@@ -455,10 +495,13 @@ function estructura(hoja) {
       ? String(nombreCelda.v).trim() : "";
     registros.push({ fila: f, nombre: nombre || ("Renglón " + f) });
   }
-  return { filaEnc, encabezados, cols, colNombre, registros };
+  const est = { filaEnc, encabezados, cols, colNombre, registros };
+  cacheEstructura.set(hoja, est);
+  return est;
 }
 
 function pagos() {
+  if (cacheRender.pagos) return cacheRender.pagos.slice();
   const hoja = libro && libro.hojas.find(h => h.nombre === "PAGOS");
   if (!hoja) return [];
   const est = estructura(hoja);
@@ -478,15 +521,19 @@ function pagos() {
   }
   // Pendientes solo por fecha de pago real, la mas cercana
   // primero; pagados al final, tambien por su fecha real.
-  return ordenarPagosPorVencimiento(lista.filter(p => !p.pagado))
+  cacheRender.pagos = ordenarPagosPorVencimiento(
+      lista.filter(p => !p.pagado))
     .concat(ordenarPagosPorVencimiento(lista.filter(p => p.pagado)));
+  return cacheRender.pagos.slice();
 }
 /* ---------- Compras: estado local y semaforo ---------- */
 function nombresPagos() {
+  if (cacheRender.nombres) return cacheRender.nombres;
   const hoja = libro && libro.hojas.find(h => h.nombre === "PAGOS");
   if (!hoja) return [];
-  return estructura(hoja).registros.map(r => r.nombre)
+  cacheRender.nombres = estructura(hoja).registros.map(r => r.nombre)
     .filter(n => n && !/^Renglón \d+$/.test(n));
+  return cacheRender.nombres;
 }
 function deltaPendienteTarjeta(nombre) {
   let delta = 0;
@@ -496,18 +543,24 @@ function deltaPendienteTarjeta(nombre) {
   return redondearCentavos(delta);
 }
 function infoMinimo(p) {
+  const claveInfo = p.fila + "|" + p.nombre;
+  if (cacheRender.info.has(claveInfo))
+    return { ...cacheRender.info.get(claveInfo) };
   const nombres = nombresPagos();
   const gastadoTotal = totalComprasDe(p.nombre, compras, nombres);
   const reg = minimoDeTarjeta(p.nombre, minimos);
   const avance = avanceMinimo(p.nombre, compras, reg, new Date(), nombres);
   const sem = semaforoMinimo(avance.gastado, reg ? reg.minimo : 0,
-    avance.diasRestantes, avance.casillasRevolut);
-  return { gastado: avance.gastado, gastadoTotal,
+    avance.diasRestantes, avance.casillasRevolut, avance.empieza);
+  const resultado = { gastado: avance.gastado, gastadoTotal,
     casillasRevolut: avance.casillasRevolut,
     minimo: reg ? reg.minimo : 0, diaLimite: reg ? reg.diaLimite : null,
     diaInicio: avance.diaInicio, periodoInicio: avance.periodoInicio,
     fechaLimite: avance.fechaLimite, diasLimite: avance.diasRestantes,
+    empieza: avance.empieza, diasParaEmpezar: avance.diasParaEmpezar,
     semilla: !!(reg && reg.semilla), duda: !!(reg && reg.duda), ...sem };
+  cacheRender.info.set(claveInfo, resultado);
+  return { ...resultado };
 }
 function textoSemaforo(info) {
   if (!info.minimo)
@@ -530,6 +583,10 @@ function textoSemaforo(info) {
     : " · " + textoCasillasRevolut(info.casillasRevolut)
       + " (" + Math.min(4, info.casillasRevolut)
       + " de 4 compras de $50 antes del día 20)";
+  if (info.empieza)
+    return "🟡 Empieza " + fechaIsoBonita(info.empieza)
+      + " · mínimo " + dinero(info.minimo)
+      + " · fecha límite " + fechaIsoBonita(info.fechaLimite) + duda;
   if (info.logrado)
     return icono + " Mínimo logrado: gastado " + dinero(info.gastado)
       + " de " + dinero(info.minimo) + casillas + fecha + duda;
@@ -558,36 +615,49 @@ function lineaSemaforoCorta(p) {
   const casillas = info.casillasRevolut === null
       || info.casillasRevolut === undefined ? ""
     : "<br>" + textoCasillasRevolut(info.casillasRevolut);
-  d.innerHTML = icono + " " + dinero(info.gastado) + " / "
-    + dinero(info.minimo) + casillas + "<br>"
-    + (info.falta > 0 ? "Falta " + dinero(info.falta) : "Logrado")
-    + (info.fechaLimite ? " · " + fechaIsoBonita(info.fechaLimite) : "");
+  d.innerHTML = info.empieza
+    ? "🟡 Empieza " + fechaIsoBonita(info.empieza) + "<br>mínimo "
+      + dinero(info.minimo)
+    : icono + " " + dinero(info.gastado) + " / "
+      + dinero(info.minimo) + casillas + "<br>"
+      + (info.falta > 0 ? "Falta " + dinero(info.falta) : "Logrado")
+      + (info.fechaLimite ? " · " + fechaIsoBonita(info.fechaLimite) : "");
   return d;
 }
 // Solo tarjetas con minimo: avance, meta y lo que falta en total.
 function resumenMeta() {
+  if (cacheRender.resumenMeta) return cacheRender.resumenMeta;
   const conMinimo = pagos().map(p => ({ p, info: infoMinimo(p) }))
     .filter(x => x.info.minimo > 0);
   const gastado = conMinimo.reduce((a, x) => a + x.info.gastado, 0);
   const meta = conMinimo.reduce((a, x) => a + x.info.minimo, 0);
-  const falta = conMinimo.reduce((a, x) => a + (x.info.falta || 0), 0);
+  // El que todavia no empieza (Klar 1-ene-2027) se muestra en la
+  // lista, pero no suma como pendiente de hoy ni como faltante.
+  const falta = conMinimo.reduce((a, x) =>
+    a + (x.info.empieza ? 0 : x.info.falta || 0), 0);
   const nivel = conMinimo.some(x => x.info.nivel === "rojo") ? "rojo"
-    : conMinimo.some(x => x.info.nivel === "amarillo") ? "amarillo"
+    : conMinimo.some(x => !x.info.empieza
+        && x.info.nivel === "amarillo") ? "amarillo"
     : conMinimo.length ? "verde" : "gris";
-  return { conMinimo, gastado: redondearCentavos(gastado),
+  cacheRender.resumenMeta = { conMinimo,
+    gastado: redondearCentavos(gastado),
     meta: redondearCentavos(meta), falta: redondearCentavos(falta), nivel,
-    faltan: conMinimo.filter(x => !x.info.logrado).length,
+    faltan: conMinimo.filter(x => !x.info.logrado && !x.info.empieza).length,
     logradas: conMinimo.filter(x => x.info.logrado).length };
+  return cacheRender.resumenMeta;
 }
 function comprasPorRealizar() {
+  if (cacheRender.comprasRealizar) return cacheRender.comprasRealizar;
   // Solo tarjetas con minimo, solo por fecha limite: el
   // semaforo y el minimo logrado no mueven ninguna fila.
-  return ordenarComprasPorLimite(resumenMeta().conMinimo
+  cacheRender.comprasRealizar =
+    ordenarComprasPorLimite(resumenMeta().conMinimo
     .map(x => ({ ...x, nombre: x.p.nombre, dias: diasQueGana(x.p),
       falta: x.info.falta, nivel: x.info.nivel,
       logrado: x.info.logrado,
       fechaLimite: x.info.fechaLimite,
       diasLimite: x.info.diasLimite })));
+  return cacheRender.comprasRealizar;
 }
 function minimosParaGuardar() {
   const salida = { ...minimos };
@@ -596,6 +666,7 @@ function minimosParaGuardar() {
     if (reg && reg.semilla && !(nombre in salida))
       salida[nombre] = { minimo: reg.minimo, diaInicio: reg.diaInicio,
         diaLimite: reg.diaLimite, cuando: 0, equipo: "semilla",
+        ...(reg.desde ? { desde: reg.desde } : {}),
         ...(reg.duda ? { duda: true } : {}) };
   }
   return salida;
@@ -650,8 +721,9 @@ function tarjetasParaComprar() {
   return pagos().map(p => {
     const info = infoMinimo(p);
     return { p, nombre: p.nombre, dias: diasQueGana(p),
-      gastado: info.gastado, minimo: info.minimo, falta: info.falta || 0,
-      logrado: info.logrado,
+      gastado: info.gastado, minimo: info.minimo,
+      falta: info.empieza ? 0 : info.falta || 0,
+      logrado: info.logrado || !!info.empieza,
       nivel: info.nivel, diasLimite: info.diasLimite, info };
   });
 }
@@ -661,8 +733,9 @@ function mejorTarjetaHoy() {
   const porDias = lista.slice().sort((a, b) => b.dias - a.dias)[0];
   const mejor = ordenarTarjetasParaComprar(lista)[0];
   return { p: mejor.p, dias: mejor.dias, info: mejor.info,
-    faltaMinimo: mejor.info.falta > 0,
-    porMinimo: mejor.info.falta > 0 && porDias.nombre !== mejor.nombre
+    faltaMinimo: !mejor.info.empieza && mejor.info.falta > 0,
+    porMinimo: !mejor.info.empieza && mejor.info.falta > 0
+      && porDias.nombre !== mejor.nombre
       ? porDias : null };
 }
 function bannerMejorTarjeta() {
@@ -692,7 +765,7 @@ function bannerMejorTarjeta() {
     + " (tal cual las pusiste)</p>";
   d.style.cursor = "pointer";
   d.onclick = () => { modulo = "midinero"; subMi = "PAGOS";
-    vistaActual = "PAGOS"; pintarTodo(); window.scrollTo(0, 0); };
+    vistaActual = "PAGOS"; pintarTodo(false); window.scrollTo(0, 0); };
   return d;
 }
 function listaTarjetasOrdenadas() {
@@ -714,7 +787,8 @@ function listaTarjetasOrdenadas() {
             + fechaBonita(p.pago) + ")"
           : " — pon tu corte y pago")
       + (p.corte !== null ? " · corte " + fechaBonita(p.corte) : "")
-      + (info.falta > 0 ? " · 🎯 faltan " + dinero(info.falta)
+      + (info.empieza ? " · 🟡 empieza " + fechaIsoBonita(info.empieza)
+          : info.falta > 0 ? " · 🎯 faltan " + dinero(info.falta)
           + " de mínimo" : info.minimo ? " · ✅ mínimo logrado" : "")
       + "<br><span class=\"suave\">" + esc(textoSemaforo(info))
       + " · deuda " + dinero(p.monto) + "</span></p>";
@@ -750,6 +824,8 @@ function fechaCortaIso(iso) {
   return iso ? fechaIsoBonita(iso).replace(/\/20(\d\d)$/, "/$1") : "—";
 }
 function textoTiempoLimite(info) {
+  if (info && info.empieza)
+    return "empieza " + fechaCortaIso(info.empieza);
   if (!info || info.diasLimite === null || info.diasLimite === undefined)
     return fechaCortaIso(info && info.fechaLimite);
   const d = info.diasLimite;
@@ -796,7 +872,7 @@ function tablaComprasResumen(lista) {
   const caja = document.createElement("section");
   caja.className = "tabla-compacta";
   const pendienteTotal = lista.reduce((a, x) =>
-    a + (x.info.falta > 0 ? x.info.falta : 0), 0);
+    a + (!x.info.empieza && x.info.falta > 0 ? x.info.falta : 0), 0);
   caja.innerHTML = '<div class="cab-tabla"><h3>🛒 Compras por realizar</h3>'
     + '<span class="total-tabla">pendiente '
     + dinero(pendienteTotal) + "</span></div>"
@@ -808,7 +884,9 @@ function tablaComprasResumen(lista) {
         + "<th class=\"num\">Tiempo límite</th></tr></thead><tbody>"
         + lista.map(x => {
           const info = x.info;
-          const pendiente = info.logrado ? dinero(0)
+          const pendiente = info.empieza ? "empieza "
+              + fechaCortaIso(info.empieza)
+            : info.logrado ? dinero(0)
             : info.falta > 0 ? dinero(info.falta)
             : (4 - Math.min(4, info.casillasRevolut || 0)) + " × $50";
           return "<tr><td><button type=\"button\" class=\"banco\" title=\""
@@ -826,12 +904,16 @@ function tablaComprasResumen(lista) {
       : '<div class="vacia">Sin tarjetas con mínimo</div>');
   caja.querySelectorAll(".banco").forEach((b, i) => {
     b.onclick = () => { filtroCompraTarjeta = lista[i].nombre;
-      modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
+      modulo = "compras"; pintarTodo(false); window.scrollTo(0, 0); };
   });
   return caja;
 }
 function pintarFranja() {
-  const cont = $("franja"); cont.innerHTML = "";
+  const cont = $("franja");
+  if (libro && franjaVersion === versionDatos && cont.childNodes.length)
+    return;
+  cont.innerHTML = "";
+  franjaVersion = versionDatos;
   if (!libro) return;
   const pendientes = ordenarPagosPorVencimiento(
     pagos().filter(p => !p.pagado));
@@ -883,7 +965,7 @@ function kpisResumen() {
 }
 function irA(destino) {
   modulo = "midinero"; subMi = destino; vistaActual = destino;
-  busqueda = ""; pintarTodo(); window.scrollTo(0, 0);
+  busqueda = ""; pintarTodo(false); window.scrollTo(0, 0);
 }
 function rejillaKpis() {
   const rejilla = document.createElement("div"); rejilla.className = "kpis";
@@ -901,15 +983,15 @@ function rejillaKpis() {
 }
 
 /* ---------- catálogos públicos (Invertir / Tarjetas) ---------- */
-async function cargarCatalogos() {
+async function cargarCatalogos(silencioso) {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261231d", { cache: "no-store" }).then(r => r.json()),
-      fetch("tarjetas.json?v=20261231d", { cache: "no-store" }).then(r => r.json()),
+      fetch("catalogo.json?v=20261231g", { cache: "no-store" }).then(r => r.json()),
+      fetch("tarjetas.json?v=20261231g", { cache: "no-store" }).then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
-  pintarTodo();
+  if (!silencioso) pintarTodo();
 }
 function pct(n) { return n === null || n === undefined ? "consultar"
   : Number(n).toLocaleString("es-MX", { maximumFractionDigits: 2 }) + "%"; }
@@ -1048,7 +1130,7 @@ function vistaInicio(cont) {
   tarjeta.appendChild(filaPat);
   const filaGbm = document.createElement("button"); filaGbm.className = "fila-saldo";
   filaGbm.innerHTML = "<span>📈 GBM</span><span class=\"monto\">ver portafolio ›</span>";
-  filaGbm.onclick = () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0, 0); };
+  filaGbm.onclick = () => { modulo = "gbm"; pintarTodo(false); window.scrollTo(0, 0); };
   tarjeta.appendChild(filaGbm);
   cont.appendChild(tarjeta);
   // Cuadritos a cuadro para distinguir secciones (29-dic-2026).
@@ -1070,16 +1152,16 @@ function vistaInicio(cont) {
             : (meta.nivel === "rojo" ? "🔴 " : "🟡 ")
               + "faltan compras de $50 en Revolut";
       })(), "#F5C542",
-      () => { modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); }],
+      () => { modulo = "compras"; pintarTodo(false); window.scrollTo(0, 0); }],
     ["💰","Inversiones", kpis[0].valor, "#3ECF8E", () => irA("INVERSIONES")],
     ["🏦","SOFIPO", sof0 + " con NICAP", "#E8B84B",
-      () => { modulo = "invertir"; subInv = "nicap"; pintarTodo(); window.scrollTo(0,0); }],
+      () => { modulo = "invertir"; subInv = "nicap"; pintarTodo(false); window.scrollTo(0,0); }],
     ["💳","Tarjetas", "mejor para hoy ›", "#F5C542",
-      () => { modulo = "tarjetas"; pintarTodo(); window.scrollTo(0,0); }],
+      () => { modulo = "tarjetas"; pintarTodo(false); window.scrollTo(0,0); }],
     ["📈","GBM", "ver portafolio ›", "#3ECF8E",
-      () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0,0); }],
+      () => { modulo = "gbm"; pintarTodo(false); window.scrollTo(0,0); }],
     ["🎯","Invertir", "mejor opción hoy ›", "#E8B84B",
-      () => { modulo = "invertir"; subInv = "instituciones"; pintarTodo(); window.scrollTo(0,0); }]];
+      () => { modulo = "invertir"; subInv = "instituciones"; pintarTodo(false); window.scrollTo(0,0); }]];
   for (const [ic, nombre, dato, color, accion] of defs) {
     const b = document.createElement("button");
     b.className = "tarjeta";
@@ -1146,9 +1228,9 @@ function vistaMiDinero(cont) {
     h === "Resumen" ? "🏠 Resumen" : h === "DASHBOARD" ? "📊 Dashboard" : h])
     .concat([["__compras", "🛒 Compras"]]),
     subMi, v => {
-      if (v === "__compras") { modulo = "compras"; pintarTodo();
+      if (v === "__compras") { modulo = "compras"; pintarTodo(false);
         window.scrollTo(0, 0); return; }
-      subMi = v; vistaActual = v; busqueda = ""; pintarTodo();
+      subMi = v; vistaActual = v; busqueda = ""; pintarTodo(false);
       window.scrollTo(0, 0); }));
   if (subMi === "Resumen") vistaResumen(cont);
   else vistaHoja(cont, subMi);
@@ -1194,7 +1276,7 @@ function vistaInvertir(cont) {
   cont.appendChild(chips(
     [["instituciones", "🏦 Instituciones"],
      ["nicap", "🛡 NICAP"]],
-    subInv, v => { subInv = v; pintarTodo(); window.scrollTo(0, 0); }));
+    subInv, v => { subInv = v; pintarTodo(false); window.scrollTo(0, 0); }));
   if (!catalogo) return;
   if (false) {
     const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
@@ -1205,7 +1287,7 @@ function vistaInvertir(cont) {
       + '<input id="calc-dias" class="campo-num" type="number" value="' + diasCalc + '">';
     cont.appendChild(tarjeta);
     cont.appendChild(chips([[0, "Ambos"], [1, "A la vista"], [2, "Plazo fijo"]],
-      modoCalc, v => { modoCalc = v; pintarTodo(); }));
+      modoCalc, v => { modoCalc = v; pintarTodo(false); }));
     const resultados = document.createElement("div"); resultados.className = "rejilla";
     const btn = document.createElement("button"); btn.className = "principal";
     btn.textContent = "CALCULAR MEJORES OPCIONES";
@@ -1245,7 +1327,7 @@ function vistaInvertir(cont) {
     [["TODAS", "Todas"], ["SOFIPO", "SOFIPOs"], ["BANCO", "Bancos"],
      ["IFPE", "Fintech/IFPE"], ["CASA_BOLSA", "Casas de bolsa"],
      ["GOBIERNO", "Gobierno"], ["SOFOM", "SOFOM/SOFOLES"]],
-    filtroTipo, v => { filtroTipo = v; busquedaCat = buscar.value; pintarTodo(); }));
+    filtroTipo, v => { filtroTipo = v; busquedaCat = buscar.value; pintarTodo(false); }));
   const rej = document.createElement("div"); rej.className = "rejilla";
   const pintar = () => {
     rej.innerHTML = "";
@@ -1359,7 +1441,7 @@ function vistaTarjetas(cont) {
     [["todas", "Todas"], ["cashback", "Cashback"], ["msi", "MSI"],
      ["sin_anualidad", "Sin anualidad"], ["super", "Súper"],
      ["restaurantes", "Restaurantes"], ["viajes", "Viajes"]],
-    filtroTarjetas, v => { filtroTarjetas = v; busquedaTar = buscar.value; pintarTodo(); }));
+    filtroTarjetas, v => { filtroTarjetas = v; busquedaTar = buscar.value; pintarTodo(false); }));
   const rej = document.createElement("div"); rej.className = "rejilla";
   const pintar = () => {
     rej.innerHTML = "";
@@ -1492,7 +1574,7 @@ function vistaCompras(cont) {
   btnTodas.innerHTML = '<div class="nombre">🛒 Todas</div>'
     + '<div class="dato">Gastado ' + dinero(gastadoTotal) + "</div>"
     + '<div class="dato">' + activas.length + " compra(s)</div>";
-  btnTodas.onclick = () => { filtroCompraTarjeta = ""; pintarTodo(); };
+  btnTodas.onclick = () => { filtroCompraTarjeta = ""; pintarTodo(false); };
   botoncitos.appendChild(btnTodas);
   const ordenSemaforo = { rojo: 0, amarillo: 1, verde: 2, gris: 3 };
   const tarjetasOrdenadas = pagos().slice().sort((a, b) => {
@@ -1524,7 +1606,7 @@ function vistaCompras(cont) {
     b.appendChild(lineaSemaforoCorta(p));
     b.onclick = () => {
       filtroCompraTarjeta = filtroCompraTarjeta === p.nombre ? "" : p.nombre;
-      pintarTodo();
+      pintarTodo(false);
     };
     envoltorio.appendChild(b);
     const btnMinimo = document.createElement("button");
@@ -1939,14 +2021,15 @@ function abrirEditorMinimo(nombre, cantidadInicial, aviso, fechasIniciales) {
     const reg = { minimo: Number(inMinimo.value) || 0,
       diaInicio: Number(inInicio.value) || 1,
       diaLimite: inLimite.value === "" ? null : Number(inLimite.value) };
-    const avance = avanceMinimo(p.nombre, compras, reg, new Date(),
+    const avance = avanceMinimo(p.nombre, compras,
+      { ...reg, desde: info.empieza || undefined }, new Date(),
       nombresPagos());
     vista.textContent = textoSemaforo({ ...info,
       ...semaforoMinimo(avance.gastado, reg.minimo, avance.diasRestantes,
-        avance.casillasRevolut),
+        avance.casillasRevolut, avance.empieza),
       casillasRevolut: avance.casillasRevolut,
       gastado: avance.gastado, minimo: reg.minimo,
-      periodoInicio: avance.periodoInicio,
+      periodoInicio: avance.periodoInicio, empieza: avance.empieza,
       fechaLimite: avance.fechaLimite, diasLimite: avance.diasRestantes,
       duda: false });
   };
@@ -2018,16 +2101,23 @@ const VISTAS_BARRA = [
 function pintarBarra() {
   const nav = $("barra");
   nav.hidden = false;
-  nav.innerHTML = "";
-  for (const [nombre, ico, etiqueta] of VISTAS_BARRA) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = modulo === nombre ? "activa" : "";
-    b.innerHTML = '<span class="ico">' + ico + "</span>" + etiqueta;
-    b.onclick = () => { modulo = nombre; busqueda = ""; pintarTodo();
-      window.scrollTo(0, 0); };
-    nav.appendChild(b);
+  if (!nav.childNodes.length) {
+    for (const [nombre, ico, etiqueta] of VISTAS_BARRA) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.modulo = nombre;
+      b.innerHTML = '<span class="ico">' + ico + '</span>'
+        + '<span class="etiqueta">' + etiqueta + "</span>";
+      b.onclick = () => {
+        if (modulo === nombre) { window.scrollTo(0, 0); return; }
+        modulo = nombre; busqueda = ""; pintarTodo(false);
+        window.scrollTo(0, 0);
+      };
+      nav.appendChild(b);
+    }
   }
+  for (const b of nav.childNodes)
+    b.className = modulo === b.dataset.modulo ? "activa" : "";
 }
 
 function tarjetaPago(p) {
@@ -2101,7 +2191,7 @@ function vistaHoja(cont, nombre) {
     const btnCompras = document.createElement("button");
     btnCompras.type = "button"; btnCompras.className = "principal";
     btnCompras.textContent = "🛒 Compras y mínimos por tarjeta";
-    btnCompras.onclick = () => { modulo = "compras"; pintarTodo();
+    btnCompras.onclick = () => { modulo = "compras"; pintarTodo(false);
       window.scrollTo(0, 0); };
     cont.appendChild(btnCompras);
     const rej = document.createElement("div"); rej.className = "rejilla-pagos";
@@ -2161,7 +2251,7 @@ function vistaMas(cont) {
     const b = document.createElement("button");
     b.className = "secundario"; b.type = "button";
     b.textContent = hoja.nombre === "DASHBOARD" ? "📊 Dashboard" : hoja.nombre;
-    b.onclick = () => { vistaActual = hoja.nombre; busqueda = ""; pintarTodo();
+    b.onclick = () => { vistaActual = hoja.nombre; busqueda = ""; pintarTodo(false);
       window.scrollTo(0, 0); };
     lista.appendChild(b);
   }
@@ -2172,9 +2262,28 @@ function vistaMas(cont) {
   cont.appendChild(info);
 }
 
+function claveVista() {
+  return [versionDatos, modulo, subMi, subInv, vistaActual, busqueda,
+    filtroTipo, filtroTarjetas, busquedaCat, busquedaTar, montoCalc,
+    diasCalc, modoCalc, aceptarCond, filtroCompraTarjeta,
+    libro ? 1 : 0, catalogo ? 1 : 0, tarjetasCat ? 1 : 0].join("|");
+}
 function pintarVista() {
-  const cont = $("vista"); cont.innerHTML = "";
+  const cont = $("vista");
   $("panel-entrar").hidden = !!libro || modulo === "invertir" || modulo === "tarjetas";
+  const clave = claveVista();
+  if (clave === claveVistaActual && cont.childNodes.length) return;
+  // Guarda el DOM de la pestana que se deja: al volver se restaura
+  // tal cual, sin re-render completo (rapido y sin perder textos).
+  if (claveVistaActual && cont.childNodes.length) {
+    cacheVistas.set(claveVistaActual, Array.from(cont.childNodes));
+    while (cacheVistas.size > 12)
+      cacheVistas.delete(cacheVistas.keys().next().value);
+  }
+  claveVistaActual = clave;
+  const enCache = cacheVistas.get(clave);
+  if (enCache) { cont.replaceChildren(...enCache); return; }
+  cont.innerHTML = "";
   if (modulo === "inicio") vistaInicio(cont);
   else if (modulo === "midinero") vistaMiDinero(cont);
   else if (modulo === "compras") vistaCompras(cont);
@@ -2207,10 +2316,18 @@ window.addEventListener("beforeunload", ev => {
 function pintarTotalTitulo() {
   const el = document.getElementById("total-titulo");
   if (!el) return;
-  el.textContent = libro ? kpisResumen()[0].valor : "";
+  // Total invertido de Mi dinero (DASHBOARD I5), junto al titulo en
+  // todas las paginas. Directo, sin calcular los 8 KPI.
+  el.textContent = libro ? (textoCelda("DASHBOARD", "I5") || "") : "";
 }
-function pintarTodo() {
-  pintarTotalTitulo(); pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
+function pintarTodo(cambioDatos) {
+  if (cambioDatos !== false) {
+    versionDatos++; nuevoCacheRender(); cacheVistas.clear();
+    claveVistaActual = "";
+  }
+  pintarTotalTitulo(); pintarFranja(); pintarBarra(); pintarVista();
+  pintarGuardar();
+}
 cargarCatalogos();
 pintarTodo();
 
@@ -2368,20 +2485,26 @@ async function resolverArchivoMasReciente() {
     /* busqueda caida pero hay recordado: abrir ese, sin cargar a mano */
   }
 }
-async function cargarDesdeDrive() {
+async function cargarDesdeDrive(conservarVista) {
   await resolverArchivoMasReciente();
-  return cargar();
+  return cargar(conservarVista);
 }
-async function cargar() {
+async function cargar(conservarVista) {
   $("btn-reintentar").hidden = true;
   const inicioCarga = Date.now();
   estado("Bajando tu información de Drive… 0 s");
   const reloj = setInterval(() => estado(
     "Bajando tu información de Drive… "
     + Math.floor((Date.now() - inicioCarga) / 1000) + " s"), 1000);
-  try { return await cargarInterno(); } finally { clearInterval(reloj); }
+  try { return await cargarInterno(conservarVista); }
+  finally { clearInterval(reloj); }
 }
-async function cargarInterno() {
+async function cargarInterno(conservarVista) {
+  // Auto-actualizacion: recarga el Drive mas reciente sin brincar
+  // a Inicio ni perder donde iba (pestana, filtro, captura, scroll).
+  const dondeIba = conservarVista && libro ? {
+    modulo, subMi, subInv, vistaActual, busqueda, filtroCompraTarjeta,
+    capturaTexto, scrollY: window.scrollY } : null;
   ediciones = {};
   const datos = await adaptadorDrive.bajar();
   libro = await leerLibro(datos);
@@ -2412,9 +2535,20 @@ async function cargarInterno() {
   const visibles = libro.hojas.filter(h => h.nombre !== HOJA_META);
   if (!visibles.length) throw new Error("Tu Excel no trajo hojas.");
   esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
-  vistaActual = "Resumen"; subMi = "Resumen"; modulo = "inicio"; busqueda = "";
+  if (dondeIba) {
+    modulo = dondeIba.modulo; subMi = dondeIba.subMi;
+    subInv = dondeIba.subInv; vistaActual = dondeIba.vistaActual;
+    busqueda = dondeIba.busqueda;
+    filtroCompraTarjeta = dondeIba.filtroCompraTarjeta;
+    capturaTexto = dondeIba.capturaTexto;
+  } else {
+    vistaActual = "Resumen"; subMi = "Resumen"; modulo = "inicio";
+    busqueda = "";
+  }
+  ultimaActualizacion = Date.now();
   pintarInfoArchivo();
   pintarTodo();
+  if (dondeIba) window.scrollTo(0, dondeIba.scrollY);
   $("pie").hidden = false;
   if (opsPendientes.length && !modoLocal) {
     estado("Sumando a Pagos tus cargos mensuales vencidos…");
@@ -2496,6 +2630,7 @@ async function guardarAhora(yaReautentico) {
     libro = r.libroVerificado; foto = celdasDe(libro);
     esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
     archivoFecha = fechaHora(new Date());
+    ultimaActualizacion = Date.now();
     pintarInfoArchivo(); pintarTodo();
     avisoGuardado("✅ Guardado en tu Drive: "
       + (r.aplicadas + (r.opsMarcadas ? r.opsMarcadas.length : 0))
@@ -2536,16 +2671,65 @@ function falloCarga(e) {
 $("btn-reintentar").onclick = () => cargarDesdeDrive().then(() => {
   $("panel-entrar").hidden = true;
 }).catch(falloCarga);
-$("btn-recargar").onclick = () => cargarDesdeDrive().catch(falloCarga);
-$("btn-sync").onclick = async () => {
+/* Auto-actualizacion cada 5 minutos o con ⟳, sin perder nada:
+   - Con sesion y sin cambios sin guardar: baja el INV_IA_LM.xlsx
+     mas reciente de Drive conservando pestana y scroll.
+   - Con edicion sin guardar, captura escrita o editor abierto:
+     NO recarga Drive (perderia la edicion); solo refresca los
+     precios/catalogos en silencio. Con ⟳ manual y cambios
+     pendientes, guarda primero como antes. */
+function hayTextoSinGuardar() {
+  const activo = document.activeElement;
+  return $("fondo-editor").classList.contains("abierto")
+    || (activo && /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName || ""));
+}
+async function actualizarSeguro(manual) {
+  if (actualizandoAhora || guardandoAhora) return;
+  if (!libro) {
+    await cargarCatalogos(true);
+    if (manual) estado("Entra con tu Google para abrir tu "
+      + "INV_IA_LM.xlsx; ya con datos se actualiza cada 5 min o con ⟳.");
+    return;
+  }
+  if (hayPendientes() || capturaTexto.trim() || hayTextoSinGuardar()) {
+    await cargarCatalogos(true);
+    if (manual && hayPendientes() && !hayTextoSinGuardar())
+      await guardarAhora();
+    else if (manual)
+      estado("Tienes algo sin guardar: no recargué Drive para no "
+        + "perderlo. Guarda y luego toca ⟳, o espera la "
+        + "actualización de cada 5 min.");
+    return;
+  }
+  actualizandoAhora = true;
   const b = $("btn-sync"); b.disabled = true; b.textContent = "⟳…";
   try {
-    cargarCatalogos();
-    if (hayPendientes()) await guardarAhora();
-    else await cargarDesdeDrive();
-  } catch (e) { falloCarga(e); }
-  b.disabled = false; b.textContent = "⟳";
-};
+    await cargarCatalogos(true);
+    if (tokenGoogle && !modoLocal) await cargarDesdeDrive(true);
+    else pintarTodo();  // archivo local: refresca vista y semaforo
+    ultimaActualizacion = Date.now();
+    if (manual)
+      estado("Actualizado. Se actualiza cada 5 min o con ⟳.");
+  } catch (e) {
+    if (manual) falloCarga(e);
+    else estado("No se pudo auto-actualizar; tus datos siguen "
+      + "aquí. Toca ⟳ para reintentar.");
+  } finally {
+    actualizandoAhora = false;
+    b.disabled = false; b.textContent = "⟳";
+  }
+}
+setInterval(() => {
+  if (document.visibilityState === "visible" && libro)
+    actualizarSeguro(false);
+}, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && libro
+      && Date.now() - ultimaActualizacion >= 5 * 60 * 1000)
+    actualizarSeguro(false);
+});
+$("btn-recargar").onclick = () => actualizarSeguro(true);
+$("btn-sync").onclick = () => actualizarSeguro(true);
 $("btn-cambiar").onclick = () => elegirArchivo();
 
 function elegirArchivo() {

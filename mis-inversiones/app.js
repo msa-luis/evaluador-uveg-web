@@ -456,8 +456,10 @@ function tokensTarjeta(nombre) {
 // SFREE-3216-F, LIKEU-1338-F, PLATA8441, OPENBANK2589,
 // UALA-9274-F) y la semilla debe aplicarles igual que a «Klar».
 const MINIMOS_SEMILLA = [
-  // Ciclo desde dia 1: cuenta desde el 1 del mes, fecha limite fin de mes.
-  { minimo: 2500, diaInicio: 1, diaLimite: null,
+  // Klar empieza el 1-ene-2027 (Jose 31-dic-2026): antes de esa
+  // fecha no es rojo, es «empieza 1 ene». Desde ahi ciclo dia 1
+  // a fin de mes.
+  { minimo: 2500, diaInicio: 1, diaLimite: null, desde: "2027-01-01",
     claves: ["klar", "clark"], alias: [["klar"], ["clark"]] },
   // Antes del dia 20 (Jose 31-dic-2026: 4 compras de $50 antes
   // del 20): ciclo del 20 anterior al 19, igual que la app.
@@ -476,10 +478,12 @@ const MINIMOS_SEMILLA = [
   // Antes del 30: ciclo del 30 anterior al 29.
   { minimo: 100, diaInicio: 30, diaLimite: 29,
     claves: ["plata"], alias: [["plata"]] },
-  { minimo: 10, diaInicio: 1, diaLimite: null, duda: true,
+  // OpenBank y Uala se cumplen el dia 1 (Jose 31-dic-2026):
+  // ciclo del dia 2 al dia 1 del mes siguiente, rojo cerca del 1.
+  { minimo: 10, diaInicio: 2, diaLimite: 1, duda: true,
     claves: ["openbank", "open"],
     alias: [["openbank"], ["open", "bank"], ["open"]] },
-  { minimo: 6000, diaInicio: 1, diaLimite: null,
+  { minimo: 6000, diaInicio: 2, diaLimite: 1,
     claves: ["uala", "guala"], alias: [["uala"], ["guala"]] },
 ];
 function grupoSemillaDe(nombre) {
@@ -526,6 +530,7 @@ function minimosSemilla(nombresPagos) {
     const g = grupoSemillaDe(nombre);
     if (g) salida[nombre] = { minimo: g.minimo, diaInicio: g.diaInicio,
       diaLimite: g.diaLimite, cuando: 0, equipo: "semilla",
+      ...(g.desde ? { desde: g.desde } : {}),
       ...(g.duda ? { duda: true } : {}) };
   }
   return salida;
@@ -558,6 +563,7 @@ function fusionarMinimos(locales, remotos) {
           diaLimite: normalizarLimiteDeCiclo(reg.diaInicio,
             reg.diaLimite),
           cuando: reg.cuando || 0, equipo: reg.equipo || "",
+          ...(reg.desde ? { desde: reg.desde } : {}),
           ...(reg.duda ? { duda: true } : {}) };
     }
   }
@@ -571,20 +577,33 @@ function minimoDeTarjeta(nombre, minimos) {
   for (const [tarjeta, reg] of Object.entries(minimos || {})) {
     if (esMinimoVacio(reg)) continue;
     if (!coincidenNombresTarjeta(tarjeta, nombre)) continue;
-    // Semilla Revolut vieja guardada 21/20: Jose aclaro «antes
-    // del dia 20», se lee 20/19 como la app (solo la semilla
-    // cuando=0; un minimo editado por el manda tal cual).
-    const semillaRevolutVieja = (reg.cuando || 0) === 0
-      && grupoSemillaDe(nombre)
-      && grupoSemillaDe(nombre).claves.includes("revolut")
+    // Semillas viejas guardadas (solo cuando=0; un minimo editado
+    // por Jose, cuando>0, manda tal cual y no se toca):
+    // - Revolut 21/20 se lee 20/19 («antes del dia 20»).
+    // - OpenBank/Uala 1/fin-de-mes se lee 2/1 (se cumplen dia 1).
+    // - Klar gana su fecha de arranque 1-ene-2027.
+    const grupo = grupoSemillaDe(nombre);
+    const esSemilla = (reg.cuando || 0) === 0;
+    const semillaRevolutVieja = esSemilla && grupo
+      && grupo.claves.includes("revolut")
       && Number(reg.diaInicio) === 21 && Number(reg.diaLimite) === 20;
+    const semillaDiaUnoVieja = esSemilla && grupo
+      && (grupo.claves.includes("openbank")
+        || grupo.claves.includes("uala"))
+      && Number(reg.diaInicio) === 1
+      && !normalizarDiaLimite(reg.diaLimite);
     const cand = { minimo: Number(reg.minimo),
       diaInicio: semillaRevolutVieja ? 20
+        : semillaDiaUnoVieja ? 2
         : normalizarDiaLimite(reg.diaInicio),
       diaLimite: semillaRevolutVieja ? 19
+        : semillaDiaUnoVieja ? 1
         : normalizarLimiteDeCiclo(reg.diaInicio, reg.diaLimite),
       cuando: reg.cuando || 0, equipo: reg.equipo || "",
-      semilla: (reg.cuando || 0) === 0, duda: !!reg.duda,
+      semilla: esSemilla, duda: !!reg.duda,
+      ...(esSemilla && grupo && grupo.desde
+        ? { desde: grupo.desde }
+        : reg.desde ? { desde: reg.desde } : {}),
       exacto: tarjeta === nombre };
     if (!mejor || cand.cuando > mejor.cuando
         || (cand.cuando === mejor.cuando && cand.exacto && !mejor.exacto))
@@ -594,7 +613,8 @@ function minimoDeTarjeta(nombre, minimos) {
   const g = grupoSemillaDe(nombre);
   return g ? { minimo: g.minimo, diaInicio: g.diaInicio,
     diaLimite: g.diaLimite, cuando: 0,
-    equipo: "semilla", semilla: true, duda: !!g.duda, exacto: true } : null;
+    equipo: "semilla", semilla: true, duda: !!g.duda, exacto: true,
+    ...(g.desde ? { desde: g.desde } : {}) } : null;
 }
 function isoDeFechaLocal(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
@@ -604,7 +624,8 @@ function isoDeFechaLocal(d) {
 // dia antes del siguiente inicio; ese cierre es la fecha limite.
 // Con diaInicio=1 el ciclo es el mes calendario: empieza el 1 del
 // mes en curso y cierra su ultimo dia (28-31 segun el mes), sin
-// importar un diaLimite guardado. Klar/OpenBank/Uala van asi.
+// importar un diaLimite guardado. Klar va asi desde 1-ene-2027.
+// OpenBank/Uala: inicio 2, limite dia 1 del mes siguiente.
 // Revolut antes del
 // 20 = del 20 al 19. LikeU/Santander Free antes del 5 = del 5 al 4.
 // Plata antes del 30 = del 30 al 29. Las compras cuentan desde el
@@ -623,11 +644,22 @@ function cicloMinimo(reg, hoy) {
   let inicio = inicioEnMes(hoySolo.getFullYear(), hoySolo.getMonth());
   if (inicio > hoySolo)
     inicio = inicioEnMes(hoySolo.getFullYear(), hoySolo.getMonth() - 1);
+  // Arranque futuro (Klar 1-ene-2027): el primer ciclo todavia no
+  // empieza; no cuenta como vencido ni rojo, empieza ese dia.
+  let empieza = null;
+  const mDesde = reg && String(reg.desde || "")
+    .match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (mDesde) {
+    const desde = new Date(+mDesde[1], +mDesde[2] - 1, +mDesde[3]);
+    if (hoySolo < desde) { inicio = desde; empieza = isoDeFechaLocal(desde); }
+  }
   const siguiente = inicioEnMes(inicio.getFullYear(), inicio.getMonth() + 1);
   const fin = new Date(siguiente.getFullYear(), siguiente.getMonth(),
     siguiente.getDate() - 1);
   return { diaInicio, inicio: isoDeFechaLocal(inicio),
-    fechaLimite: isoDeFechaLocal(fin),
+    fechaLimite: isoDeFechaLocal(fin), empieza,
+    diasParaEmpezar: empieza
+      ? Math.round((inicio - hoySolo) / 86400000) : 0,
     diasRestantes: Math.round((fin - hoySolo) / 86400000) };
 }
 function fechaLimiteProxima(diaLimite, hoy) {
@@ -672,11 +704,13 @@ function avanceMinimo(nombre, compras, reg, hoy, nombresPagos) {
   return { gastado: redondearCentavos(gastado), casillasRevolut,
     fechaLimite: ciclo.fechaLimite, diasRestantes: ciclo.diasRestantes,
     periodoInicio: ciclo.inicio, periodoFin: ciclo.fechaLimite,
+    empieza: ciclo.empieza, diasParaEmpezar: ciclo.diasParaEmpezar,
     diaInicio: ciclo.diaInicio };
 }
 // Semaforo del minimo forzoso: verde logrado, amarillo en camino,
 // rojo falta y la fecha limite esta cerca (3 dias o menos) o es hoy.
-function semaforoMinimo(gastado, minimo, diasRestantes, casillasRevolut) {
+function semaforoMinimo(gastado, minimo, diasRestantes, casillasRevolut,
+    empieza) {
   const g = redondearCentavos(gastado);
   if (!(Number(minimo) > 0))
     return { nivel: "gris", gastado: g, minimo: 0, falta: null,
@@ -687,10 +721,14 @@ function semaforoMinimo(gastado, minimo, diasRestantes, casillasRevolut) {
   const logrado = falta === 0
     && (casillasRevolut === null || casillasRevolut === undefined
         || casillasRevolut >= 4);
+  // Todavia no empieza (Klar antes del 1-ene-2027): amarillo
+  // neutro, nunca rojo aunque el ciclo anterior cerrara hoy.
   return { nivel: logrado ? "verde"
+      : empieza ? "amarillo"
       : diasRestantes !== null && diasRestantes !== undefined
         && diasRestantes <= 3 ? "rojo" : "amarillo",
     gastado: g, minimo: m, falta, logrado,
+    empieza: empieza || null,
     porcentaje: m ? g / m * 100 : null };
 }
 // Nombre corto para las tablas compactas: quita el codigo que va
