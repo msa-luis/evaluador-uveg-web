@@ -246,7 +246,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31g</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31h</span></h1>
     <span id="total-titulo" class="total-titulo"
       title="Total invertido (Mi dinero)"></span>
     <button id="btn-sync" class="btn-tema" type="button"
@@ -1561,6 +1561,24 @@ function vistaCompras(cont) {
     { tarjeta: filtroCompraTarjeta, cantidad: null, concepto: "",
       fecha: hoyIso() }, "Agregar compra", "");
   cont.appendChild(btnAgregar);
+
+  // Ultimas 5 compras agregadas, en pequeno: tarjeta, cantidad
+  // y fecha, mas reciente primero.
+  const ultimas = activas.slice()
+    .sort((a, b) => (b.cuando || 0) - (a.cuando || 0)
+      || String(b.fecha).localeCompare(String(a.fecha)))
+    .slice(0, 5);
+  const cajaUltimas = document.createElement("div");
+  cajaUltimas.className = "tarjeta";
+  cajaUltimas.innerHTML = "<b>Últimas compras agregadas</b>"
+    + (ultimas.length
+      ? ultimas.map(c => '<div class="suave" style="font-size:13px">'
+          + esc(nombreCortoTarjeta(c.tarjeta) || "Sin tarjeta") + "  "
+          + dinero(c.cantidad) + "  ·  "
+          + esc(fechaIsoBonita(c.fecha)) + "</div>").join("")
+      : '<div class="suave" style="font-size:13px">'
+          + "Todavía no agregas compras.</div>");
+  cont.appendChild(cajaUltimas);
 
   // Botoncitos por tarjeta de PAGOS: total compras, deuda y semaforo.
   tituloSeccion(cont, "💳 Por tarjeta",
