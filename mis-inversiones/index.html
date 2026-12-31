@@ -174,22 +174,20 @@
 
   /* Tablas compactas mero arriba, en todas las paginas */
   #franja{margin:0 0 8px}
-  .resumen-arriba{display:grid;grid-template-columns:1fr;gap:6px;
-    align-items:start}
-  @media(min-width:900px){
-    .resumen-arriba{grid-template-columns:.92fr 1.08fr}
-  }
-  .tabla-compacta{background:var(--tarjeta);border:1px solid var(--borde);
-    border-radius:12px;padding:7px 8px 5px;min-width:0}
+  .resumen-arriba{display:grid;grid-template-columns:1.08fr .92fr;gap:6px;
+    align-items:stretch;max-width:1100px;margin:0 auto}
+  .resumen-arriba .tabla-compacta{height:100%}
+  .tabla-compacta{background:var(--tarjeta);border:1.5px solid var(--borde);
+    border-radius:12px;padding:6px 7px 4px;min-width:0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .tabla-compacta .cab-tabla{display:flex;align-items:baseline;gap:8px;
     margin:0 0 3px}
-  .tabla-compacta h3{margin:0;font-size:13px;line-height:1.25;flex:1;
+  .tabla-compacta h3{margin:0;font-size:11px;line-height:1.25;flex:1;
     min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tabla-compacta .total-tabla{font-size:11px;color:var(--suave);
     white-space:nowrap}
   .tabla-compacta table{width:100%;border-collapse:collapse;
-    table-layout:fixed;font-size:12px;line-height:1.3}
-  .tabla-compacta th{font-size:10px;letter-spacing:.03em;
+    table-layout:fixed;font-size:11px;line-height:1.25}
+  .tabla-compacta th{font-size:9px;letter-spacing:.03em;
     text-transform:uppercase;color:var(--suave);text-align:left;
     font-weight:700;padding:2px 3px;line-height:1.15;overflow:hidden}
   .tabla-compacta td{padding:2px 3px;border-top:1px solid var(--borde);
@@ -234,7 +232,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31d</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31e</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -780,7 +778,7 @@ function tablaComprasResumen(lista) {
   caja.className = "tabla-compacta";
   const pendienteTotal = lista.reduce((a, x) =>
     a + (x.info.falta > 0 ? x.info.falta : 0), 0);
-  caja.innerHTML = '<div class="cab-tabla"><h3>🛒 Compras · mínimo</h3>'
+  caja.innerHTML = '<div class="cab-tabla"><h3>🛒 Compras por realizar</h3>'
     + '<span class="total-tabla">pendiente '
     + dinero(pendienteTotal) + "</span></div>"
     + (lista.length
@@ -820,9 +818,9 @@ function pintarFranja() {
     pagos().filter(p => !p.pagado));
   const caja = document.createElement("div");
   caja.className = "resumen-arriba";
-  caja.appendChild(tablaPagosResumen(pendientes));
   caja.appendChild(tablaComprasResumen(
     ordenarComprasPorLimite(comprasPorRealizar())));
+  caja.appendChild(tablaPagosResumen(pendientes));
   cont.appendChild(caja);
 }
 
