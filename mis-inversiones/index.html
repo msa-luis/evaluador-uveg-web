@@ -299,7 +299,7 @@
 const $ = id => document.getElementById(id);
 let tokenGoogle = null, archivoId = localStorage.getItem("misInversionesArchivoId") || "";
 let libro = null, foto = {}, ediciones = {}, vistaActual = "Resumen";
-let modulo = "inicio", subMi = "Resumen", subInv = "comparar";
+let modulo = "inicio", subMi = "Resumen", subInv = "instituciones";
 let catalogo = null, tarjetasCat = null, filtroTipo = "TODAS", filtroTarjetas = "todas";
 let busquedaCat = "", busquedaTar = "", montoCalc = 100000, diasCalc = 365, modoCalc = 0, aceptarCond = true;
 let modoLocal = false, bytesLocales = null, nombreLocal = "INV_IA_LM.xlsx";
@@ -1079,7 +1079,7 @@ function vistaInicio(cont) {
     ["📈","GBM", "ver portafolio ›", "#3ECF8E",
       () => { modulo = "gbm"; pintarTodo(); window.scrollTo(0,0); }],
     ["🎯","Invertir", "mejor opción hoy ›", "#E8B84B",
-      () => { modulo = "invertir"; subInv = "comparar"; pintarTodo(); window.scrollTo(0,0); }]];
+      () => { modulo = "invertir"; subInv = "instituciones"; pintarTodo(); window.scrollTo(0,0); }]];
   for (const [ic, nombre, dato, color, accion] of defs) {
     const b = document.createElement("button");
     b.className = "tarjeta";
@@ -1192,11 +1192,11 @@ function vistaInvertir(cont) {
     catalogo ? "Catálogo verificado el " + catalogo.fecha
       + " · " + catalogo.instituciones.length + " instituciones" : "Cargando catálogo…");
   cont.appendChild(chips(
-    [["comparar", "🧮 Comparar"], ["instituciones", "🏦 Instituciones"],
+    [["instituciones", "🏦 Instituciones"],
      ["nicap", "🛡 NICAP"]],
     subInv, v => { subInv = v; pintarTodo(); window.scrollTo(0, 0); }));
   if (!catalogo) return;
-  if (subInv === "comparar") {
+  if (false) {
     const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
     tarjeta.innerHTML = "<h3 style=\"margin-top:0\">🧮 Calculadora: ¿dónde rinde más?</h3>"
       + '<label class="suave">Monto a invertir ($)</label>'
@@ -2540,6 +2540,7 @@ $("btn-recargar").onclick = () => cargarDesdeDrive().catch(falloCarga);
 $("btn-sync").onclick = async () => {
   const b = $("btn-sync"); b.disabled = true; b.textContent = "⟳…";
   try {
+    cargarCatalogos();
     if (hayPendientes()) await guardarAhora();
     else await cargarDesdeDrive();
   } catch (e) { falloCarga(e); }
