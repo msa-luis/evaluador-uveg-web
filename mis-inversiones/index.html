@@ -155,7 +155,9 @@
   .captura textarea{width:100%;font-size:17px;padding:13px 14px;
     border-radius:12px;border:1px solid var(--borde);
     background:var(--fondo2);color:var(--texto);min-height:64px}
-  .botoncitos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+  .botoncitos{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:10px 0;align-items:stretch}
+  .botoncitos>div{display:flex;flex-direction:column}
+  .botoncito{flex:1;text-align:left}
   @media(min-width:760px){.botoncitos{grid-template-columns:repeat(3,1fr)}}
   .botoncito{background:var(--tarjeta);border:1px solid var(--borde);
     border-radius:14px;padding:10px;text-align:left;color:var(--texto);width:100%}
@@ -232,7 +234,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31e</span></h1>
+    <h1>💰 Mis Inversiones Jose <span id="total-titulo" style="color:var(--verde);font-size:17px"></span> <span class="ver">v2026-12-31f</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -543,6 +545,22 @@ function lineaSemaforo(p) {
   d.innerHTML = '<span class="punto '
     + (info.nivel === "gris" ? "gris" : info.nivel) + '"></span><span>'
     + esc(textoSemaforo(info)) + "</span>";
+  return d;
+}
+
+function lineaSemaforoCorta(p) {
+  const info = infoMinimo(p);
+  const d = document.createElement("div"); d.className = "semaforo";
+  if (!info.minimo) { d.textContent = ""; return d; }
+  const icono = info.nivel === "rojo" ? "🔴"
+    : info.nivel === "amarillo" ? "🟡" : "🟢";
+  const casillas = info.casillasRevolut === null
+      || info.casillasRevolut === undefined ? ""
+    : "<br>" + textoCasillasRevolut(info.casillasRevolut);
+  d.innerHTML = icono + " " + dinero(info.gastado) + " / "
+    + dinero(info.minimo) + casillas + "<br>"
+    + (info.falta > 0 ? "Falta " + dinero(info.falta) : "Logrado")
+    + (info.fechaLimite ? " · " + fechaIsoBonita(info.fechaLimite) : "");
   return d;
 }
 // Solo tarjetas con minimo: avance, meta y lo que falta en total.
@@ -1475,7 +1493,17 @@ function vistaCompras(cont) {
     + '<div class="dato">' + activas.length + " compra(s)</div>";
   btnTodas.onclick = () => { filtroCompraTarjeta = ""; pintarTodo(); };
   botoncitos.appendChild(btnTodas);
-  for (const p of pagos()) {
+  const ordenSemaforo = { rojo: 0, amarillo: 1, verde: 2, gris: 3 };
+  const tarjetasOrdenadas = pagos().slice().sort((a, b) => {
+    const ia = infoMinimo(a), ib = infoMinimo(b);
+    const ra = ordenSemaforo[ia.nivel] ?? 3;
+    const rb = ordenSemaforo[ib.nivel] ?? 3;
+    if (ra !== rb) return ra - rb;
+    const fa = ia.fechaLimite || "9999-12-31";
+    const fb = ib.fechaLimite || "9999-12-31";
+    return fa < fb ? -1 : fa > fb ? 1 : 0;
+  });
+  for (const p of tarjetasOrdenadas) {
     const info = infoMinimo(p);
     const envoltorio = document.createElement("div");
     const b = document.createElement("button");
@@ -1483,16 +1511,16 @@ function vistaCompras(cont) {
     b.className = "botoncito"
       + (filtroCompraTarjeta === p.nombre ? " activa" : "");
     b.innerHTML = '<div class="nombre">' + esc(p.nombre) + "</div>"
-      + '<div class="dato">🛒 Compras ' + dinero(info.gastadoTotal)
+      + '<div class="dato">Compras ' + dinero(info.gastadoTotal)
       + "</div>"
       + '<div class="dato">Deuda ' + dinero(p.monto) + "</div>"
       + (totalPendienteMensualDe(p.nombre, compras, msi,
             nombresPagos()) !== 0
-          ? '<div class="dato">🧾 Pendiente mensual '
+          ? '<div class="dato">Mensual '
             + dinero(totalPendienteMensualDe(p.nombre, compras, msi,
                 nombresPagos()))
-            + "/mes</div>" : "");
-    b.appendChild(lineaSemaforo(p));
+            + "</div>" : "");
+    b.appendChild(lineaSemaforoCorta(p));
     b.onclick = () => {
       filtroCompraTarjeta = filtroCompraTarjeta === p.nombre ? "" : p.nombre;
       pintarTodo();
@@ -2174,7 +2202,14 @@ function avisoGuardado(txt, esError, conReintentar) {
 window.addEventListener("beforeunload", ev => {
   if (hayPendientes()) { ev.preventDefault(); ev.returnValue = ""; }
 });
-function pintarTodo() { pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
+
+function pintarTotalTitulo() {
+  const el = document.getElementById("total-titulo");
+  if (!el) return;
+  el.textContent = libro ? kpisResumen()[0].valor : "";
+}
+function pintarTodo() {
+  pintarTotalTitulo(); pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
 cargarCatalogos();
 pintarTodo();
 
