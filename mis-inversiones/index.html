@@ -172,46 +172,77 @@
   .btn-borrar{background:transparent;border:1px solid var(--rojo);
     color:var(--rojo);border-radius:12px;padding:10px 14px;font-weight:700}
 
-  /* franja compacta mero arriba, en todas las paginas */
-  #franja{max-width:1280px;margin:6px auto 0;padding:0}
-  .franja-compacta{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .franja-compacta button{display:flex;align-items:center;gap:6px;
-    min-width:0;text-align:left;background:rgba(255,255,255,.08);
-    border:1px solid #2c6b45;color:#eaf5ec;border-radius:10px;
-    padding:5px 8px;font-size:12px;line-height:1.3}
-  .franja-compacta button b{white-space:nowrap}
-  .franja-compacta .detalle{min-width:0;overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap;color:#cfe3d4}
-  .franja-compacta .punto{width:10px;height:10px}
-  /* Inicio: mitad Pagos por realizar, mitad Compras por realizar */
-  .mitades{display:grid;grid-template-columns:1fr 1fr;gap:10px;
-    align-items:stretch;margin:10px 0}
-  .mitad{background:var(--tarjeta);border:1px solid var(--borde);
-    border-radius:16px;padding:12px;min-width:0;height:100%}
-  .mitad h3{margin:0 0 8px;font-size:16px}
-  .mitad .fila-mitad{display:flex;align-items:center;gap:7px;width:100%;
-    text-align:left;background:transparent;border:0;color:var(--texto);
-    padding:7px 2px;font-size:13px;line-height:1.35;min-width:0}
-  .mitad .fila-mitad .nombre{font-weight:700;min-width:0;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mitad .fila-mitad .monto{margin-left:auto;color:var(--oro);
-    font-weight:800;white-space:nowrap}
-  .mitad .fila-mitad .sub{color:var(--suave);font-size:12px}
-  .mitad .ver-todas{width:100%;margin-top:8px}
+  /* Tablas compactas mero arriba, en todas las paginas */
+  #franja{margin:0 0 8px}
+  .resumen-arriba{display:grid;grid-template-columns:1fr;gap:6px;
+    align-items:start}
+  @media(min-width:900px){
+    .resumen-arriba{grid-template-columns:.92fr 1.08fr}
+  }
+  .tabla-compacta{background:var(--tarjeta);border:1px solid var(--borde);
+    border-radius:12px;padding:7px 8px 5px;min-width:0}
+  .tabla-compacta .cab-tabla{display:flex;align-items:baseline;gap:8px;
+    margin:0 0 3px}
+  .tabla-compacta h3{margin:0;font-size:13px;line-height:1.25;flex:1;
+    min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabla-compacta .total-tabla{font-size:11px;color:var(--suave);
+    white-space:nowrap}
+  .tabla-compacta table{width:100%;border-collapse:collapse;
+    table-layout:fixed;font-size:12px;line-height:1.3}
+  .tabla-compacta th{font-size:10px;letter-spacing:.03em;
+    text-transform:uppercase;color:var(--suave);text-align:left;
+    font-weight:700;padding:2px 3px;line-height:1.15;overflow:hidden}
+  .tabla-compacta td{padding:2px 3px;border-top:1px solid var(--borde);
+    vertical-align:middle;min-width:0}
+  .tabla-compacta .num{text-align:right;white-space:nowrap}
+  .tabla-compacta th.num{text-align:right}
+  .tabla-compacta .banco{display:flex;align-items:center;gap:5px;
+    width:100%;min-width:0;background:transparent;border:0;
+    color:var(--texto);padding:1px 0;text-align:left;font-weight:700}
+  .tabla-compacta .banco .nombre-corto{min-width:0;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .tabla-compacta .punto{width:9px;height:9px}
+  .tabla-compacta .mas-compacto{display:block;width:100%;
+    background:transparent;border:0;border-top:1px solid var(--borde);
+    color:var(--verde);font-size:11px;font-weight:700;
+    padding:4px 3px 2px;text-align:left}
+  .tabla-compacta .vacia{color:var(--suave);font-size:12px;
+    padding:3px;border-top:1px solid var(--borde)}
+  /* Pagos desglose: tarjetitas, siempre 3 por renglon */
+  .rejilla-pagos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;margin:8px 0}
+  .registro-pago{padding:8px;border-radius:12px;font-size:12px;
+    line-height:1.35;min-width:0}
+  .registro-pago .cab-pago{display:flex;align-items:flex-start;gap:5px;
+    min-width:0}
+  .registro-pago .cab-pago .punto{width:10px;height:10px;margin-top:3px}
+  .registro-pago .nombre-pago{font-size:13px;font-weight:800;
+    min-width:0;overflow-wrap:anywhere}
+  .registro-pago .monto-pago{font-size:15px;font-weight:800;
+    color:var(--oro);white-space:nowrap;margin-top:2px}
+  .registro-pago .campos{margin-top:5px;display:grid;gap:2px}
+  .registro-pago .campo{display:block;font-size:11.5px;min-width:0;
+    overflow-wrap:anywhere}
+  .registro-pago .campo .k{min-width:0;color:var(--suave)}
+  .registro-pago .semaforo{font-size:11.5px;align-items:flex-start;
+    margin-top:5px;overflow-wrap:anywhere}
+  .registro-pago .semaforo .punto{width:9px;height:9px;margin-top:3px}
+  .registro-pago .btn-minimo{font-size:11px;padding:4px 8px}
+  .registro-pago .toca{font-size:11px;margin-top:6px}
 </style>
 </head>
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31c</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31d</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
   <p class="subtitulo">Mi dinero · GBM · dónde invertir · tarjetas</p>
-  <div id="franja"></div>
 </header>
 
 <main>
+  <div id="franja"></div>
   <section id="panel-entrar" class="tarjeta">
     <h2 style="margin-top:0">Entra con tu cuenta de Google</h2>
     <div class="aviso"><b>El archivo encadenado con tu aplicación es
@@ -258,8 +289,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261231c"></script>
-<script src="app.js?v=20261231c"></script>
+<script src="config.js?v=20261231d"></script>
+<script src="app.js?v=20261231d"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -444,8 +475,10 @@ function pagos() {
       corte: corte && corte.t === "n" ? corte.v : null,
       pagado: deuda === 0 });
   }
-  return lista.sort((a, b) =>
-    (a.pagado - b.pagado) || ((a.pago || 1e9) - (b.pago || 1e9)));
+  // Pendientes solo por fecha de pago real, la mas cercana
+  // primero; pagados al final, tambien por su fecha real.
+  return ordenarPagosPorVencimiento(lista.filter(p => !p.pagado))
+    .concat(ordenarPagosPorVencimiento(lista.filter(p => p.pagado)));
 }
 /* ---------- Compras: estado local y semaforo ---------- */
 function nombresPagos() {
@@ -530,22 +563,25 @@ function resumenMeta() {
     logradas: conMinimo.filter(x => x.info.logrado).length };
 }
 function comprasPorRealizar() {
-  return resumenMeta().conMinimo
+  // Solo tarjetas con minimo, solo por fecha limite: el
+  // semaforo y el minimo logrado no mueven ninguna fila.
+  return ordenarComprasPorLimite(resumenMeta().conMinimo
     .map(x => ({ ...x, nombre: x.p.nombre, dias: diasQueGana(x.p),
       falta: x.info.falta, nivel: x.info.nivel,
       logrado: x.info.logrado,
-      diasLimite: x.info.diasLimite }))
-    .sort((a, b) => {
-      const grupo = x => !x.logrado ? (x.nivel === "rojo" ? 0 : 1) : 2;
-      if (grupo(a) !== grupo(b)) return grupo(a) - grupo(b);
-      const da = a.diasLimite == null ? 999 : a.diasLimite;
-      const db = b.diasLimite == null ? 999 : b.diasLimite;
-      return da - db;
-    });
+      fechaLimite: x.info.fechaLimite,
+      diasLimite: x.info.diasLimite })));
 }
 function minimosParaGuardar() {
-  // Tal cual llegaron por INV_IA_LM o se editaron aqui; sin precarga.
-  return { ...minimos };
+  const salida = { ...minimos };
+  for (const nombre of nombresPagos()) {
+    const reg = minimoDeTarjeta(nombre, salida);
+    if (reg && reg.semilla && !(nombre in salida))
+      salida[nombre] = { minimo: reg.minimo, diaInicio: reg.diaInicio,
+        diaLimite: reg.diaLimite, cuando: 0, equipo: "semilla",
+        ...(reg.duda ? { duda: true } : {}) };
+  }
+  return salida;
 }
 function hayPendientes() {
   return Object.keys(ediciones).length + opsPendientes.length
@@ -685,46 +721,109 @@ function textoDias(p) {
   return "Faltan " + d + " días";
 }
 
-/* ---------- franja compacta mero arriba, en todas las paginas ----------
-   A un ladito: pagos pendientes | gastos realizados y lo que falta
-   de la meta (solo tarjetas con minimo). Tocar pagos va a Pagos;
-   tocar la meta va a Compras. */
+/* ---------- tablas compactas mero arriba, en todas las paginas ----------
+   Pagos resumidos por vencimiento (maximo 6 y «+N mas») y Compras
+   solo con minimo, por fecha limite. Letra chiquita; tocar una
+   fila abre su detalle. */
+function fechaCortaSerial(serial) {
+  return serial === null || serial === undefined ? "—"
+    : fechaBonita(serial).replace(/\/20(\d\d)$/, "/$1");
+}
+function fechaCortaIso(iso) {
+  return iso ? fechaIsoBonita(iso).replace(/\/20(\d\d)$/, "/$1") : "—";
+}
+function textoTiempoLimite(info) {
+  if (!info || info.diasLimite === null || info.diasLimite === undefined)
+    return fechaCortaIso(info && info.fechaLimite);
+  const d = info.diasLimite;
+  return d < 0 ? "venció " + (-d) + "d"
+    : d === 0 ? "hoy" : d === 1 ? "1 día" : d + " días";
+}
+function tablaPagosResumen(pendientes) {
+  const caja = document.createElement("section");
+  caja.className = "tabla-compacta";
+  const deuda = pendientes.reduce((a, p) => a + p.monto, 0);
+  const visibles = pendientes.slice(0, 6);
+  caja.innerHTML = '<div class="cab-tabla"><h3>🧾 Pagos por vencimiento</h3>'
+    + '<span class="total-tabla">' + pendientes.length + " · "
+    + dinero(deuda) + "</span></div>"
+    + (visibles.length
+      ? "<table><colgroup><col style=\"width:36%\"><col style=\"width:32%\">"
+        + "<col style=\"width:32%\"></colgroup><thead><tr><th>Banco</th>"
+        + "<th class=\"num\">Cantidad</th><th class=\"num\">Fecha</th></tr></thead>"
+        + "<tbody>" + visibles.map(p =>
+          "<tr><td><button type=\"button\" class=\"banco\" title=\""
+          + esc(p.nombre + " · " + textoDias(p)) + "\">"
+          + '<span class="punto ' + nivelPago(p) + '"></span>'
+          + '<span class="nombre-corto">'
+          + esc(nombreCortoTarjeta(p.nombre)) + "</span></button></td>"
+          + '<td class="num">' + dinero(p.monto) + "</td>"
+          + '<td class="num" title="' + esc(textoDias(p)) + '">'
+          + fechaCortaSerial(p.pago) + "</td></tr>").join("")
+        + "</tbody></table>"
+      : '<div class="vacia">✅ Sin pagos pendientes</div>');
+  caja.querySelectorAll(".banco").forEach((b, i) => {
+    b.onclick = () => abrirEditor("PAGOS", visibles[i].fila);
+  });
+  if (pendientes.length > visibles.length) {
+    const mas = document.createElement("button");
+    mas.type = "button"; mas.className = "mas-compacto";
+    mas.textContent = "+ " + (pendientes.length - visibles.length)
+      + " más ›";
+    mas.onclick = () => irA("PAGOS");
+    caja.appendChild(mas);
+  }
+  return caja;
+}
+function tablaComprasResumen(lista) {
+  const caja = document.createElement("section");
+  caja.className = "tabla-compacta";
+  const pendienteTotal = lista.reduce((a, x) =>
+    a + (x.info.falta > 0 ? x.info.falta : 0), 0);
+  caja.innerHTML = '<div class="cab-tabla"><h3>🛒 Compras · mínimo</h3>'
+    + '<span class="total-tabla">pendiente '
+    + dinero(pendienteTotal) + "</span></div>"
+    + (lista.length
+      ? "<table><colgroup><col style=\"width:27%\"><col style=\"width:25%\">"
+        + "<col style=\"width:23%\"><col style=\"width:25%\"></colgroup>"
+        + "<thead><tr><th>Banco</th><th class=\"num\">Gasto</th>"
+        + "<th class=\"num\">Pendiente</th>"
+        + "<th class=\"num\">Tiempo límite</th></tr></thead><tbody>"
+        + lista.map(x => {
+          const info = x.info;
+          const pendiente = info.logrado ? dinero(0)
+            : info.falta > 0 ? dinero(info.falta)
+            : (4 - Math.min(4, info.casillasRevolut || 0)) + " × $50";
+          return "<tr><td><button type=\"button\" class=\"banco\" title=\""
+            + esc(x.nombre + " · mínimo " + dinero(info.minimo)
+                + " · " + textoSemaforo(info)) + "\">"
+            + '<span class="punto ' + info.nivel + '"></span>'
+            + '<span class="nombre-corto">'
+            + esc(nombreCortoTarjeta(x.nombre)) + "</span></button></td>"
+            + '<td class="num">' + dinero(info.gastado) + "</td>"
+            + '<td class="num">' + pendiente + "</td>"
+            + '<td class="num" title="Fecha límite '
+            + fechaCortaIso(info.fechaLimite) + '">'
+            + esc(textoTiempoLimite(info)) + "</td></tr>";
+        }).join("") + "</tbody></table>"
+      : '<div class="vacia">Sin tarjetas con mínimo</div>');
+  caja.querySelectorAll(".banco").forEach((b, i) => {
+    b.onclick = () => { filtroCompraTarjeta = lista[i].nombre;
+      modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
+  });
+  return caja;
+}
 function pintarFranja() {
   const cont = $("franja"); cont.innerHTML = "";
   if (!libro) return;
-  const pendientes = pagos().filter(p => !p.pagado);
-  const deuda = pendientes.reduce((a, p) => a + p.monto, 0);
-  const nivelPagos = pendientes.some(p => nivelPago(p) === "rojo") ? "rojo"
-    : pendientes.some(p => nivelPago(p) === "amarillo") ? "amarillo"
-    : pendientes.length ? "verde" : "gris";
-  const proximo = pendientes[0];
-  const meta = resumenMeta();
-  const fila = document.createElement("div");
-  fila.className = "franja-compacta";
-  const btnPagos = document.createElement("button");
-  btnPagos.type = "button";
-  btnPagos.innerHTML = '<span class="punto ' + nivelPagos + '"></span>'
-    + "<b>🧾 Pagos " + pendientes.length + "</b>"
-    + '<span class="detalle">' + dinero(deuda)
-    + (proximo ? " · " + esc(proximo.nombre) + " "
-        + esc(textoDias(proximo).toLowerCase()) : " · al día")
-    + "</span>";
-  btnPagos.onclick = () => irA("PAGOS");
-  const btnMeta = document.createElement("button");
-  btnMeta.type = "button";
-  btnMeta.innerHTML = '<span class="punto ' + meta.nivel + '"></span>'
-    + "<b>🛒 Meta " + dinero(meta.gastado) + "</b>"
-    + '<span class="detalle">'
-    + (meta.meta ? "de " + dinero(meta.meta) + " · "
-        + (meta.falta > 0 ? "faltan " + dinero(meta.falta)
-            : "lograda ✅")
-        : "sin mínimos")
-    + "</span>";
-  btnMeta.onclick = () => { modulo = "compras"; pintarTodo();
-    window.scrollTo(0, 0); };
-  fila.appendChild(btnPagos);
-  fila.appendChild(btnMeta);
-  cont.appendChild(fila);
+  const pendientes = ordenarPagosPorVencimiento(
+    pagos().filter(p => !p.pagado));
+  const caja = document.createElement("div");
+  caja.className = "resumen-arriba";
+  caja.appendChild(tablaPagosResumen(pendientes));
+  caja.appendChild(tablaComprasResumen(
+    ordenarComprasPorLimite(comprasPorRealizar())));
+  cont.appendChild(caja);
 }
 
 /* ---------- Resumen igualito a Mi dinero de la app ----------
@@ -788,8 +887,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261231c", { cache: "no-store" }).then(r => r.json()),
-      fetch("tarjetas.json?v=20261231c", { cache: "no-store" }).then(r => r.json()),
+      fetch("catalogo.json?v=20261231d", { cache: "no-store" }).then(r => r.json()),
+      fetch("tarjetas.json?v=20261231d", { cache: "no-store" }).then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -911,72 +1010,6 @@ function tituloSeccion(cont, texto, sub) {
     p.textContent = sub; cont.appendChild(p); }
 }
 
-/* Inicio en dos mitades del mismo tamano: Pagos por realizar |
-   Compras por realizar (minimos que faltan). Tocar una compra
-   manda a Compras filtrada por esa tarjeta. */
-function mitadesInicio() {
-  const fila = document.createElement("div"); fila.className = "mitades";
-  const pendientes = pagos().filter(p => !p.pagado);
-  const mitadPagos = document.createElement("div"); mitadPagos.className = "mitad";
-  mitadPagos.innerHTML = "<h3>🧾 Pagos por realizar</h3>";
-  for (const p of pendientes.slice(0, 6)) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "fila-mitad";
-    b.innerHTML = '<span class="punto ' + nivelPago(p) + '"></span>'
-      + '<span style="min-width:0"><span class="nombre">' + esc(p.nombre)
-      + '</span><br><span class="sub">' + esc(textoDias(p))
-      + (p.pago !== null ? " · " + fechaBonita(p.pago) : "")
-      + '</span></span><span class="monto">' + dinero(p.monto) + "</span>";
-    b.onclick = () => abrirEditor("PAGOS", p.fila);
-    mitadPagos.appendChild(b);
-  }
-  if (!pendientes.length)
-    mitadPagos.innerHTML += '<p class="suave">No tienes pagos pendientes. ✅</p>';
-  const verPagos = document.createElement("button");
-  verPagos.type = "button"; verPagos.className = "secundario ver-todas";
-  verPagos.textContent = "Ver todos los pagos ›";
-  verPagos.onclick = () => irA("PAGOS");
-  mitadPagos.appendChild(verPagos);
-  fila.appendChild(mitadPagos);
-
-  const porRealizar = comprasPorRealizar();
-  const mitadCompras = document.createElement("div");
-  mitadCompras.className = "mitad";
-  mitadCompras.innerHTML = "<h3>🛒 Compras por realizar</h3>";
-  for (const x of porRealizar.slice(0, 6)) {
-    const info = x.info;
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "fila-mitad";
-    b.innerHTML = '<span class="punto ' + info.nivel + '"></span>'
-      + '<span style="min-width:0"><span class="nombre">' + esc(x.nombre)
-      + '</span><br><span class="sub">'
-      + (info.logrado ? "✅ mínimo logrado"
-          : info.falta > 0 ? "faltan " + dinero(info.falta)
-          : "faltan compras de $50 "
-            + textoCasillasRevolut(info.casillasRevolut || 0))
-      + " · " + dinero(info.gastado) + " de " + dinero(info.minimo)
-      + " · desde " + fechaIsoBonita(info.periodoInicio)
-      + " · límite " + fechaIsoBonita(info.fechaLimite)
-      + (info.duda ? " · ⚠️ en duda" : "")
-      + '</span></span><span class="monto">'
-      + (info.logrado ? "✅" : info.falta > 0 ? dinero(info.falta)
-          : textoCasillasRevolut(info.casillasRevolut || 0))
-      + "</span>";
-    b.onclick = () => { filtroCompraTarjeta = x.nombre;
-      modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
-    mitadCompras.appendChild(b);
-  }
-  if (!porRealizar.length)
-    mitadCompras.innerHTML += '<p class="suave">Sin mínimos por realizar.</p>';
-  const verCompras = document.createElement("button");
-  verCompras.type = "button"; verCompras.className = "secundario ver-todas";
-  verCompras.textContent = "Ver Compras ›";
-  verCompras.onclick = () => { filtroCompraTarjeta = "";
-    modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
-  mitadCompras.appendChild(verCompras);
-  fila.appendChild(mitadCompras);
-  return fila;
-}
 /* ---------- Inicio igualito a la app ---------- */
 function vistaInicio(cont) {
   if (!libro) {
@@ -1042,7 +1075,6 @@ function vistaInicio(cont) {
     cuad.appendChild(b);
   }
   cont.appendChild(cuad);
-  cont.appendChild(mitadesInicio());
   cont.appendChild(bannerMejorTarjeta());
   cont.appendChild(listaTarjetasOrdenadas());
   const pendientes = pagos().filter(p => !p.pagado);
@@ -1066,7 +1098,7 @@ function vistaInicio(cont) {
   }
   tituloSeccion(cont, "📅 Corte y pago",
     "Fechas tal cual las pusiste en la aplicación.");
-  const rej4 = document.createElement("div"); rej4.className = "rejilla";
+  const rej4 = document.createElement("div"); rej4.className = "rejilla-pagos";
   for (const p of pendientes) rej4.appendChild(tarjetaPago(p));
   cont.appendChild(rej4);
   cont.appendChild(leyenda());
@@ -1119,7 +1151,7 @@ function vistaResumen(cont) {
   tituloSeccion(cont, "⏰ Pagos por realizar",
     "El más urgente primero · total " + dinero(deuda)
     + " · toca una tarjeta para corregirla");
-  const rej = document.createElement("div"); rej.className = "rejilla";
+  const rej = document.createElement("div"); rej.className = "rejilla-pagos";
   for (const p of pendientes) rej.appendChild(tarjetaPago(p));
   if (!pendientes.length)
     rej.innerHTML = '<p class="suave">No tienes pagos pendientes. ✅</p>';
@@ -1563,13 +1595,16 @@ function selectTarjetas(valorActual) {
   return sel;
 }
 function seccionMsi(cont) {
-    tituloSeccion(cont, "🧾 Meses sin intereses (MSI)",
-      "Tus MSI y cargos recurrentes llegan de tu INV_IA_LM, los que "
-      + "registra la app; aqui no hay ninguno precargado. Cada mes "
-      + "suman en tu deuda de Pagos: no se suman otra vez; si editas "
-      + "o borras uno, solo se ajusta la diferencia. Al guardar un "
-      + "MSI nuevo se suma solo su mensualidad de este ciclo a "
-      + "Pagos, una vez; no el total.");
+  tituloSeccion(cont, "🧾 Meses sin intereses (MSI)",
+    "Precargados: Mercado Pago MP-3624-F $3,089.62/mes (ya con el "
+    + "reembolso restado), BBVA-5101-F $2,036.00/mes en MSI + "
+    + "$2,259.91 recurrentes = $4,295.91 pendientes, Klar "
+    + "KLAR-1776-V $136.17/mes (Bodega Aurrera, faltan 11) y DiDi "
+    + "DIDI-9974-F $99.00/mes (27 ene, feb y mar 2027). Recurrentes mensuales: bebbia $369 en Klar el día 13, saldo $100 en Stori el día 21 y Totalplay $550 el día 25 sin tarjeta asignada (edítalo y asígnale una para que sume). Cada mes suman a Pagos en su día, una sola vez. Ya están "
+    + "en tu deuda de Pagos: no se suman otra vez; si editas o "
+    + "borras uno, solo se ajusta la diferencia. Al guardar un "
+    + "MSI nuevo se suma solo su mensualidad de este ciclo a "
+    + "Pagos, una vez; no el total.");
   const btnAgregar = document.createElement("button");
   btnAgregar.type = "button"; btnAgregar.className = "principal";
   btnAgregar.textContent = "➕ Agregar MSI";
@@ -1863,7 +1898,7 @@ function abrirEditorMinimo(nombre, cantidadInicial, aviso, fechasIniciales) {
     : regActual && regActual.diaLimite ? regActual.diaLimite : "";
   if (regActual && regActual.duda) {
     const duda = document.createElement("p"); duda.className = "aviso";
-    duda.innerHTML = "⚠️ <b>Monto en duda:</b> el registro trae "
+    duda.innerHTML = "⚠️ <b>Monto en duda:</b> la semilla trae "
       + dinero(regActual.minimo) + " para " + esc(nombre)
       + ". Corrige el monto si es otro y guarda.";
     ed.appendChild(duda);
@@ -1971,20 +2006,25 @@ function pintarBarra() {
 function tarjetaPago(p) {
   const nivel = nivelPago(p);
   const b = document.createElement("div");
-  b.className = "registro" + (hayCambioEnFila("PAGOS", p.fila)
+  b.className = "registro registro-pago"
+    + (hayCambioEnFila("PAGOS", p.fila)
     || p.deltaPendiente ? " cambiado" : "");
   b.style.cursor = "pointer";
+  b.title = p.nombre;
   const info = infoMinimo(p);
+  // Tarjetita del desglose: cada dato en su propia linea.
   b.innerHTML =
-    '<div class="cab"><span class="punto ' + nivel + '"></span>'
-    + '<span class="nombre">' + esc(p.nombre) + "</span>"
-    + '<span class="monto">' + dinero(p.monto) + "</span></div>"
+    '<div class="cab-pago"><span class="punto ' + nivel + '"></span>'
+    + '<span class="nombre-pago">'
+    + esc(nombreCortoTarjeta(p.nombre)) + "</span></div>"
+    + '<div class="monto-pago">' + dinero(p.monto) + "</div>"
     + '<div class="campos">'
-    + '<div class="campo"><span class="k">' + esc(textoDias(p)) + "</span>"
-    + "<span>" + (p.pago !== null ? "Fecha de pago " + fechaBonita(p.pago) : "") + "</span></div>"
-    + '<div class="campo"><span class="k">Fecha de corte</span><span>'
+    + '<div class="campo"><span class="k">Pago:</span> <span>'
+    + (p.pago !== null ? fechaBonita(p.pago) : "sin fecha")
+    + " · " + esc(textoDias(p)) + "</span></div>"
+    + '<div class="campo"><span class="k">Corte:</span> <span>'
     + (p.corte !== null ? fechaBonita(p.corte) : "—") + "</span></div>"
-    + '<div class="campo"><span class="k">🛒 Compras</span><span>'
+    + '<div class="campo"><span class="k">🛒 Compras:</span> <span>'
     + dinero(info.gastadoTotal) + " gastado</span></div></div>";
   b.appendChild(lineaSemaforo(p));
   const btnMinimo = document.createElement("button");
@@ -2037,7 +2077,7 @@ function vistaHoja(cont, nombre) {
     btnCompras.onclick = () => { modulo = "compras"; pintarTodo();
       window.scrollTo(0, 0); };
     cont.appendChild(btnCompras);
-    const rej = document.createElement("div"); rej.className = "rejilla";
+    const rej = document.createElement("div"); rej.className = "rejilla-pagos";
     for (const p of pagos())
       if (!busqueda || p.nombre.toLowerCase().includes(busqueda.toLowerCase()))
         rej.appendChild(tarjetaPago(p));
@@ -2318,17 +2358,19 @@ async function cargarInterno() {
   comprasAplicadas = fusionarAplicadas(
     Array.isArray(metaCargada.comprasAplicadas)
       ? metaCargada.comprasAplicadas : [], comprasSemillaAplicadas());
-  minimos = minimosDesdeMeta(metaCargada);
-  // MSI y recurrentes llegan por INV_IA_LM con sus opId ya aplicados
-  // sin sumar a Pagos otra vez (la deuda ya los incluia).
+  minimos = metaCargada.minimos && typeof metaCargada.minimos === "object"
+    ? metaCargada.minimos : {};
+  // Semillas MP/BBVA/Klar/DiDi: entran solo si no existen, opId ya aplicados
+  // sin sumar a Pagos (la deuda ya incluia esas mensualidades).
   msi = conSemillaMsi(Array.isArray(metaCargada.msi)
     ? metaCargada.msi : []);
   msiAplicadas = fusionarAplicadas(
     Array.isArray(metaCargada.msiAplicadas)
       ? metaCargada.msiAplicadas : [], msiSemillaAplicadas());
-  // Cargos mensuales vencidos de los recurrentes que llegaron por
-  // INV_IA_LM: se generan una vez por mes/opId y se guardan solos
-  // a Pagos; la base ya venia aplicada sin sumar.
+  // Cargos mensuales vencidos (bebbia dia 13, saldo dia 21,
+  // BBVA, Totalplay con tarjeta): se generan una vez por
+  // mes/opId y se guardan solos a Pagos; la base dic-2026 ya
+  // venia aplicada sin sumar, no duplica la deuda actual.
   const recurrentes = generarRecurrentesVencidos(compras,
     comprasAplicadas, hoyIso());
   compras = recurrentes.compras;
