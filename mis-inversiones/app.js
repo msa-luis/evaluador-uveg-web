@@ -448,38 +448,25 @@ function tokensTarjeta(nombre) {
   return normalizarTexto(nombre).split(" ").filter(t => t
     && !TOKENS_GENERICOS_TARJETA.has(t));
 }
-// Semilla de gasto minimo forzoso mensual (editable; la clave que
-// se guarda es el nombre exacto de la fila en PAGOS). Sin minimo:
-// BBVA, Stori, MP, DiDi y cualquier otra no listada.
-// El grupo se reconoce por raiz/alias, NO por tokens exactos: las
-// filas reales traen numero y sufijo (KLAR-####, REVOLUT####,
-// SFREE-####, LIKEU-####, PLATA####, OPENBANK####,
-// UALA-####) y la semilla debe aplicarles igual que a «Klar».
+// Grupos de alias por tarjeta (solo nombres genericos, sin montos
+// ni dias): reconocen la fila de PAGOS aunque traiga numero/sufijo.
+// Los minimos vigentes llegan en los metadatos del INV_IA_LM que
+// guarda la app (minimosCompras) o se editan aqui y se guardan en
+// ese mismo archivo; esta pagina publica no trae ninguno precargado.
 const MINIMOS_SEMILLA = [
-  // Ciclo desde dia 1: cuenta desde el 1 del mes, fecha limite fin de mes.
-  { minimo: 2500, diaInicio: 1, diaLimite: null,
-    claves: ["klar", "clark"], alias: [["klar"], ["clark"]] },
-  // Limite dia 20: ciclo del 21 anterior al 20.
-  { minimo: 200, diaInicio: 21, diaLimite: 20,
-    claves: ["revolut"], alias: [["revolut"]] },
-  // Antes del 5: ciclo del 5 anterior al 4.
-  { minimo: 220, diaInicio: 5, diaLimite: 4,
-    claves: ["likeu", "likeq", "santanderlike"],
+  { claves: ["klar", "clark"], alias: [["klar"], ["clark"]] },
+  { claves: ["revolut"], alias: [["revolut"]] },
+  { claves: ["likeu", "likeq", "santanderlike"],
     alias: [["likeu"], ["like", "u"], ["like", "q"],
       ["santander", "like"], ["santander", "likeu"],
       ["santander", "like", "u"]] },
-  { minimo: 220, diaInicio: 5, diaLimite: 4,
-    claves: ["sfree", "santanderfree"],
+  { claves: ["sfree", "santanderfree"],
     alias: [["sfree"], ["s", "free"], ["santander", "free"],
       ["santander", "sfree"], ["santander", "s", "free"]] },
-  // Antes del 30: ciclo del 30 anterior al 29.
-  { minimo: 100, diaInicio: 30, diaLimite: 29,
-    claves: ["plata"], alias: [["plata"]] },
-  { minimo: 10, diaInicio: 1, diaLimite: null, duda: true,
-    claves: ["openbank", "open"],
+  { claves: ["plata"], alias: [["plata"]] },
+  { claves: ["openbank", "open"],
     alias: [["openbank"], ["open", "bank"], ["open"]] },
-  { minimo: 6000, diaInicio: 1, diaLimite: null,
-    claves: ["uala", "guala"], alias: [["uala"], ["guala"]] },
+  { claves: ["uala", "guala"], alias: [["uala"], ["guala"]] },
 ];
 function grupoSemillaDe(nombre) {
   const toks = tokensTarjeta(nombre);
@@ -493,11 +480,11 @@ function grupoSemillaDe(nombre) {
     "likeq", "santanderlike", "revolut", "openbank"]);
   for (const g of MINIMOS_SEMILLA) {
     // Alias como secuencia dentro del nombre: la fila puede traer
-    // numero/sufijo despues (KLAR-####, LIKEU-####).
+    // numero/sufijo despues del nombre.
     for (const alias of g.alias)
       for (let i = 0; i + alias.length <= toks.length; i++)
         if (alias.every((t, k) => toks[i + k] === t)) return g;
-    // Raiz pegada al numero (REVOLUT####, PLATA####, OPENBANK####)
+    // Raiz pegada al numero de la fila
     // o a otra palabra si es inconfundible.
     for (const clave of g.claves) {
       const raizNumero = new RegExp("^" + clave + "\\d");
@@ -520,14 +507,47 @@ function coincidenNombresTarjeta(a, b) {
   return sub(ta, tb) || sub(tb, ta);
 }
 function minimosSemilla(nombresPagos) {
-  const salida = {};
-  for (const nombre of nombresPagos || []) {
-    const g = grupoSemillaDe(nombre);
-    if (g) salida[nombre] = { minimo: g.minimo, diaInicio: g.diaInicio,
-      diaLimite: g.diaLimite, cuando: 0, equipo: "semilla",
-      ...(g.duda ? { duda: true } : {}) };
+  // Sin precarga en la pagina publica: los minimos llegan por
+  // INV_IA_LM (minimosDesdeMeta) o se crean editando aqui.
+  return {};
+}
+// Minimos desde los metadatos del INV_IA_LM: la app guarda
+// minimosCompras[] {tarjeta, minimo, diaLimite, cuando, equipo}
+// (diaLimite = dia antes del cual gastar = inicio del ciclo) y
+// esta pagina guarda ademas minimos {tarjeta: {minimo, diaInicio,
+// diaLimite, cuando, equipo}}. Se fusionan por cuando mayor.
+function minimosDesdeMeta(meta) {
+  const desdeApp = {};
+  for (const r of (meta && Array.isArray(meta.minimosCompras)
+      ? meta.minimosCompras : [])) {
+    if (!r || !r.tarjeta || esMinimoVacio(r)) continue;
+    const inicio = normalizarDiaLimite(r.diaInicio)
+      || normalizarDiaLimite(r.diaLimite) || 1;
+    desdeApp[r.tarjeta] = { minimo: Number(r.minimo),
+      diaInicio: inicio,
+      diaLimite: inicio > 1 ? inicio - 1 : null,
+      cuando: r.cuando || 0, equipo: r.equipo || "",
+      ...(r.duda ? { duda: true } : {}) };
   }
-  return salida;
+  return fusionarMinimos(
+    meta && meta.minimos && typeof meta.minimos === "object"
+      ? meta.minimos : {}, desdeApp);
+}
+// Minimos para guardar en el INV_IA_LM en el formato de la app:
+// diaLimite = diaInicio del ciclo (gastar antes de ese dia).
+function minimosParaMeta(minimos) {
+  return Object.entries(minimos || {})
+    .filter(([, reg]) => !esMinimoVacio(reg))
+    .map(([tarjeta, reg]) => {
+      const inicio = normalizarDiaLimite(reg.diaInicio)
+        || (normalizarDiaLimite(reg.diaLimite)
+          ? (reg.diaLimite >= 31 ? 1 : reg.diaLimite + 1) : 1);
+      return { tarjeta, minimo: Number(reg.minimo),
+        diaInicio: inicio, diaLimite: inicio,
+        cuando: reg.cuando || 0, equipo: reg.equipo || "",
+        ...(reg.duda ? { duda: true } : {}) };
+    })
+    .sort((a, b) => a.tarjeta.localeCompare(b.tarjeta));
 }
 function esMinimoVacio(reg) {
   return !reg || reg.minimo === null || reg.minimo === undefined
@@ -563,17 +583,24 @@ function fusionarMinimos(locales, remotos) {
   return salida;
 }
 // Minimo vigente de una tarjeta: registro exacto o por alias (gana
-// el cuando mayor); si no hay registro, la semilla si aplica. Sin
-// semilla = sin minimo (BBVA, Stori, MP, DiDi, ...).
+// el cuando mayor) de los que llegaron por INV_IA_LM o se editaron
+// aqui. Sin registro = sin minimo.
 function minimoDeTarjeta(nombre, minimos) {
   let mejor = null;
   for (const [tarjeta, reg] of Object.entries(minimos || {})) {
     if (esMinimoVacio(reg)) continue;
     if (!coincidenNombresTarjeta(tarjeta, nombre)) continue;
+    // Registro Revolut viejo guardado 21/20: se lee 20/19 como la
+    // app (solo el precargado cuando=0; uno editado manda tal cual).
+    const semillaRevolutVieja = (reg.cuando || 0) === 0
+      && grupoSemillaDe(nombre)
+      && grupoSemillaDe(nombre).claves.includes("revolut")
+      && Number(reg.diaInicio) === 21 && Number(reg.diaLimite) === 20;
     const cand = { minimo: Number(reg.minimo),
-      diaInicio: normalizarDiaLimite(reg.diaInicio),
-      diaLimite: normalizarLimiteDeCiclo(reg.diaInicio,
-        reg.diaLimite),
+      diaInicio: semillaRevolutVieja ? 20
+        : normalizarDiaLimite(reg.diaInicio),
+      diaLimite: semillaRevolutVieja ? 19
+        : normalizarLimiteDeCiclo(reg.diaInicio, reg.diaLimite),
       cuando: reg.cuando || 0, equipo: reg.equipo || "",
       semilla: (reg.cuando || 0) === 0, duda: !!reg.duda,
       exacto: tarjeta === nombre };
@@ -581,11 +608,7 @@ function minimoDeTarjeta(nombre, minimos) {
         || (cand.cuando === mejor.cuando && cand.exacto && !mejor.exacto))
       mejor = cand;
   }
-  if (mejor) return mejor;
-  const g = grupoSemillaDe(nombre);
-  return g ? { minimo: g.minimo, diaInicio: g.diaInicio,
-    diaLimite: g.diaLimite, cuando: 0,
-    equipo: "semilla", semilla: true, duda: !!g.duda, exacto: true } : null;
+  return mejor;
 }
 function isoDeFechaLocal(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
@@ -595,10 +618,7 @@ function isoDeFechaLocal(d) {
 // dia antes del siguiente inicio; ese cierre es la fecha limite.
 // Con diaInicio=1 el ciclo es el mes calendario: empieza el 1 del
 // mes en curso y cierra su ultimo dia (28-31 segun el mes), sin
-// importar un diaLimite guardado. Klar/OpenBank/Uala van asi.
-// Revolut limite
-// 20 = del 21 al 20. LikeU/Santander Free antes del 5 = del 5 al 4.
-// Plata antes del 30 = del 30 al 29. Las compras cuentan desde el
+// importar un diaLimite guardado. Las compras cuentan desde el
 // inicio del ciclo de cada tarjeta.
 function cicloMinimo(reg, hoy) {
   const base = hoy instanceof Date ? hoy : new Date();
@@ -627,9 +647,25 @@ function fechaLimiteProxima(diaLimite, hoy) {
 }
 // Avance del minimo mensual: compras desde el inicio del ciclo de
 // la tarjeta hasta su fecha limite, inclusive.
+function esRevolutNombre(nombre) {
+  const g = grupoSemillaDe(nombre);
+  return !!g && g.claves.includes("revolut");
+}
+// Casillas Revolut: 0 -> ○○○○, 1 -> ●○○○, 4 o mas -> ●●●●.
+function textoCasillasRevolut(hechas) {
+  let t = "";
+  for (let i = 0; i < 4; i++) t += i < hechas ? "\u25cf" : "\u25cb";
+  return t;
+}
 function avanceMinimo(nombre, compras, reg, hoy, nombresPagos) {
   const ciclo = cicloMinimo(reg, hoy);
   let gastado = 0;
+  // Revolut: su minimo se cumple con 4 compras de $50 en el ciclo;
+  // cada compra del ciclo de $50 o mas marca UNA casilla (una
+  // grande marca una, no cuatro; menos de $50 no marca), ademas
+  // del $ gastado/falta.
+  // La plantilla recurrente no marca; su cargo mensual si.
+  let casillasRevolut = esRevolutNombre(nombre) ? 0 : null;
   for (const c of compras || []) {
     if (!c || c.borrada) continue;
     const exacta = c.tarjeta === nombre;
@@ -637,24 +673,31 @@ function avanceMinimo(nombre, compras, reg, hoy, nombresPagos) {
       && !(nombresPagos || []).includes(c.tarjeta);
     if (!exacta && !porAlias) continue;
     if (String(c.fecha || "") >= ciclo.inicio
-        && String(c.fecha || "") <= ciclo.fechaLimite)
+        && String(c.fecha || "") <= ciclo.fechaLimite) {
       gastado += Number(c.cantidad) || 0;
+      if (casillasRevolut !== null && !c.recurrente
+          && Number(c.cantidad) >= 50)
+        casillasRevolut++;
+    }
   }
-  return { gastado: redondearCentavos(gastado),
+  return { gastado: redondearCentavos(gastado), casillasRevolut,
     fechaLimite: ciclo.fechaLimite, diasRestantes: ciclo.diasRestantes,
     periodoInicio: ciclo.inicio, periodoFin: ciclo.fechaLimite,
     diaInicio: ciclo.diaInicio };
 }
 // Semaforo del minimo forzoso: verde logrado, amarillo en camino,
 // rojo falta y la fecha limite esta cerca (3 dias o menos) o es hoy.
-function semaforoMinimo(gastado, minimo, diasRestantes) {
+function semaforoMinimo(gastado, minimo, diasRestantes, casillasRevolut) {
   const g = redondearCentavos(gastado);
   if (!(Number(minimo) > 0))
     return { nivel: "gris", gastado: g, minimo: 0, falta: null,
       logrado: false, porcentaje: null };
   const m = Number(minimo);
   const falta = Math.max(0, redondearCentavos(m - g));
-  const logrado = falta === 0;
+  // Revolut logrado exige ademas las 4 compras de $50.
+  const logrado = falta === 0
+    && (casillasRevolut === null || casillasRevolut === undefined
+        || casillasRevolut >= 4);
   return { nivel: logrado ? "verde"
       : diasRestantes !== null && diasRestantes !== undefined
         && diasRestantes <= 3 ? "rojo" : "amarillo",
@@ -665,7 +708,8 @@ function semaforoMinimo(gastado, minimo, diasRestantes) {
 // las que faltan y estan en rojo, luego las que faltan (fecha mas
 // cercana primero), al final logradas/sin minimo por dias que gana.
 function ordenarTarjetasParaComprar(lista) {
-  const grupo = x => x.falta > 0 ? (x.nivel === "rojo" ? 0 : 1) : 2;
+  const grupo = x => (x.falta > 0 || x.logrado === false)
+    ? (x.nivel === "rojo" ? 0 : 1) : 2;
   return (lista || []).slice().sort((a, b) => {
     if (grupo(a) !== grupo(b)) return grupo(a) - grupo(b);
     if (grupo(a) < 2) {
@@ -688,6 +732,90 @@ function totalComprasDe(nombre, compras, nombresPagos) {
   return redondearCentavos(total);
 }
 
+// Sin compras precargadas en la pagina publica: las recurrentes y
+// demas compras llegan en los metadatos del INV_IA_LM que guarda
+// la app, o se crean aqui y se guardan en ese mismo archivo.
+function comprasSemilla() {
+  return [];
+}
+function comprasSemillaAplicadas() {
+  return comprasSemilla().map(c => c.id);
+}
+function conSemillaCompras(guardadas) {
+  return fusionarCompras(comprasSemilla(), guardadas || []);
+}
+// Cargos mensuales vencidos de los recurrentes vivos con tarjeta:
+// una compra real por mes, id plantilla+":rAAAA-MM", fecha =
+// diaCargo de ese mes (mes corto: su ultimo dia), desde el mes
+// siguiente a mesBase hasta hoy inclusive. Devuelve compras con
+// los cargos que faltaban y las ops por aplicar a PAGOS (una por
+// opId; si el opId ya esta aplicado no se suma otra vez, y un
+// cargo borrado no se regenera). Sin tarjeta asignada no
+// genera nada hasta asignarle una. Igual que la app.
+function generarRecurrentesVencidos(compras, aplicadas, hoyIso) {
+  const ya = new Set(aplicadas || []);
+  const porId = new Map((compras || []).filter(c => c && c.id)
+    .map(c => [c.id, c]));
+  const generadas = [], ops = [];
+  const hoy = String(hoyIso || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy))
+    return { compras: compras || [], generadas, ops };
+  for (const t of compras || []) {
+    if (!t || t.borrada || !t.recurrente) continue;
+    const tarjeta = String(t.tarjeta || "").trim();
+    const dia = Number(t.diaCargo);
+    if (!tarjeta || !(dia >= 1 && dia <= 31)
+        || !(Number(t.cantidad) > 0)) continue;
+    let mesBase = /^\d{4}-\d{2}$/.test(t.mesBase || "")
+      ? t.mesBase : String(t.fecha || "").slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(mesBase)) continue;
+    let [anio, mes] = mesBase.split("-").map(Number);
+    for (let n = 0; n < 240; n++) {
+      mes++; if (mes > 12) { mes = 1; anio++; }
+      const mesTxt = anio + "-" + String(mes).padStart(2, "0");
+      if (mesTxt > hoy.slice(0, 7)) break;
+      const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+      const fecha = mesTxt + "-"
+        + String(Math.min(dia, ultimo)).padStart(2, "0");
+      if (fecha > hoy) break;
+      const idCargo = t.id + ":r" + mesTxt;
+      const existente = porId.get(idCargo);
+      if (existente) {
+        if (!existente.borrada && !ya.has(idCargo))
+          ops.push({ opId: idCargo, compraId: idCargo,
+            clase: "compra", tipo: "recurrente", cuando: 0,
+            ajustes: [{ tarjeta: existente.tarjeta,
+              delta: redondearCentavos(existente.cantidad) }] });
+        continue;
+      }
+      const cargo = { id: idCargo, tarjeta,
+        cantidad: redondearCentavos(t.cantidad),
+        concepto: String(t.concepto || ""), fecha, cuando: 0,
+        equipo: "recurrente", borrada: false,
+        recurrenteDe: t.id, mesCargo: mesTxt };
+      generadas.push(cargo);
+      porId.set(idCargo, cargo);
+      if (!ya.has(idCargo))
+        ops.push({ opId: idCargo, compraId: idCargo,
+          clase: "compra", tipo: "recurrente", cuando: 0,
+          ajustes: [{ tarjeta, delta: cargo.cantidad }] });
+    }
+  }
+  return { compras: generadas.length
+      ? fusionarCompras(compras || [], generadas) : (compras || []),
+    generadas, ops };
+}
+function totalRecurrenteMensualDe(nombre, compras, nombresPagos) {
+  let total = 0;
+  for (const c of compras || []) {
+    if (!c || c.borrada || !c.recurrente) continue;
+    const exacta = c.tarjeta === nombre;
+    const porAlias = !exacta && coincidenNombresTarjeta(c.tarjeta, nombre)
+      && !(nombresPagos || []).includes(c.tarjeta);
+    if (exacta || porAlias) total += Number(c.cantidad) || 0;
+  }
+  return redondearCentavos(total);
+}
 function nuevoIdCompra() {
   return "web-" + Date.now().toString(36) + "-"
     + Math.random().toString(36).slice(2, 10);
@@ -719,7 +847,33 @@ function editarCompra(anterior, datos, opciones) {
       ? datos.concepto : anterior.concepto || ""),
     fecha: String(datos.fecha != null ? datos.fecha : anterior.fecha || ""),
     cuando, equipo: op.equipo || "web", borrada: false };
-  const ajustes = compra.tarjeta === anterior.tarjeta
+  if (anterior.recurrente) {
+    compra.recurrente = true;
+    const dia = Number(datos.diaCargo);
+    compra.diaCargo = dia >= 1 && dia <= 31
+      ? dia : anterior.diaCargo;
+    // Asignar tarjeta por primera vez no suma de
+    // golpe ni retroactivo: mesBase se mueve al ultimo cargo ya
+    // pasado y el proximo diaCargo es el primero que suma (si se
+    // asigna el mismo diaCargo, ese dia si suma). Igual app.
+    if (!String(anterior.tarjeta || "").trim()
+        && compra.tarjeta.trim() && compra.diaCargo >= 1) {
+      const hoy = new Date(cuando);
+      let anio = hoy.getFullYear(), mes = hoy.getMonth() + 1;
+      if (hoy.getDate() <= compra.diaCargo) {
+        mes--; if (mes < 1) { mes = 12; anio--; }
+      }
+      compra.mesBase = anio + "-" + String(mes).padStart(2, "0");
+    }
+  }
+  // Asignar/quitar la tarjeta de un recurrente no ajusta PAGOS;
+  // sin tarjeta no hay fila que sumar ni restar.
+  const recurrenteSinTarjeta = anterior.recurrente
+    && compra.tarjeta !== anterior.tarjeta
+    && (!String(anterior.tarjeta || "").trim()
+        || !compra.tarjeta.trim());
+  const ajustes = recurrenteSinTarjeta ? []
+    : compra.tarjeta === anterior.tarjeta
     ? [{ tarjeta: compra.tarjeta,
         delta: redondearCentavos(compra.cantidad
           - (anterior.borrada ? 0 : Number(anterior.cantidad) || 0)) }]
@@ -729,7 +883,8 @@ function editarCompra(anterior, datos, opciones) {
        { tarjeta: compra.tarjeta, delta: compra.cantidad }];
   return { compra, op: { opId: compra.id + ":e" + cuando,
     compraId: compra.id, clase: "compra", tipo: "editar", cuando,
-    ajustes: ajustes.filter(a => a.delta !== 0) } };
+    ajustes: ajustes.filter(a => a.delta !== 0
+      && String(a.tarjeta || "").trim()) } };
 }
 function borrarCompra(anterior, opciones) {
   const op = opciones || {};
@@ -738,12 +893,15 @@ function borrarCompra(anterior, opciones) {
     borrada: true };
   return { compra, op: { opId: compra.id + ":x" + cuando,
     compraId: compra.id, clase: "compra", tipo: "borrar", cuando,
-    ajustes: anterior.borrada ? []
+    ajustes: anterior.borrada
+        || !String(anterior.tarjeta || "").trim() ? []
       : [{ tarjeta: anterior.tarjeta,
            delta: -redondearCentavos(anterior.cantidad) }] } };
 }
 function esCompraVacia(c) {
-  return !c || !c.id || !String(c.tarjeta || "").trim()
+  // Un recurrente sin tarjeta asignada no es vacio.
+  return !c || !c.id
+    || (!String(c.tarjeta || "").trim() && !c.recurrente)
     || c.cantidad === null || c.cantidad === undefined
     || c.cantidad === "" || isNaN(Number(c.cantidad));
 }
@@ -814,9 +972,21 @@ function planAplicarGenerico(entrada, fusionar, contribucion, monto) {
   };
   for (const registro of fusionadas) {
     const remota = remotaPorId.get(registro.id) || null;
-    const ops = opsPorId.get(registro.id) || [];
+    const todasOps = opsPorId.get(registro.id) || [];
+    // Cargo mensual recurrente: suma su delta una sola vez por
+    // opId, aunque el registro ya viniera en el archivo sin
+    // marcar aplicado (la app lo genero y aun no sumaba). Si el
+    // cargo esta borrado, no suma y solo se marca.
+    for (const op of todasOps.filter(o => o.tipo === "recurrente")) {
+      if (aplicadasRemotas.has(op.opId)) continue;
+      if (!registro.borrada)
+        for (const a of op.ajustes || []) sumar(a.tarjeta, a.delta);
+      marcar(op.opId);
+    }
+    const ops = todasOps.filter(o => o.tipo !== "recurrente");
     const opsSinAplicar = ops.filter(op => !aplicadasRemotas.has(op.opId));
-    if (ops.length) {
+    if (todasOps.length) {
+      if (!ops.length) continue;
       if (opsSinAplicar.length) {
         if (remota) sumar(remota.tarjeta, -contribucion(remota));
         sumar(registro.tarjeta, contribucion(registro));
@@ -848,9 +1018,13 @@ function planAplicarGenerico(entrada, fusionar, contribucion, monto) {
     ajustes, opsMarcadas };
 }
 function planAplicarCompras(entrada) {
+  // Los recurrentes llegan por INV_IA_LM con sus opId ya aplicados:
+  // registrarlos no suma a Pagos otra vez.
   const plan = planAplicarGenerico({
-    locales: entrada.comprasLocales, remotas: entrada.comprasRemotas,
-    aplicadasLocales: entrada.aplicadasLocales,
+    locales: conSemillaCompras(entrada.comprasLocales),
+    remotas: entrada.comprasRemotas,
+    aplicadasLocales: fusionarAplicadas(entrada.aplicadasLocales,
+      comprasSemillaAplicadas()),
     aplicadasRemotas: entrada.aplicadasRemotas,
     opsPendientes: entrada.opsPendientes,
   }, fusionarCompras, contribucionCompra,
@@ -858,7 +1032,7 @@ function planAplicarCompras(entrada) {
   return { compras: plan.registros, comprasAplicadas: plan.aplicadas,
     ajustes: plan.ajustes, opsMarcadas: plan.opsMarcadas };
 }
-// ---------- MSI por tarjeta  ----------
+// ---------- MSI por tarjeta ----------
 // En metadatos SINCRONIZACION:
 //   msi[]: {id, tarjeta, concepto, total, meses, mensualidad,
 //     mesesFaltantes, fecha "yyyy-MM-dd", cuando, equipo, borrada}
@@ -868,35 +1042,21 @@ function planAplicarCompras(entrada) {
 //     borrar = id+":x"+cuando (resta la mensualidad) + tombstone.
 // mesesFaltantes incluye el mes actual (Mes x de y: faltan y-x+1,
 // igual que la app); en cero ya no aporta. La mensualidad puede ser
-// negativa: un reembolso resta.
+// negativa: un reembolso resta en vez de sumar.
 function contribucionMsi(m) {
   return !m || m.borrada || !(Number(m.mesesFaltantes) > 0)
     ? 0 : redondearCentavos(m.mensualidad);
 }
-// [fecha, mensualidad, Mes x, de y]. mesesFaltantes = y-x+1 y total
-// cuando=0: entra solo si no existe; editarlo/borrarlo gana en la
-// fusion y no revive. Sus opId nacen en msiAplicadas SIN sumar a
-// Pagos (la deuda MP ya incluia estas mensualidades); editar/borrar
-// un precargado solo ajusta el delta contra esa base.
-const MSI_SEMILLA_MP = []; // precarga solo en la app; llega por Drive
+// Sin MSI precargados en la pagina publica: llegan en los
+// metadatos del INV_IA_LM que guarda la app, o se crean aqui y
+// se guardan en ese mismo archivo.
 function msiSemilla() {
-  return MSI_SEMILLA_MP.map(([fecha, mensualidad, x, y]) => ({
-    id: "semilla-mp-" + fecha.replace(/-/g, "")
-      + (mensualidad < 0 ? "-reembolso-" : "-")
-      + Math.round(Math.abs(mensualidad) * 100) + "-" + x + "de" + y,
-    concepto: mensualidad < 0 ? "Mercado Libre · Reembolso"
-      : "Mercado Libre",
-    total: redondearCentavos(mensualidad * y),
-    meses: y,
-    mensualidad: redondearCentavos(mensualidad),
-    mesesFaltantes: y - x + 1,
-    fecha, cuando: 0, equipo: "semilla", borrada: false,
-  }));
+  return [];
 }
 function msiSemillaAplicadas() {
   return msiSemilla().map(m => m.id);
 }
-// MSI guardados + semilla que falte (editado/borrado gana, no revive).
+// MSI guardados tal cual llegaron (editado/borrado gana).
 function conSemillaMsi(guardados) {
   return fusionarMsi(msiSemilla(), guardados || []);
 }
@@ -984,9 +1144,9 @@ function fusionarMsi(locales, remotos) {
     || (a.cuando || 0) - (b.cuando || 0));
 }
 function planAplicarMsi(entrada) {
-  // La semilla entra solo si no existe y sus opId ya van
-  // aplicados: registrarla no suma a Pagos (la deuda ya la incluia);
-  // editar/borrar un precargado llega como op y solo va su delta.
+  // Los MSI llegan por INV_IA_LM con sus opId ya aplicados:
+  // registrarlos no suma a Pagos otra vez; editar/borrar uno llega
+  // como op y solo va su delta.
   const plan = planAplicarGenerico({
     locales: conSemillaMsi(entrada.msiLocales),
     remotas: entrada.msiRemotas,
@@ -1008,6 +1168,12 @@ function totalMsiDe(nombre, listaMsi, nombresPagos) {
     if (exacta || porAlias) total += contribucionMsi(m);
   }
   return redondearCentavos(total);
+}
+// Pago pendiente mensual: mensualidades MSI + recurrentes.
+function totalPendienteMensualDe(nombre, compras, listaMsi, nombresPagos) {
+  return redondearCentavos(
+    totalMsiDe(nombre, listaMsi, nombresPagos)
+    + totalRecurrenteMensualDe(nombre, compras, nombresPagos));
 }
 function filasPagosDe(libro) {
   const hoja = libro.hojas.find(h => h.nombre === "PAGOS");
@@ -1103,23 +1269,16 @@ function numeroPalabras(tokens, i) {
   if (g3) { total += g3.valor; j = g3.fin; hubo = true; }
   return hubo ? { valor: total, fin: j } : null;
 }
-// Alias SOLO de captura (dictado/texto) por tarjeta de PAGOS:
-//   BBVA-#### = Bancomer / BBVA
-//   STORI-#### = Stori / Story
-//   KLAR-#### = Klar / Clark
-//   REVOLUT#### = Revolut
-//   SFREE-#### = Santander / S Free
-//   LIKEU-#### = LikeU / Like Q / Santander Like (NO Aeromexico)
-//   DIDI-#### = DiDi
-//   PLATA#### = Plata
-//   OPENBANK#### = Open / OpenBank
-//   UALA-#### = Uala / guala
-// «Santander» a secas va en las dos Santander (SFree y LikeU): hay
-// duda, empatan en buscarTarjetaEnTokens y la tarjeta queda vacia
-// para que Jose elija en la vista previa; «Santander Like» y
-// «Santander Free»/«S Free» si resuelven por ser mas largos.
-// Las claves reconocen la fila por su raiz (con o sin terminacion
-// numerica), no cambian minimos ni nombres guardados.
+// Alias SOLO de captura (dictado/texto) por tarjeta de PAGOS, con
+// nombres genericos: Mercado Pago/Libre, Bancomer/BBVA, Stori,
+// Klar/Clark, Revolut, Santander Free/S Free, LikeU/Like Q, DiDi,
+// Plata, Open/OpenBank, Uala. «Santander» a secas va en las dos
+// Santander (SFree y LikeU): hay duda, empatan en
+// buscarTarjetaEnTokens y la tarjeta queda vacia para elegir en la
+// vista previa; «Santander Like» y «Santander Free»/«S Free» si
+// resuelven por ser mas largos. Las claves reconocen la fila por
+// su raiz (con o sin terminacion numerica), no cambian minimos ni
+// nombres guardados.
 const ALIAS_CAPTURA = [
   { claves: ["mp", "mercadopago", "mercadolibre"],
     alias: [["mp"], ["mercado", "pago"], ["mercado", "libre"]] },
@@ -1438,13 +1597,13 @@ async function guardarCambios(adaptador, foto, edicionesWeb, opciones) {
         .filter(x => x.clase === "msi"),
     });
     minimosFusionados = fusionarMinimos(op.minimosLocales,
-      metaPrevia.minimos);
+      minimosDesdeMeta(metaPrevia));
     metaCambia = JSON.stringify(planCompras.compras)
         !== JSON.stringify(metaPrevia.compras || [])
       || JSON.stringify(planCompras.comprasAplicadas.slice().sort())
         !== JSON.stringify((metaPrevia.comprasAplicadas || []).slice().sort())
       || JSON.stringify(minimosFusionados)
-        !== JSON.stringify(metaPrevia.minimos || {})
+        !== JSON.stringify(minimosDesdeMeta(metaPrevia))
       || JSON.stringify(planMsi.msi)
         !== JSON.stringify(metaPrevia.msi || [])
       || JSON.stringify(planMsi.msiAplicadas.slice().sort())
@@ -1500,6 +1659,7 @@ async function guardarCambios(adaptador, foto, edicionesWeb, opciones) {
     meta.msi = planMsi.msi;
     meta.msiAplicadas = planMsi.msiAplicadas;
     meta.minimos = minimosFusionados;
+    meta.minimosCompras = minimosParaMeta(minimosFusionados);
   }
   meta.versionFusion = 1; meta.versionApp = "web";
   meta.equipo = "web"; meta.equipoNombre = "Página web";
@@ -1680,13 +1840,17 @@ if (typeof module !== "undefined" && module.exports) {
     repararXml, descomprimirZip, comprimirZip, NOMBRE_ENCADENADO,
     elegirMasReciente, buscarEncadenadoEnDrive,
     redondearCentavos, normalizarTexto, coincidenNombresTarjeta,
-    minimosSemilla, fusionarMinimos, minimoDeTarjeta, semaforoMinimo,
+    minimosSemilla, minimosDesdeMeta, minimosParaMeta,
+    fusionarMinimos, minimoDeTarjeta, semaforoMinimo,
     avanceMinimo, fechaLimiteProxima, cicloMinimo,
     ordenarTarjetasParaComprar, totalComprasDe, crearCompra,
     editarCompra, borrarCompra, fusionarCompras, fusionarAplicadas,
     planAplicarCompras, crearMsi, editarMsi, borrarMsi,
     fusionarMsi, planAplicarMsi, totalMsiDe, msiSemilla,
     msiSemillaAplicadas, conSemillaMsi, contribucionMsi,
+    comprasSemilla, comprasSemillaAplicadas, conSemillaCompras,
+    generarRecurrentesVencidos, esRevolutNombre, textoCasillasRevolut,
+    totalRecurrenteMensualDe, totalPendienteMensualDe,
     filasPagosDe, filaPagosParaTarjeta,
     parsearCapturaRapida, buscarTarjetaEnTokens, numeroPalabras,
     aliasTarjeta };

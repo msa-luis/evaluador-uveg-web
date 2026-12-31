@@ -467,8 +467,9 @@ function infoMinimo(p) {
   const reg = minimoDeTarjeta(p.nombre, minimos);
   const avance = avanceMinimo(p.nombre, compras, reg, new Date(), nombres);
   const sem = semaforoMinimo(avance.gastado, reg ? reg.minimo : 0,
-    avance.diasRestantes);
+    avance.diasRestantes, avance.casillasRevolut);
   return { gastado: avance.gastado, gastadoTotal,
+    casillasRevolut: avance.casillasRevolut,
     minimo: reg ? reg.minimo : 0, diaLimite: reg ? reg.diaLimite : null,
     diaInicio: avance.diaInicio, periodoInicio: avance.periodoInicio,
     fechaLimite: avance.fechaLimite, diasLimite: avance.diasRestantes,
@@ -488,11 +489,21 @@ function textoSemaforo(info) {
         : " (en " + info.diasLimite + " días)")
     : "";
   const duda = info.duda ? " · ⚠️ monto en duda, editable" : "";
+  // Revolut: avance como 4 compras de $50 antes del dia 20,
+  // casillas ademas del $ gastado/falta.
+  const casillas = info.casillasRevolut === null
+      || info.casillasRevolut === undefined ? ""
+    : " · " + textoCasillasRevolut(info.casillasRevolut)
+      + " (" + Math.min(4, info.casillasRevolut)
+      + " de 4 compras de $50 antes del día 20)";
   if (info.logrado)
     return icono + " Mínimo logrado: gastado " + dinero(info.gastado)
-      + " de " + dinero(info.minimo) + fecha + duda;
+      + " de " + dinero(info.minimo) + casillas + fecha + duda;
   return icono + " Gastado " + dinero(info.gastado) + " de "
-    + dinero(info.minimo) + " mínimo · faltan " + dinero(info.falta)
+    + dinero(info.minimo) + " mínimo" + casillas
+    + (info.falta > 0 ? " · faltan " + dinero(info.falta)
+        : " · faltan " + (4 - Math.min(4, info.casillasRevolut || 0))
+          + " compra(s) de $50")
     + fecha + duda;
 }
 function lineaSemaforo(p) {
@@ -515,16 +526,17 @@ function resumenMeta() {
     : conMinimo.length ? "verde" : "gris";
   return { conMinimo, gastado: redondearCentavos(gastado),
     meta: redondearCentavos(meta), falta: redondearCentavos(falta), nivel,
-    faltan: conMinimo.filter(x => x.info.falta > 0).length,
+    faltan: conMinimo.filter(x => !x.info.logrado).length,
     logradas: conMinimo.filter(x => x.info.logrado).length };
 }
 function comprasPorRealizar() {
   return resumenMeta().conMinimo
     .map(x => ({ ...x, nombre: x.p.nombre, dias: diasQueGana(x.p),
       falta: x.info.falta, nivel: x.info.nivel,
+      logrado: x.info.logrado,
       diasLimite: x.info.diasLimite }))
     .sort((a, b) => {
-      const grupo = x => x.falta > 0 ? (x.nivel === "rojo" ? 0 : 1) : 2;
+      const grupo = x => !x.logrado ? (x.nivel === "rojo" ? 0 : 1) : 2;
       if (grupo(a) !== grupo(b)) return grupo(a) - grupo(b);
       const da = a.diasLimite == null ? 999 : a.diasLimite;
       const db = b.diasLimite == null ? 999 : b.diasLimite;
@@ -532,15 +544,8 @@ function comprasPorRealizar() {
     });
 }
 function minimosParaGuardar() {
-  const salida = { ...minimos };
-  for (const nombre of nombresPagos()) {
-    const reg = minimoDeTarjeta(nombre, salida);
-    if (reg && reg.semilla && !(nombre in salida))
-      salida[nombre] = { minimo: reg.minimo, diaInicio: reg.diaInicio,
-        diaLimite: reg.diaLimite, cuando: 0, equipo: "semilla",
-        ...(reg.duda ? { duda: true } : {}) };
-  }
-  return salida;
+  // Tal cual llegaron por INV_IA_LM o se editaron aqui; sin precarga.
+  return { ...minimos };
 }
 function hayPendientes() {
   return Object.keys(ediciones).length + opsPendientes.length
@@ -548,8 +553,9 @@ function hayPendientes() {
 }
 function sincronizarEstadoCompras(r, opsSnapshot, minimosVersionSnapshot) {
   if (!r) return;
-  if (r.compras) compras = r.compras;
-  if (r.comprasAplicadas) comprasAplicadas = r.comprasAplicadas;
+  if (r.compras) compras = conSemillaCompras(r.compras);
+  if (r.comprasAplicadas) comprasAplicadas = fusionarAplicadas(
+    r.comprasAplicadas, comprasSemillaAplicadas());
   if (r.minimos) minimos = r.minimos;
   if (r.msi) msi = conSemillaMsi(r.msi);
   if (r.msiAplicadas) msiAplicadas = fusionarAplicadas(
@@ -592,6 +598,7 @@ function tarjetasParaComprar() {
     const info = infoMinimo(p);
     return { p, nombre: p.nombre, dias: diasQueGana(p),
       gastado: info.gastado, minimo: info.minimo, falta: info.falta || 0,
+      logrado: info.logrado,
       nivel: info.nivel, diasLimite: info.diasLimite, info };
   });
 }
@@ -944,13 +951,17 @@ function mitadesInicio() {
       + '<span style="min-width:0"><span class="nombre">' + esc(x.nombre)
       + '</span><br><span class="sub">'
       + (info.logrado ? "✅ mínimo logrado"
-          : "faltan " + dinero(info.falta))
+          : info.falta > 0 ? "faltan " + dinero(info.falta)
+          : "faltan compras de $50 "
+            + textoCasillasRevolut(info.casillasRevolut || 0))
       + " · " + dinero(info.gastado) + " de " + dinero(info.minimo)
       + " · desde " + fechaIsoBonita(info.periodoInicio)
       + " · límite " + fechaIsoBonita(info.fechaLimite)
       + (info.duda ? " · ⚠️ en duda" : "")
       + '</span></span><span class="monto">'
-      + (info.logrado ? "✅" : dinero(info.falta)) + "</span>";
+      + (info.logrado ? "✅" : info.falta > 0 ? dinero(info.falta)
+          : textoCasillasRevolut(info.casillasRevolut || 0))
+      + "</span>";
     b.onclick = () => { filtroCompraTarjeta = x.nombre;
       modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
     mitadCompras.appendChild(b);
@@ -1002,10 +1013,12 @@ function vistaInicio(cont) {
       () => irA("PAGOS")],
     ["🛒","Compras", (() => {
         const meta = resumenMeta();
-        return meta.falta > 0
-          ? (meta.nivel === "rojo" ? "🔴 faltan " : "🟡 faltan ")
-            + dinero(meta.falta)
-          : "🟢 mínimos logrados";
+        return meta.faltan === 0 ? "🟢 mínimos logrados"
+          : meta.falta > 0
+            ? (meta.nivel === "rojo" ? "🔴 faltan " : "🟡 faltan ")
+              + dinero(meta.falta)
+            : (meta.nivel === "rojo" ? "🔴 " : "🟡 ")
+              + "faltan compras de $50 en Revolut";
       })(), "#F5C542",
       () => { modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); }],
     ["💰","Inversiones", kpis[0].valor, "#3ECF8E", () => irA("INVERSIONES")],
@@ -1347,9 +1360,10 @@ function vistaCompras(cont) {
   const resumen = document.createElement("div"); resumen.className = "tarjeta";
   resumen.innerHTML = "<b>Meta de mínimos: gastado " + dinero(meta.gastado)
     + " de " + dinero(meta.meta) + "</b> · "
-    + (meta.falta > 0 ? "faltan " + dinero(meta.falta)
-        + " en " + meta.faltan + " tarjeta(s)"
-        : "🟢 mínimos logrados")
+    + (meta.faltan === 0 ? "🟢 mínimos logrados"
+        : meta.falta > 0 ? "faltan " + dinero(meta.falta)
+          + " en " + meta.faltan + " tarjeta(s)"
+        : "faltan compras de $50 en Revolut")
     + "<br>Gastado en compras (total): " + dinero(gastadoTotal)
     + " · " + activas.length + " compra(s)";
   cont.appendChild(resumen);
@@ -1442,9 +1456,11 @@ function vistaCompras(cont) {
       + '<div class="dato">🛒 Compras ' + dinero(info.gastadoTotal)
       + "</div>"
       + '<div class="dato">Deuda ' + dinero(p.monto) + "</div>"
-      + (totalMsiDe(p.nombre, msi, nombresPagos()) > 0
-          ? '<div class="dato">🧾 MSI '
-            + dinero(totalMsiDe(p.nombre, msi, nombresPagos()))
+      + (totalPendienteMensualDe(p.nombre, compras, msi,
+            nombresPagos()) !== 0
+          ? '<div class="dato">🧾 Pendiente mensual '
+            + dinero(totalPendienteMensualDe(p.nombre, compras, msi,
+                nombresPagos()))
             + "/mes</div>" : "");
     b.appendChild(lineaSemaforo(p));
     b.onclick = () => {
@@ -1487,7 +1503,13 @@ function vistaCompras(cont) {
       + '<div class="campo"><span class="k">Fecha</span><span>'
       + esc(fechaIsoBonita(c.fecha)) + "</span></div>"
       + '<div class="campo"><span class="k">Tarjeta</span><span>'
-      + esc(c.tarjeta) + "</span></div></div>";
+      + esc(c.tarjeta || "sin tarjeta asignada") + "</span></div>"
+      + (c.recurrente
+          ? '<div class="campo"><span class="k">Tipo</span><span>'
+            + "Recurrente mensual"
+            + (c.diaCargo ? " (día " + c.diaCargo + ")" : "")
+            + "</span></div>" : "")
+      + "</div>";
     const acciones = document.createElement("div");
     acciones.className = "acciones-compra";
     const btnEditar = document.createElement("button");
@@ -1499,7 +1521,9 @@ function vistaCompras(cont) {
     btnBorrar.textContent = "🗑 Borrar";
     btnBorrar.onclick = () => {
       if (!confirm("¿Borrar esta compra de " + dinero(c.cantidad)
-          + " con " + c.tarjeta + " (" + (c.concepto || "Compra")
+          + (c.tarjeta ? " con " + c.tarjeta
+              : " sin tarjeta asignada")
+          + " (" + (c.concepto || "Compra")
           + ", " + fechaIsoBonita(c.fecha)
           + ")? Se restará de Pagos y se subirá a tu Drive.")) return;
       const r = borrarCompra(c);
@@ -1539,12 +1563,13 @@ function selectTarjetas(valorActual) {
   return sel;
 }
 function seccionMsi(cont) {
-  tituloSeccion(cont, "🧾 Meses sin intereses (MSI)",
-    "Tus MSI llegan de tu archivo de Drive (la precarga va en la "
-    + "app). Esa mensualidad ya está en tu deuda de Pagos: no se suma otra "
-    + "vez; si editas o borras uno, solo se ajusta la diferencia. "
-    + "Al guardar un MSI nuevo se suma solo su mensualidad de "
-    + "este ciclo a Pagos, una vez; no el total.");
+    tituloSeccion(cont, "🧾 Meses sin intereses (MSI)",
+      "Tus MSI y cargos recurrentes llegan de tu INV_IA_LM, los que "
+      + "registra la app; aqui no hay ninguno precargado. Cada mes "
+      + "suman en tu deuda de Pagos: no se suman otra vez; si editas "
+      + "o borras uno, solo se ajusta la diferencia. Al guardar un "
+      + "MSI nuevo se suma solo su mensualidad de este ciclo a "
+      + "Pagos, una vez; no el total.");
   const btnAgregar = document.createElement("button");
   btnAgregar.type = "button"; btnAgregar.className = "principal";
   btnAgregar.textContent = "➕ Agregar MSI";
@@ -1736,6 +1761,17 @@ function abrirEditorCompra(existente, datos, titulo, aviso) {
   const inFecha = campoEditorCompra(ed, "Fecha",
     document.createElement("input"));
   inFecha.type = "date"; inFecha.value = datos.fecha || hoyIso();
+  const esRecurrente = !!(existente && existente.recurrente);
+  let inDiaCargo = null;
+  if (esRecurrente) {
+    inDiaCargo = campoEditorCompra(ed,
+      "Recurrente mensual · día de cargo (1-31)",
+      document.createElement("input"));
+    inDiaCargo.type = "number"; inDiaCargo.step = "1";
+    inDiaCargo.min = "1"; inDiaCargo.max = "31";
+    inDiaCargo.inputMode = "numeric";
+    inDiaCargo.value = existente.diaCargo || "";
+  }
   const filaBotones = document.createElement("div");
   filaBotones.className = "fila-botones";
   const cancelar = document.createElement("button");
@@ -1746,22 +1782,35 @@ function abrirEditorCompra(existente, datos, titulo, aviso) {
   guardar.className = "principal"; guardar.type = "button";
   guardar.textContent = "💾 Guardar compra y subir";
   const validar = () => {
-    guardar.disabled = !selTarjeta.value
-      || !(Number(inCantidad.value) > 0) || !inFecha.value;
+    guardar.disabled = (!selTarjeta.value && !esRecurrente)
+      || !(Number(inCantidad.value) > 0) || !inFecha.value
+      || (esRecurrente && !(Number(inDiaCargo.value) >= 1
+          && Number(inDiaCargo.value) <= 31));
   };
-  for (const c of [selTarjeta, inCantidad, inFecha])
+  for (const c of [selTarjeta, inCantidad, inFecha,
+      ...(inDiaCargo ? [inDiaCargo] : [])])
     c.addEventListener("input", validar);
   validar();
   guardar.onclick = () => {
     const datosNuevos = { tarjeta: selTarjeta.value,
       cantidad: Number(inCantidad.value),
-      concepto: inConcepto.value.trim(), fecha: inFecha.value };
+      concepto: inConcepto.value.trim(), fecha: inFecha.value,
+      ...(esRecurrente
+        ? { diaCargo: Number(inDiaCargo.value) } : {}) };
     const r = existente ? editarCompra(existente, datosNuevos)
       : crearCompra(datosNuevos);
     compras = existente
       ? compras.map(x => x.id === existente.id ? r.compra : x)
       : compras.concat([r.compra]);
     opsPendientes.push(r.op);
+    // Si asigno tarjeta a un recurrente y hoy es su diaCargo,
+    // ese cargo suma en este mismo guardado, una vez por opId.
+    const rec = generarRecurrentesVencidos(compras,
+      comprasAplicadas, hoyIso());
+    compras = rec.compras;
+    for (const op of rec.ops)
+      if (!opsPendientes.some(o => o.opId === op.opId))
+        opsPendientes.push(op);
     capturaTexto = "";
     cerrarEditor();
     modulo = "compras";
@@ -1814,7 +1863,7 @@ function abrirEditorMinimo(nombre, cantidadInicial, aviso, fechasIniciales) {
     : regActual && regActual.diaLimite ? regActual.diaLimite : "";
   if (regActual && regActual.duda) {
     const duda = document.createElement("p"); duda.className = "aviso";
-    duda.innerHTML = "⚠️ <b>Monto en duda:</b> la semilla trae "
+    duda.innerHTML = "⚠️ <b>Monto en duda:</b> el registro trae "
       + dinero(regActual.minimo) + " para " + esc(nombre)
       + ". Corrige el monto si es otro y guarda.";
     ed.appendChild(duda);
@@ -1831,7 +1880,9 @@ function abrirEditorMinimo(nombre, cantidadInicial, aviso, fechasIniciales) {
     const avance = avanceMinimo(p.nombre, compras, reg, new Date(),
       nombresPagos());
     vista.textContent = textoSemaforo({ ...info,
-      ...semaforoMinimo(avance.gastado, reg.minimo, avance.diasRestantes),
+      ...semaforoMinimo(avance.gastado, reg.minimo, avance.diasRestantes,
+        avance.casillasRevolut),
+      casillasRevolut: avance.casillasRevolut,
       gastado: avance.gastado, minimo: reg.minimo,
       periodoInicio: avance.periodoInicio,
       fechaLimite: avance.fechaLimite, diasLimite: avance.diasRestantes,
@@ -2262,19 +2313,26 @@ async function cargarInterno() {
   libro = await leerLibro(datos);
   foto = celdasDe(libro);
   const metaCargada = metadatosDe(libro) || {};
-  compras = Array.isArray(metaCargada.compras) ? metaCargada.compras : [];
-  comprasAplicadas = Array.isArray(metaCargada.comprasAplicadas)
-    ? metaCargada.comprasAplicadas : [];
-  minimos = metaCargada.minimos && typeof metaCargada.minimos === "object"
-    ? metaCargada.minimos : {};
-  // Semilla MSI: entra solo si no existe, opId ya aplicados
-  // sin sumar a Pagos (la deuda ya incluia esas mensualidades).
+  compras = conSemillaCompras(Array.isArray(metaCargada.compras)
+    ? metaCargada.compras : []);
+  comprasAplicadas = fusionarAplicadas(
+    Array.isArray(metaCargada.comprasAplicadas)
+      ? metaCargada.comprasAplicadas : [], comprasSemillaAplicadas());
+  minimos = minimosDesdeMeta(metaCargada);
+  // MSI y recurrentes llegan por INV_IA_LM con sus opId ya aplicados
+  // sin sumar a Pagos otra vez (la deuda ya los incluia).
   msi = conSemillaMsi(Array.isArray(metaCargada.msi)
     ? metaCargada.msi : []);
   msiAplicadas = fusionarAplicadas(
     Array.isArray(metaCargada.msiAplicadas)
       ? metaCargada.msiAplicadas : [], msiSemillaAplicadas());
-  opsPendientes = []; minimosPendientes = false;
+  // Cargos mensuales vencidos de los recurrentes que llegaron por
+  // INV_IA_LM: se generan una vez por mes/opId y se guardan solos
+  // a Pagos; la base ya venia aplicada sin sumar.
+  const recurrentes = generarRecurrentesVencidos(compras,
+    comprasAplicadas, hoyIso());
+  compras = recurrentes.compras;
+  opsPendientes = recurrentes.ops; minimosPendientes = false;
   const visibles = libro.hojas.filter(h => h.nombre !== HOJA_META);
   if (!visibles.length) throw new Error("Tu Excel no trajo hojas.");
   esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
@@ -2282,7 +2340,15 @@ async function cargarInterno() {
   pintarInfoArchivo();
   pintarTodo();
   $("pie").hidden = false;
-  estado("Tu información está al día. Toca una tarjeta para corregirla.");
+  if (opsPendientes.length && !modoLocal) {
+    estado("Sumando a Pagos tus cargos mensuales vencidos…");
+    guardarAhora();
+  } else if (opsPendientes.length) {
+    estado("Tienes cargos mensuales vencidos por sumar a Pagos: "
+      + "toca Guardar.");
+  } else {
+    estado("Tu información está al día. Toca una tarjeta para corregirla.");
+  }
 }
 function pintarInfoArchivo() {
   const cont = $("archivo-info");
