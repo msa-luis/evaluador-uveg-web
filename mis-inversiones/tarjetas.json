@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-26",
+ "fecha": "2026-12-31",
  "tarjetas": [
   {
    "id": "stori-green",
@@ -42,7 +42,7 @@
     "Términos del cashback vencen 2026-12-31"
    ],
    "url": "https://www.storicard.com",
-   "verificado": "2026-12-26",
+   "verificado": "2026-12-31",
    "fuente": "comparador Ya Pásala (términos y folleto Stori, dic-2026)",
    "vigencia_promo": "Stori Pro vigente al 2026-12-31",
    "etiquetas": [
@@ -51,6 +51,26 @@
     "super",
     "restaurantes",
     "primera"
+   ],
+   "promos": [
+    {
+     "titulo": "Stori Pro nivel Constante: Supermercados",
+     "pct": 10,
+     "comercio": "Bodega Aurrerá, Chedraui, City Market, Fresko, HEB, La Comer, Soriana, Sumesa, Super Q, Superama, Tiendas 3B, Walmart",
+     "categoria": "Supermercados",
+     "vigencia": "Captura 31 dic 2026; términos Stori Pro al 31 dic 2026",
+     "condiciones": "Nivel Constante: gasto desde $10,000/mes; tope $2,500/mes; solo compras con tarjeta de crédito generan cashback.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Stori Pro nivel Constante: Gasolina",
+     "pct": 1,
+     "comercio": "BP, Chevron, G500, Mobil, Oxxo Gas, Pemex, Petro-7, Shell, TotalEnergies, Valero",
+     "categoria": "Gasolina",
+     "vigencia": "Captura 31 dic 2026; términos Stori Pro al 31 dic 2026",
+     "condiciones": "Nivel Constante: gasto desde $10,000/mes; tope $2,500/mes; solo compras con tarjeta de crédito generan cashback.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    }
    ]
   },
   {
@@ -362,7 +382,7 @@
     "CAT 133.9% si dejas saldo"
    ],
    "url": "https://didifinance.com/tarjeta-de-credito",
-   "verificado": "2026-12-26",
+   "verificado": "2026-12-31",
    "fuente": "oficial DiDi Finanzas + términos DiDi Card (jul-2026) vía comparadores",
    "vigencia_promo": "consultar (programa sin fecha de fin publicada en fuentes revisadas)",
    "etiquetas": [
@@ -372,6 +392,53 @@
     "super",
     "viajes",
     "primera"
+   ],
+   "promos": [
+    {
+     "titulo": "Mis beneficios: cashback general",
+     "pct": 2,
+     "comercio": "Pago de servicios",
+     "categoria": "Servicios",
+     "vigencia": "01 ago 2026 – 28 feb 2027",
+     "condiciones": "Paga recibos de agua, luz, gas y más en Pago de servicios de la billetera DiDi con DiDi Card. No retiros ni MSI; reembolso revierte.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Mis beneficios: cashback general",
+     "pct": 2,
+     "comercio": "Tiempo aire",
+     "categoria": "Tiempo aire",
+     "vigencia": "01 ago 2026 – 28 feb 2027",
+     "condiciones": "Recarga tiempo aire desde la billetera DiDi con DiDi Card. No retiros ni MSI; reembolso revierte.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Mis beneficios: cashback general",
+     "pct": 2,
+     "comercio": "Viajes DiDi",
+     "categoria": "Viajes",
+     "vigencia": "01 ago 2026 – 28 feb 2027",
+     "condiciones": "Selecciona DiDi Card como método de pago en tus viajes. No retiros ni MSI; reembolso revierte.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback en Gasolineras",
+     "pct": null,
+     "comercio": "Oxxo Gas, Petro Seven, Pemex (ejemplos)",
+     "categoria": "Gasolina",
+     "vigencia": "01 ago 2026 – 28 feb 2027",
+     "condiciones": "Gasolineras que acepten Mastercard, físicas o en línea. La captura no muestra el %. No retiros ni MSI; reembolso revierte.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback en Farmacias",
+     "pct": 6,
+     "comercio": "Farmacias del Ahorro, Farmacias Guadalajara, Farmacias Similares (ejemplos)",
+     "categoria": "Farmacias",
+     "vigencia": "01 ago 2026 – 28 feb 2027",
+     "condiciones": "6% hasta $300/mes; categoría cambiable una vez al mes en Mis beneficios. Farmacias que acepten Mastercard. No retiros ni MSI; reembolso revierte.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    }
    ]
   },
   {
@@ -517,13 +584,492 @@
     "Anualidad $199+IVA tras 3 meses"
    ],
    "url": "https://bancoplata.mx",
-   "verificado": "2026-12-26",
+   "verificado": "2026-12-31",
    "fuente": "oficial Banco Plata (folleto) vía comparadores Ya Pásala/Tasamira (dic-2026)",
    "vigencia_promo": "consultar (cashback sin fecha de fin publicada)",
    "etiquetas": [
     "cashback",
     "super",
     "restaurantes"
+   ],
+   "promos": [
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 7,
+     "comercio": "Hoteles.com",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "LEGO",
+     "categoria": "Tiendas para niños",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "Lenovo",
+     "categoria": "Electrónicos y software",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Más Visión",
+     "categoria": "Belleza",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 2,
+     "comercio": "Omio",
+     "categoria": "Boletos de avión",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Ópticas Lux",
+     "categoria": "Servicios médicos",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Pikolinos",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Puma",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 3,
+     "comercio": "Sephora",
+     "categoria": "Belleza",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 8,
+     "comercio": "Shopee",
+     "categoria": "Compras en general",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Stradivarius",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Thrifty",
+     "categoria": "Renta de autos",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 10,
+     "comercio": "Udemy",
+     "categoria": "Educación",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 5,
+     "comercio": "viagogo",
+     "categoria": "Entretenimiento",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Xcaret",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: todas las compras",
+     "pct": 1,
+     "comercio": "Todas las compras",
+     "categoria": "General",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "1% con crédito y 0.5% con cuenta, según captura.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: Súper cashback",
+     "pct": 10,
+     "comercio": "Del Sol y Woolworth",
+     "categoria": "Súper cashback",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "Elige tus categorías del mes en la app Plata.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: Súper cashback",
+     "pct": 10,
+     "comercio": "Nike (en línea)",
+     "categoria": "Súper cashback",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "Elige tus categorías del mes en la app Plata.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: Súper cashback",
+     "pct": 10,
+     "comercio": "iHerb",
+     "categoria": "Súper cashback",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "Elige tus categorías del mes en la app Plata.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: Súper cashback",
+     "pct": 7,
+     "comercio": "Smart Fit (en línea)",
+     "categoria": "Súper cashback",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "Elige tus categorías del mes en la app Plata.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: 10% en todas las tarjetas",
+     "pct": 10,
+     "comercio": "Tiendas para niños",
+     "categoria": "Tiendas para niños",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "En todas las tarjetas, según captura.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Cashback de diciembre: 5% en todas las tarjetas",
+     "pct": 5,
+     "comercio": "Belleza · Cine · Comida rápida · Hogar y reparaciones · Música",
+     "categoria": "Categorías",
+     "vigencia": "Diciembre 2026",
+     "condiciones": "En todas las tarjetas, según captura.",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 30,
+     "comercio": "Coursera",
+     "categoria": "Educación",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 3,
+     "comercio": "Elektra",
+     "categoria": "Hogar y reparaciones",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 3,
+     "comercio": "Emma",
+     "categoria": "Hogar y reparaciones",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 7,
+     "comercio": "Expedia",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Farfetch",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "GetYourGuide",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "GoDaddy",
+     "categoria": "Electrónicos y software",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "Hawkers",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 17,
+     "comercio": "Hostelworld",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "Booking",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 30,
+     "comercio": "Temu",
+     "categoria": "Compras en general",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 1,
+     "comercio": "Volaris",
+     "categoria": "Boletos de avión",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "adidas",
+     "categoria": "Artículos deportivos",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 21,
+     "comercio": "Despegar",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 10,
+     "comercio": "SHEIN",
+     "categoria": "Compras en general",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Coppel",
+     "categoria": "Compras en general",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 12,
+     "comercio": "Airalo",
+     "categoria": "Internet",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 68,
+     "comercio": "DAZN",
+     "categoria": "Suscripciones",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Pandora",
+     "categoria": "Joyería",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 5,
+     "comercio": "Lacoste",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 5,
+     "comercio": "AliExpress",
+     "categoria": "Compras en general",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 7,
+     "comercio": "Vrbo",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 3,
+     "comercio": "American Eagle",
+     "categoria": "Ropa",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 5,
+     "comercio": "HP",
+     "categoria": "Electrónicos y software",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 34,
+     "comercio": "NordVPN",
+     "categoria": "Electrónicos y software",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 6,
+     "comercio": "StubHub",
+     "categoria": "Entretenimiento",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 1,
+     "comercio": "The Home Depot",
+     "categoria": "Hogar y reparaciones",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 1,
+     "comercio": "Aeromexico",
+     "categoria": "Boletos de avión",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 4,
+     "comercio": "Agoda",
+     "categoria": "Viajes",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 3,
+     "comercio": "Amazon Prime",
+     "categoria": "Suscripciones",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    },
+    {
+     "titulo": "Comercios con cashback vía link",
+     "pct": 10,
+     "comercio": "Check My Body Health",
+     "categoria": "Artículos deportivos",
+     "vigencia": "Vigente en captura 31 dic 2026; revisa en la app Plata",
+     "condiciones": "Compra entrando por el link del comercio en la app Plata; sin ese link no se abona el cashback (términos Cashback de Socios, Banco Plata).",
+     "fuente": "Captura de Jose 31 dic 2026"
+    }
    ]
   },
   {

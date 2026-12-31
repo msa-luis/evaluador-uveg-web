@@ -153,7 +153,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-29o</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31a</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -209,8 +209,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261229o"></script>
-<script src="app.js?v=20261229o"></script>
+<script src="config.js?v=20261231a"></script>
+<script src="app.js?v=20261231a"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -568,8 +568,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261229o", { cache: "no-store" }).then(r => r.json()),
-      fetch("tarjetas.json?v=20261229o", { cache: "no-store" }).then(r => r.json()),
+      fetch("catalogo.json?v=20261231a", { cache: "no-store" }).then(r => r.json()),
+      fetch("tarjetas.json?v=20261231a", { cache: "no-store" }).then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -659,6 +659,7 @@ function tarjetaCreditoWeb(t) {
     + "\nCAT: " + (t.cat_texto || "consultar")
     + "\nIngreso mínimo: " + (t.ingreso_minimo_texto || "consultar");
   if (t.condiciones) detalle += "\nCondiciones: " + t.condiciones;
+  for (const x of t.promos || []) detalle += "\n🎁 " + (x.pct==null?"cashback":pct(x.pct)) + " " + x.comercio + " (" + x.categoria + ") · " + x.vigencia;
   if (t.vigencia_promo) detalle += "\nVigencia promo: " + t.vigencia_promo;
   if (t.pros && t.pros.length) detalle += "\n👍 " + t.pros.join(" · ");
   if (t.contras && t.contras.length) detalle += "\n👎 " + t.contras.join(" · ");
@@ -922,6 +923,42 @@ function vistaInvertir(cont) {
 }
 
 /* ---------- Tarjetas: calculadora + catálogo ---------- */
+
+function seccionPromosWeb(cont) {
+  tituloSeccion(cont, "🎁 Promos de tus capturas · 31 dic 2026",
+    "Plata vía link y diciembre, Stori Pro Constante y DiDi Card. Busca por comercio o categoría.");
+  const buscar = document.createElement("input"); buscar.className = "buscar";
+  buscar.placeholder = "Buscar comercio: Temu, DAZN, Walmart, farmacias…";
+  cont.appendChild(buscar);
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  cont.appendChild(rej);
+  const pintar = () => {
+    rej.innerHTML = "";
+    const q = buscar.value.trim().toLowerCase();
+    const filas = [];
+    for (const t of tarjetasCat.tarjetas) for (const x of t.promos || []) {
+      const todo = (t.nombre+" "+x.titulo+" "+x.comercio+" "+x.categoria).toLowerCase();
+      if (!q || todo.includes(q)) filas.push([t,x]);
+    }
+    filas.sort((a,b) => (b[1].pct==null?-1:b[1].pct) - (a[1].pct==null?-1:a[1].pct));
+    const nota = document.createElement("p"); nota.className = "suave";
+    nota.textContent = filas.length + " promos · mayor % primero";
+    rej.appendChild(nota);
+    for (const [t,x] of filas) {
+      const d = document.createElement("div"); d.className = "registro";
+      d.innerHTML = '<div class="cab"><span class="nombre">' + esc(x.comercio)
+        + '</span><span class="tasa">' + esc(x.pct==null?"cashback":pct(x.pct)) + '</span></div>'
+        + '<div class="campos"><div class="campo"><span class="k">' + esc(t.nombre+" · "+x.categoria)
+        + '</span></div></div><div class="detalle-cat">' + esc(x.titulo+"\nVigencia: "+x.vigencia+"\n"+x.condiciones+"\nFuente: "+x.fuente) + "</div>";
+      rej.appendChild(d);
+    }
+    if (!filas.length) rej.innerHTML += '<p class="suave">Ninguna promo con esa búsqueda.</p>';
+  };
+  buscar.onchange = pintar;
+  buscar.onkeydown = e => { if (e.key === "Enter") pintar(); };
+  pintar();
+}
+
 function vistaTarjetas(cont) {
   tituloSeccion(cont, "💳 Tarjetas: meses sin intereses y cashback",
     tarjetasCat ? "Promociones verificadas el " + tarjetasCat.fecha
@@ -930,6 +967,7 @@ function vistaTarjetas(cont) {
   cont.appendChild(bannerMejorTarjeta());
   cont.appendChild(listaTarjetasOrdenadas());
   if (!tarjetasCat) return;
+  seccionPromosWeb(cont);
   const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
   tarjeta.innerHTML = "<h3 style=\"margin-top:0\">🧮 ¿Qué tarjeta conviene para esta compra?</h3>"
     + '<label class="suave">Monto de la compra ($)</label>'
@@ -971,7 +1009,7 @@ function vistaTarjetas(cont) {
   cont.appendChild(resultados);
 
   const buscar = document.createElement("input"); buscar.className = "buscar";
-  buscar.placeholder = "Buscar: DiDi, Klar, Stori, Ualá, HSBC…";
+  buscar.placeholder = "Buscar tarjeta o comercio: Temu, Walmart, DiDi…";
   buscar.value = busquedaTar;
   cont.appendChild(buscar);
   cont.appendChild(chips(
@@ -985,7 +1023,7 @@ function vistaTarjetas(cont) {
     const q = buscar.value.trim().toLowerCase();
     const vis = tarjetasCat.tarjetas.filter(t =>
       (filtroTarjetas === "todas" || (t.etiquetas || []).includes(filtroTarjetas))
-      && (!q || (t.nombre + " " + t.emisor).toLowerCase().includes(q)))
+      && (!q || (t.nombre + " " + t.emisor + " " + (t.promos||[]).map(x=>x.comercio+" "+x.categoria+" "+x.titulo).join(" ")).toLowerCase().includes(q)))
       .sort((a, b) => mejorPctTar(b) - mejorPctTar(a));
     const nota = document.createElement("p"); nota.className = "suave";
     nota.textContent = vis.length + " tarjetas";
