@@ -40,7 +40,6 @@
   .btn-tema{background:transparent;border:1px solid #2c6b45;color:#eaf5ec;
     border-radius:999px;padding:6px 12px;font-size:13px}
   /* ---------- franja amarillo/rojo ---------- */
-  #franja{max-width:1280px;margin:8px auto 0;padding:0 12px}
   .urgente{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
     border-radius:12px;padding:9px 12px;margin:6px 0;font-size:15px;
     background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
@@ -148,19 +147,69 @@
   details.registro summary{cursor:pointer;list-style:none}
   details.registro .detalle-cat{margin-top:10px;color:var(--suave);font-size:14px;line-height:1.5;white-space:pre-line}
   .tasa{color:var(--verde);font-weight:800;font-size:18px;white-space:nowrap}
+
+  /* ---------- Compras y semaforo de minimo ---------- */
+  .campo-editor select,.campo-editor textarea{width:100%;font-size:17px;
+    padding:13px 14px;border-radius:12px;border:1px solid var(--borde);
+    background:var(--fondo2);color:var(--texto)}
+  .captura textarea{width:100%;font-size:17px;padding:13px 14px;
+    border-radius:12px;border:1px solid var(--borde);
+    background:var(--fondo2);color:var(--texto);min-height:64px}
+  .botoncitos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+  @media(min-width:760px){.botoncitos{grid-template-columns:repeat(3,1fr)}}
+  .botoncito{background:var(--tarjeta);border:1px solid var(--borde);
+    border-radius:14px;padding:10px;text-align:left;color:var(--texto);width:100%}
+  .botoncito.activa{border-color:var(--oro);box-shadow:inset 0 0 0 1px var(--oro)}
+  .botoncito .nombre{font-weight:700;font-size:15px}
+  .botoncito .dato{font-size:13px;color:var(--suave);margin-top:2px}
+  .semaforo{display:flex;align-items:center;gap:7px;font-size:14px;margin-top:6px}
+  .semaforo .falta{color:var(--suave)}
+  .btn-minimo{background:transparent;border:1px solid var(--borde);
+    color:var(--verde);border-radius:999px;padding:5px 11px;font-size:13px;
+    font-weight:700;margin-top:7px}
+  .acciones-compra{display:flex;gap:8px;margin-top:10px}
+  .acciones-compra button{flex:1}
+  .btn-borrar{background:transparent;border:1px solid var(--rojo);
+    color:var(--rojo);border-radius:12px;padding:10px 14px;font-weight:700}
+
+  /* franja compacta mero arriba, en todas las paginas */
+  #franja{max-width:1280px;margin:6px auto 0;padding:0}
+  .franja-compacta{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .franja-compacta button{display:flex;align-items:center;gap:6px;
+    min-width:0;text-align:left;background:rgba(255,255,255,.08);
+    border:1px solid #2c6b45;color:#eaf5ec;border-radius:10px;
+    padding:5px 8px;font-size:12px;line-height:1.3}
+  .franja-compacta button b{white-space:nowrap}
+  .franja-compacta .detalle{min-width:0;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;color:#cfe3d4}
+  .franja-compacta .punto{width:10px;height:10px}
+  /* Inicio: mitad Pagos por realizar, mitad Compras por realizar */
+  .mitades{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    align-items:stretch;margin:10px 0}
+  .mitad{background:var(--tarjeta);border:1px solid var(--borde);
+    border-radius:16px;padding:12px;min-width:0;height:100%}
+  .mitad h3{margin:0 0 8px;font-size:16px}
+  .mitad .fila-mitad{display:flex;align-items:center;gap:7px;width:100%;
+    text-align:left;background:transparent;border:0;color:var(--texto);
+    padding:7px 2px;font-size:13px;line-height:1.35;min-width:0}
+  .mitad .fila-mitad .nombre{font-weight:700;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mitad .fila-mitad .monto{margin-left:auto;color:var(--oro);
+    font-weight:800;white-space:nowrap}
+  .mitad .fila-mitad .sub{color:var(--suave);font-size:12px}
+  .mitad .ver-todas{width:100%;margin-top:8px}
 </style>
 </head>
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31a</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31c</span></h1>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
   <p class="subtitulo">Mi dinero · GBM · dónde invertir · tarjetas</p>
+  <div id="franja"></div>
 </header>
-
-<div id="franja"></div>
 
 <main>
   <section id="panel-entrar" class="tarjeta">
@@ -209,8 +258,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261231a"></script>
-<script src="app.js?v=20261231a"></script>
+<script src="config.js?v=20261231c"></script>
+<script src="app.js?v=20261231c"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -225,6 +274,10 @@ let modoLocal = false, bytesLocales = null, nombreLocal = "INV_IA_LM.xlsx";
 let archivoNombre = localStorage.getItem("misInversionesArchivoNombre") || "",
     archivoFecha = "", archivoDuplicados = 0, esDeLaApp = null, busqueda = "";
 let clienteGoogle = null, pendienteSubir = false, guardandoAhora = false;
+let compras = [], comprasAplicadas = [], opsPendientes = [], minimos = {};
+let msi = [], msiAplicadas = [];
+let filtroCompraTarjeta = "", minimosPendientes = false, minimosVersion = 0;
+let capturaTexto = "";
 
 const adaptadorDrive = {
   async bajar() {
@@ -383,14 +436,129 @@ function pagos() {
     const pago = valorActual("PAGOS", "D" + r.fila);
     const corte = valorActual("PAGOS", "E" + r.fila);
     if (!monto || monto.t !== "n") continue;
-    lista.push({ fila: r.fila, nombre: r.nombre, monto: monto.v,
+    const delta = deltaPendienteTarjeta(r.nombre);
+    const deuda = redondearCentavos(monto.v + delta);
+    lista.push({ fila: r.fila, nombre: r.nombre, monto: deuda,
+      montoBase: monto.v, deltaPendiente: delta,
       pago: pago && pago.t === "n" ? pago.v : null,
       corte: corte && corte.t === "n" ? corte.v : null,
-      pagado: monto.v === 0 });
+      pagado: deuda === 0 });
   }
   return lista.sort((a, b) =>
     (a.pagado - b.pagado) || ((a.pago || 1e9) - (b.pago || 1e9)));
 }
+/* ---------- Compras: estado local y semaforo ---------- */
+function nombresPagos() {
+  const hoja = libro && libro.hojas.find(h => h.nombre === "PAGOS");
+  if (!hoja) return [];
+  return estructura(hoja).registros.map(r => r.nombre)
+    .filter(n => n && !/^Renglón \d+$/.test(n));
+}
+function deltaPendienteTarjeta(nombre) {
+  let delta = 0;
+  for (const op of opsPendientes)
+    for (const ajuste of op.ajustes || [])
+      if (ajuste.tarjeta === nombre) delta += ajuste.delta;
+  return redondearCentavos(delta);
+}
+function infoMinimo(p) {
+  const nombres = nombresPagos();
+  const gastadoTotal = totalComprasDe(p.nombre, compras, nombres);
+  const reg = minimoDeTarjeta(p.nombre, minimos);
+  const avance = avanceMinimo(p.nombre, compras, reg, new Date(), nombres);
+  const sem = semaforoMinimo(avance.gastado, reg ? reg.minimo : 0,
+    avance.diasRestantes);
+  return { gastado: avance.gastado, gastadoTotal,
+    minimo: reg ? reg.minimo : 0, diaLimite: reg ? reg.diaLimite : null,
+    diaInicio: avance.diaInicio, periodoInicio: avance.periodoInicio,
+    fechaLimite: avance.fechaLimite, diasLimite: avance.diasRestantes,
+    semilla: !!(reg && reg.semilla), duda: !!(reg && reg.duda), ...sem };
+}
+function textoSemaforo(info) {
+  if (!info.minimo)
+    return "⚪ Gastado " + dinero(info.gastadoTotal != null
+      ? info.gastadoTotal : info.gastado) + " · sin mínimo";
+  const icono = info.nivel === "rojo" ? "🔴"
+    : info.nivel === "amarillo" ? "🟡" : "🟢";
+  const fecha = info.fechaLimite
+    ? " · desde " + fechaIsoBonita(info.periodoInicio)
+      + " · fecha límite " + fechaIsoBonita(info.fechaLimite)
+      + (info.diasLimite === 0 ? " (hoy)"
+        : info.diasLimite === 1 ? " (mañana)"
+        : " (en " + info.diasLimite + " días)")
+    : "";
+  const duda = info.duda ? " · ⚠️ monto en duda, editable" : "";
+  if (info.logrado)
+    return icono + " Mínimo logrado: gastado " + dinero(info.gastado)
+      + " de " + dinero(info.minimo) + fecha + duda;
+  return icono + " Gastado " + dinero(info.gastado) + " de "
+    + dinero(info.minimo) + " mínimo · faltan " + dinero(info.falta)
+    + fecha + duda;
+}
+function lineaSemaforo(p) {
+  const info = infoMinimo(p);
+  const d = document.createElement("div"); d.className = "semaforo";
+  d.innerHTML = '<span class="punto '
+    + (info.nivel === "gris" ? "gris" : info.nivel) + '"></span><span>'
+    + esc(textoSemaforo(info)) + "</span>";
+  return d;
+}
+// Solo tarjetas con minimo: avance, meta y lo que falta en total.
+function resumenMeta() {
+  const conMinimo = pagos().map(p => ({ p, info: infoMinimo(p) }))
+    .filter(x => x.info.minimo > 0);
+  const gastado = conMinimo.reduce((a, x) => a + x.info.gastado, 0);
+  const meta = conMinimo.reduce((a, x) => a + x.info.minimo, 0);
+  const falta = conMinimo.reduce((a, x) => a + (x.info.falta || 0), 0);
+  const nivel = conMinimo.some(x => x.info.nivel === "rojo") ? "rojo"
+    : conMinimo.some(x => x.info.nivel === "amarillo") ? "amarillo"
+    : conMinimo.length ? "verde" : "gris";
+  return { conMinimo, gastado: redondearCentavos(gastado),
+    meta: redondearCentavos(meta), falta: redondearCentavos(falta), nivel,
+    faltan: conMinimo.filter(x => x.info.falta > 0).length,
+    logradas: conMinimo.filter(x => x.info.logrado).length };
+}
+function comprasPorRealizar() {
+  return resumenMeta().conMinimo
+    .map(x => ({ ...x, nombre: x.p.nombre, dias: diasQueGana(x.p),
+      falta: x.info.falta, nivel: x.info.nivel,
+      diasLimite: x.info.diasLimite }))
+    .sort((a, b) => {
+      const grupo = x => x.falta > 0 ? (x.nivel === "rojo" ? 0 : 1) : 2;
+      if (grupo(a) !== grupo(b)) return grupo(a) - grupo(b);
+      const da = a.diasLimite == null ? 999 : a.diasLimite;
+      const db = b.diasLimite == null ? 999 : b.diasLimite;
+      return da - db;
+    });
+}
+function minimosParaGuardar() {
+  const salida = { ...minimos };
+  for (const nombre of nombresPagos()) {
+    const reg = minimoDeTarjeta(nombre, salida);
+    if (reg && reg.semilla && !(nombre in salida))
+      salida[nombre] = { minimo: reg.minimo, diaInicio: reg.diaInicio,
+        diaLimite: reg.diaLimite, cuando: 0, equipo: "semilla",
+        ...(reg.duda ? { duda: true } : {}) };
+  }
+  return salida;
+}
+function hayPendientes() {
+  return Object.keys(ediciones).length + opsPendientes.length
+    + (minimosPendientes ? 1 : 0);
+}
+function sincronizarEstadoCompras(r, opsSnapshot, minimosVersionSnapshot) {
+  if (!r) return;
+  if (r.compras) compras = r.compras;
+  if (r.comprasAplicadas) comprasAplicadas = r.comprasAplicadas;
+  if (r.minimos) minimos = r.minimos;
+  if (r.msi) msi = conSemillaMsi(r.msi);
+  if (r.msiAplicadas) msiAplicadas = fusionarAplicadas(
+    r.msiAplicadas, msiSemillaAplicadas());
+  const ids = new Set((opsSnapshot || []).map(op => op.opId));
+  opsPendientes = opsPendientes.filter(op => !ids.has(op.opId));
+  if (minimosVersion === minimosVersionSnapshot) minimosPendientes = false;
+}
+
 /* Mejor tarjeta para comprar hoy: con sus fechas tal cual.
    Dias que gana = hasta el pago del ciclo donde cae la compra de
    hoy (corte recien pasado = mas dias). No se mueve ninguna fecha. */
@@ -419,13 +587,23 @@ function diasQueGana(p) {
   return Math.round((pago - Date.UTC(hoy.getFullYear(), hoy.getMonth(),
     hoy.getDate())) / 86400000);
 }
+function tarjetasParaComprar() {
+  return pagos().map(p => {
+    const info = infoMinimo(p);
+    return { p, nombre: p.nombre, dias: diasQueGana(p),
+      gastado: info.gastado, minimo: info.minimo, falta: info.falta || 0,
+      nivel: info.nivel, diasLimite: info.diasLimite, info };
+  });
+}
 function mejorTarjetaHoy() {
-  let mejor = null, mejorDias = -1;
-  for (const p of pagos()) {
-    const d = diasQueGana(p);
-    if (d > mejorDias) { mejorDias = d; mejor = p; }
-  }
-  return mejor ? { p: mejor, dias: mejorDias } : null;
+  const lista = tarjetasParaComprar().filter(x => x.dias >= 0);
+  if (!lista.length) return null;
+  const porDias = lista.slice().sort((a, b) => b.dias - a.dias)[0];
+  const mejor = ordenarTarjetasParaComprar(lista)[0];
+  return { p: mejor.p, dias: mejor.dias, info: mejor.info,
+    faltaMinimo: mejor.info.falta > 0,
+    porMinimo: mejor.info.falta > 0 && porDias.nombre !== mejor.nombre
+      ? porDias : null };
 }
 function bannerMejorTarjeta() {
   const d = document.createElement("div"); d.className = "tarjeta";
@@ -441,6 +619,14 @@ function bannerMejorTarjeta() {
     + "<p><b>Con " + esc(m.p.nombre) + " puedes hacer un pago hoy y "
     + "se te va a cobrar en " + m.dias + " días (fecha de pago: "
     + fechaBonita(m.p.pago) + ").</b></p>"
+    + (m.porMinimo
+        ? '<p>🎯 Aunque ' + esc(m.porMinimo.nombre)
+          + " gana más días, a " + esc(m.p.nombre)
+          + " le falta su mínimo y su fecha está más cerca.</p>" : "")
+    + (m.faltaMinimo
+        ? '<p>🎯 <b>Te falta su mínimo:</b> '
+          + esc(textoSemaforo(m.info)) + "</p>"
+        : '<p class="suave">' + esc(textoSemaforo(m.info)) + "</p>")
     + '<p class="suave">Tu corte: ' + fechaBonita(m.p.corte)
     + " · Tu pago: " + fechaBonita(m.p.pago)
     + " (tal cual las pusiste)</p>";
@@ -453,13 +639,14 @@ function listaTarjetasOrdenadas() {
   const d = document.createElement("div"); d.className = "tarjeta";
   let html = "<h3 style=\"margin-top:0\">💳 Tus tarjetas para comprar "
     + "hoy, de mejor a peor</h3>";
-  const lista = pagos().slice()
-    .sort((a, b) => diasQueGana(b) - diasQueGana(a));
+  const lista = ordenarTarjetasParaComprar(tarjetasParaComprar())
+    .map(x => x.p);
   if (!lista.length)
     html += '<p class="suave">Entra con tu Google y elige tu Excel '
       + "para ver tus tarjetas ordenadas.</p>";
   lista.forEach((p, i) => {
     const dias = diasQueGana(p);
+    const info = infoMinimo(p);
     html += "<p" + (i === 0 ? ' style="font-weight:700"' : "")
       + ">" + (i + 1) + ". " + esc(p.nombre)
       + (dias >= 0
@@ -467,7 +654,10 @@ function listaTarjetasOrdenadas() {
             + fechaBonita(p.pago) + ")"
           : " — pon tu corte y pago")
       + (p.corte !== null ? " · corte " + fechaBonita(p.corte) : "")
-      + "</p>";
+      + (info.falta > 0 ? " · 🎯 faltan " + dinero(info.falta)
+          + " de mínimo" : info.minimo ? " · ✅ mínimo logrado" : "")
+      + "<br><span class=\"suave\">" + esc(textoSemaforo(info))
+      + " · deuda " + dinero(p.monto) + "</span></p>";
   });
   d.innerHTML = html;
   return d;
@@ -488,23 +678,46 @@ function textoDias(p) {
   return "Faltan " + d + " días";
 }
 
-/* ---------- franja amarillo/rojo arriba, como la app ---------- */
+/* ---------- franja compacta mero arriba, en todas las paginas ----------
+   A un ladito: pagos pendientes | gastos realizados y lo que falta
+   de la meta (solo tarjetas con minimo). Tocar pagos va a Pagos;
+   tocar la meta va a Compras. */
 function pintarFranja() {
   const cont = $("franja"); cont.innerHTML = "";
   if (!libro) return;
-  for (const p of pagos()) {
-    const nivel = nivelPago(p);
-    if (nivel !== "rojo" && nivel !== "amarillo") continue;
-    const b = document.createElement("button");
-    b.className = "urgente " + nivel; b.type = "button";
-    b.innerHTML = '<span class="punto ' + nivel + '"></span><span><b>'
-      + esc(p.nombre) + "</b> · " + esc(textoDias(p))
-      + (p.pago !== null ? " · pago " + fechaBonita(p.pago) : "")
-      + '</span><span class="monto">' + dinero(p.monto) + "</span>";
-    b.onclick = () => { modulo = "midinero"; subMi = "PAGOS"; vistaActual = "PAGOS"; pintarTodo();
-      setTimeout(() => abrirEditor("PAGOS", p.fila), 60); };
-    cont.appendChild(b);
-  }
+  const pendientes = pagos().filter(p => !p.pagado);
+  const deuda = pendientes.reduce((a, p) => a + p.monto, 0);
+  const nivelPagos = pendientes.some(p => nivelPago(p) === "rojo") ? "rojo"
+    : pendientes.some(p => nivelPago(p) === "amarillo") ? "amarillo"
+    : pendientes.length ? "verde" : "gris";
+  const proximo = pendientes[0];
+  const meta = resumenMeta();
+  const fila = document.createElement("div");
+  fila.className = "franja-compacta";
+  const btnPagos = document.createElement("button");
+  btnPagos.type = "button";
+  btnPagos.innerHTML = '<span class="punto ' + nivelPagos + '"></span>'
+    + "<b>🧾 Pagos " + pendientes.length + "</b>"
+    + '<span class="detalle">' + dinero(deuda)
+    + (proximo ? " · " + esc(proximo.nombre) + " "
+        + esc(textoDias(proximo).toLowerCase()) : " · al día")
+    + "</span>";
+  btnPagos.onclick = () => irA("PAGOS");
+  const btnMeta = document.createElement("button");
+  btnMeta.type = "button";
+  btnMeta.innerHTML = '<span class="punto ' + meta.nivel + '"></span>'
+    + "<b>🛒 Meta " + dinero(meta.gastado) + "</b>"
+    + '<span class="detalle">'
+    + (meta.meta ? "de " + dinero(meta.meta) + " · "
+        + (meta.falta > 0 ? "faltan " + dinero(meta.falta)
+            : "lograda ✅")
+        : "sin mínimos")
+    + "</span>";
+  btnMeta.onclick = () => { modulo = "compras"; pintarTodo();
+    window.scrollTo(0, 0); };
+  fila.appendChild(btnPagos);
+  fila.appendChild(btnMeta);
+  cont.appendChild(fila);
 }
 
 /* ---------- Resumen igualito a Mi dinero de la app ----------
@@ -568,8 +781,8 @@ function rejillaKpis() {
 async function cargarCatalogos() {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261231a", { cache: "no-store" }).then(r => r.json()),
-      fetch("tarjetas.json?v=20261231a", { cache: "no-store" }).then(r => r.json()),
+      fetch("catalogo.json?v=20261231c", { cache: "no-store" }).then(r => r.json()),
+      fetch("tarjetas.json?v=20261231c", { cache: "no-store" }).then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -691,6 +904,68 @@ function tituloSeccion(cont, texto, sub) {
     p.textContent = sub; cont.appendChild(p); }
 }
 
+/* Inicio en dos mitades del mismo tamano: Pagos por realizar |
+   Compras por realizar (minimos que faltan). Tocar una compra
+   manda a Compras filtrada por esa tarjeta. */
+function mitadesInicio() {
+  const fila = document.createElement("div"); fila.className = "mitades";
+  const pendientes = pagos().filter(p => !p.pagado);
+  const mitadPagos = document.createElement("div"); mitadPagos.className = "mitad";
+  mitadPagos.innerHTML = "<h3>🧾 Pagos por realizar</h3>";
+  for (const p of pendientes.slice(0, 6)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "fila-mitad";
+    b.innerHTML = '<span class="punto ' + nivelPago(p) + '"></span>'
+      + '<span style="min-width:0"><span class="nombre">' + esc(p.nombre)
+      + '</span><br><span class="sub">' + esc(textoDias(p))
+      + (p.pago !== null ? " · " + fechaBonita(p.pago) : "")
+      + '</span></span><span class="monto">' + dinero(p.monto) + "</span>";
+    b.onclick = () => abrirEditor("PAGOS", p.fila);
+    mitadPagos.appendChild(b);
+  }
+  if (!pendientes.length)
+    mitadPagos.innerHTML += '<p class="suave">No tienes pagos pendientes. ✅</p>';
+  const verPagos = document.createElement("button");
+  verPagos.type = "button"; verPagos.className = "secundario ver-todas";
+  verPagos.textContent = "Ver todos los pagos ›";
+  verPagos.onclick = () => irA("PAGOS");
+  mitadPagos.appendChild(verPagos);
+  fila.appendChild(mitadPagos);
+
+  const porRealizar = comprasPorRealizar();
+  const mitadCompras = document.createElement("div");
+  mitadCompras.className = "mitad";
+  mitadCompras.innerHTML = "<h3>🛒 Compras por realizar</h3>";
+  for (const x of porRealizar.slice(0, 6)) {
+    const info = x.info;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "fila-mitad";
+    b.innerHTML = '<span class="punto ' + info.nivel + '"></span>'
+      + '<span style="min-width:0"><span class="nombre">' + esc(x.nombre)
+      + '</span><br><span class="sub">'
+      + (info.logrado ? "✅ mínimo logrado"
+          : "faltan " + dinero(info.falta))
+      + " · " + dinero(info.gastado) + " de " + dinero(info.minimo)
+      + " · desde " + fechaIsoBonita(info.periodoInicio)
+      + " · límite " + fechaIsoBonita(info.fechaLimite)
+      + (info.duda ? " · ⚠️ en duda" : "")
+      + '</span></span><span class="monto">'
+      + (info.logrado ? "✅" : dinero(info.falta)) + "</span>";
+    b.onclick = () => { filtroCompraTarjeta = x.nombre;
+      modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
+    mitadCompras.appendChild(b);
+  }
+  if (!porRealizar.length)
+    mitadCompras.innerHTML += '<p class="suave">Sin mínimos por realizar.</p>';
+  const verCompras = document.createElement("button");
+  verCompras.type = "button"; verCompras.className = "secundario ver-todas";
+  verCompras.textContent = "Ver Compras ›";
+  verCompras.onclick = () => { filtroCompraTarjeta = "";
+    modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); };
+  mitadCompras.appendChild(verCompras);
+  fila.appendChild(mitadCompras);
+  return fila;
+}
 /* ---------- Inicio igualito a la app ---------- */
 function vistaInicio(cont) {
   if (!libro) {
@@ -725,6 +1000,14 @@ function vistaInicio(cont) {
   const defs = [
     ["🧾","Pagos", urg0.length ? urg0.length + " urgente(s)" : "sin urgentes", "#FF7A6E",
       () => irA("PAGOS")],
+    ["🛒","Compras", (() => {
+        const meta = resumenMeta();
+        return meta.falta > 0
+          ? (meta.nivel === "rojo" ? "🔴 faltan " : "🟡 faltan ")
+            + dinero(meta.falta)
+          : "🟢 mínimos logrados";
+      })(), "#F5C542",
+      () => { modulo = "compras"; pintarTodo(); window.scrollTo(0, 0); }],
     ["💰","Inversiones", kpis[0].valor, "#3ECF8E", () => irA("INVERSIONES")],
     ["🏦","SOFIPO", sof0 + " con NICAP", "#E8B84B",
       () => { modulo = "invertir"; subInv = "nicap"; pintarTodo(); window.scrollTo(0,0); }],
@@ -746,16 +1029,10 @@ function vistaInicio(cont) {
     cuad.appendChild(b);
   }
   cont.appendChild(cuad);
+  cont.appendChild(mitadesInicio());
   cont.appendChild(bannerMejorTarjeta());
   cont.appendChild(listaTarjetasOrdenadas());
-
   const pendientes = pagos().filter(p => !p.pagado);
-  tituloSeccion(cont, "⏰ Pagos urgentes",
-    pendientes.length ? "El más urgente primero · toca para corregir" : "");
-  const rej = document.createElement("div"); rej.className = "rejilla";
-  for (const p of pendientes.slice(0, 5)) rej.appendChild(tarjetaPago(p));
-  if (!pendientes.length) rej.innerHTML = '<p class="suave">No tienes pagos pendientes. ✅</p>';
-  cont.appendChild(rej);
 
   if (tarjetasCat) {
     tituloSeccion(cont, "💳 Promociones de tarjetas");
@@ -804,8 +1081,12 @@ function vistaMiDinero(cont) {
   const hojas = ["Resumen"].concat(
     libro.hojas.filter(h => h.nombre !== HOJA_META).map(h => h.nombre));
   cont.appendChild(chips(hojas.map(h => [h,
-    h === "Resumen" ? "🏠 Resumen" : h === "DASHBOARD" ? "📊 Dashboard" : h]),
-    subMi, v => { subMi = v; vistaActual = v; busqueda = ""; pintarTodo();
+    h === "Resumen" ? "🏠 Resumen" : h === "DASHBOARD" ? "📊 Dashboard" : h])
+    .concat([["__compras", "🛒 Compras"]]),
+    subMi, v => {
+      if (v === "__compras") { modulo = "compras"; pintarTodo();
+        window.scrollTo(0, 0); return; }
+      subMi = v; vistaActual = v; busqueda = ""; pintarTodo();
       window.scrollTo(0, 0); }));
   if (subMi === "Resumen") vistaResumen(cont);
   else vistaHoja(cont, subMi);
@@ -1036,11 +1317,590 @@ function vistaTarjetas(cont) {
   pintar();
 }
 
+/* ---------- 🛒 Compras ---------- */
+function fechaIsoBonita(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(iso || "—");
+  const meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  return (+m[3]) + "/" + meses[+m[2] - 1] + "/" + m[1];
+}
+function hoyIso() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+    + "-" + String(d.getDate()).padStart(2, "0");
+}
+function vistaCompras(cont) {
+  tituloSeccion(cont, "🛒 Compras",
+    "Gasto mínimo forzoso mensual por tarjeta: gastado de mínimo, "
+    + "lo que falta y fecha límite. Al guardar una compra cuenta "
+    + "para el avance, se suma sola a Pagos y se sube a tu INV_IA_LM.");
+  if (!libro) {
+    const p = document.createElement("p"); p.className = "suave";
+    p.textContent = "Entra con tu Google y abre tu INV_IA_LM.xlsx "
+      + "para ver y agregar compras.";
+    cont.appendChild(p);
+    return;
+  }
+  const activas = compras.filter(c => !c.borrada);
+  const gastadoTotal = activas.reduce((a, c) => a + (Number(c.cantidad) || 0), 0);
+  const meta = resumenMeta();
+  const resumen = document.createElement("div"); resumen.className = "tarjeta";
+  resumen.innerHTML = "<b>Meta de mínimos: gastado " + dinero(meta.gastado)
+    + " de " + dinero(meta.meta) + "</b> · "
+    + (meta.falta > 0 ? "faltan " + dinero(meta.falta)
+        + " en " + meta.faltan + " tarjeta(s)"
+        : "🟢 mínimos logrados")
+    + "<br>Gastado en compras (total): " + dinero(gastadoTotal)
+    + " · " + activas.length + " compra(s)";
+  cont.appendChild(resumen);
+
+  // Captura rapida: texto dictado pegado o escrito.
+  const captura = document.createElement("div");
+  captura.className = "tarjeta captura";
+  captura.innerHTML = "<h3 style=\"margin-top:0\">🎙 Captura rápida</h3>"
+    + '<p class="suave">Pega tu dictado o escríbelo, por ejemplo: '
+    + "«doscientos cincuenta punto sesenta y cinco pagado con DiDi», "
+    + "«trescientos pesos con DiDi alimentos» o "
+    + "«mínimo Klar dos mil quinientos antes del día uno». "
+    + "Sin fecha, hoy.</p>";
+  const texto = document.createElement("textarea");
+  texto.placeholder = "Escribe o pega aquí tu compra…";
+  texto.value = capturaTexto;
+  texto.oninput = () => { capturaTexto = texto.value; };
+  captura.appendChild(texto);
+  const filaCaptura = document.createElement("div");
+  filaCaptura.className = "acciones-compra";
+  const btnRevisar = document.createElement("button");
+  btnRevisar.type = "button"; btnRevisar.className = "principal";
+  btnRevisar.textContent = "Revisar antes de guardar";
+  btnRevisar.onclick = () => {
+    capturaTexto = texto.value;
+    const r = parsearCapturaRapida(texto.value, nombresPagos());
+    const aviso = r.falta.length
+      ? "No inventé lo que falta: elige " + r.falta.join(" y ")
+        + " en esta vista previa." : "";
+    if (r.tipo === "minimo")
+      abrirEditorMinimo(r.tarjeta, r.cantidad, aviso,
+        { diaLimite: r.diaLimite, diaInicio: r.diaInicio });
+    else
+      abrirEditorCompra(null, r, "Revisa tu compra", aviso);
+  };
+  filaCaptura.appendChild(btnRevisar);
+  const Reconocimiento = window.SpeechRecognition
+    || window.webkitSpeechRecognition;
+  if (Reconocimiento) {
+    const btnVoz = document.createElement("button");
+    btnVoz.type = "button"; btnVoz.className = "secundario";
+    btnVoz.textContent = "🎤 Dictar";
+    btnVoz.onclick = () => {
+      const rec = new Reconocimiento();
+      rec.lang = "es-MX"; rec.interimResults = false;
+      rec.onresult = ev => {
+        texto.value = ev.results[0][0].transcript;
+        capturaTexto = texto.value;
+        btnRevisar.click();
+      };
+      rec.onerror = () => estado("No se pudo dictar; pega o escribe el texto.");
+      rec.start();
+      estado("Escuchando… di tu compra.");
+    };
+    filaCaptura.appendChild(btnVoz);
+  }
+  captura.appendChild(filaCaptura);
+  cont.appendChild(captura);
+
+  const btnAgregar = document.createElement("button");
+  btnAgregar.type = "button"; btnAgregar.className = "principal";
+  btnAgregar.textContent = "➕ Agregar compra";
+  btnAgregar.onclick = () => abrirEditorCompra(null,
+    { tarjeta: filtroCompraTarjeta, cantidad: null, concepto: "",
+      fecha: hoyIso() }, "Agregar compra", "");
+  cont.appendChild(btnAgregar);
+
+  // Botoncitos por tarjeta de PAGOS: total compras, deuda y semaforo.
+  tituloSeccion(cont, "💳 Por tarjeta",
+    "Toca una para ver solo sus compras. 🟢 mínimo logrado · "
+    + "🟡 en camino · 🔴 falta y la fecha límite está cerca.");
+  const botoncitos = document.createElement("div");
+  botoncitos.className = "botoncitos";
+  const btnTodas = document.createElement("button");
+  btnTodas.type = "button";
+  btnTodas.className = "botoncito" + (!filtroCompraTarjeta ? " activa" : "");
+  btnTodas.innerHTML = '<div class="nombre">🛒 Todas</div>'
+    + '<div class="dato">Gastado ' + dinero(gastadoTotal) + "</div>"
+    + '<div class="dato">' + activas.length + " compra(s)</div>";
+  btnTodas.onclick = () => { filtroCompraTarjeta = ""; pintarTodo(); };
+  botoncitos.appendChild(btnTodas);
+  for (const p of pagos()) {
+    const info = infoMinimo(p);
+    const envoltorio = document.createElement("div");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "botoncito"
+      + (filtroCompraTarjeta === p.nombre ? " activa" : "");
+    b.innerHTML = '<div class="nombre">' + esc(p.nombre) + "</div>"
+      + '<div class="dato">🛒 Compras ' + dinero(info.gastadoTotal)
+      + "</div>"
+      + '<div class="dato">Deuda ' + dinero(p.monto) + "</div>"
+      + (totalMsiDe(p.nombre, msi, nombresPagos()) > 0
+          ? '<div class="dato">🧾 MSI '
+            + dinero(totalMsiDe(p.nombre, msi, nombresPagos()))
+            + "/mes</div>" : "");
+    b.appendChild(lineaSemaforo(p));
+    b.onclick = () => {
+      filtroCompraTarjeta = filtroCompraTarjeta === p.nombre ? "" : p.nombre;
+      pintarTodo();
+    };
+    envoltorio.appendChild(b);
+    const btnMinimo = document.createElement("button");
+    btnMinimo.type = "button"; btnMinimo.className = "btn-minimo";
+    btnMinimo.textContent = info.minimo
+      ? "✎ Mínimo " + dinero(info.minimo) : "✎ Poner mínimo";
+    btnMinimo.onclick = () => abrirEditorMinimo(p.nombre);
+    envoltorio.appendChild(btnMinimo);
+    botoncitos.appendChild(envoltorio);
+  }
+  cont.appendChild(botoncitos);
+
+  seccionMsi(cont);
+
+  // Lista de compras (filtrada si tocaste una tarjeta).
+  const nombres = nombresPagos();
+  const visibles = activas.filter(c => !filtroCompraTarjeta
+      || c.tarjeta === filtroCompraTarjeta
+      || (coincidenNombresTarjeta(c.tarjeta, filtroCompraTarjeta)
+          && !nombres.includes(c.tarjeta)))
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))
+      || (b.cuando || 0) - (a.cuando || 0));
+  tituloSeccion(cont,
+    filtroCompraTarjeta ? "🧾 Compras con " + filtroCompraTarjeta
+      : "🧾 Todas tus compras",
+    visibles.length + " compra(s) · "
+    + dinero(visibles.reduce((a, c) => a + (Number(c.cantidad) || 0), 0)));
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  for (const c of visibles) {
+    const d = document.createElement("div"); d.className = "registro";
+    d.innerHTML = '<div class="cab"><span class="nombre">'
+      + esc(c.concepto || "Compra") + '</span><span class="monto">'
+      + dinero(c.cantidad) + "</span></div>"
+      + '<div class="campos">'
+      + '<div class="campo"><span class="k">Fecha</span><span>'
+      + esc(fechaIsoBonita(c.fecha)) + "</span></div>"
+      + '<div class="campo"><span class="k">Tarjeta</span><span>'
+      + esc(c.tarjeta) + "</span></div></div>";
+    const acciones = document.createElement("div");
+    acciones.className = "acciones-compra";
+    const btnEditar = document.createElement("button");
+    btnEditar.type = "button"; btnEditar.className = "secundario";
+    btnEditar.textContent = "✎ Editar";
+    btnEditar.onclick = () => abrirEditorCompra(c, c, "Editar compra", "");
+    const btnBorrar = document.createElement("button");
+    btnBorrar.type = "button"; btnBorrar.className = "btn-borrar";
+    btnBorrar.textContent = "🗑 Borrar";
+    btnBorrar.onclick = () => {
+      if (!confirm("¿Borrar esta compra de " + dinero(c.cantidad)
+          + " con " + c.tarjeta + " (" + (c.concepto || "Compra")
+          + ", " + fechaIsoBonita(c.fecha)
+          + ")? Se restará de Pagos y se subirá a tu Drive.")) return;
+      const r = borrarCompra(c);
+      compras = compras.map(x => x.id === c.id ? r.compra : x);
+      opsPendientes.push(r.op);
+      pintarTodo();
+      guardarAhora();
+    };
+    acciones.appendChild(btnEditar);
+    acciones.appendChild(btnBorrar);
+    d.appendChild(acciones);
+    rej.appendChild(d);
+  }
+  if (!visibles.length)
+    rej.innerHTML = '<p class="suave">Todavía no hay compras aquí. '
+      + "Agrega la primera con captura rápida o con ➕ Agregar compra.</p>";
+  cont.appendChild(rej);
+}
+
+function campoEditorCompra(ed, etiqueta, control) {
+  const div = document.createElement("div"); div.className = "campo-editor";
+  const lab = document.createElement("label"); lab.textContent = etiqueta;
+  div.appendChild(lab);
+  div.appendChild(control);
+  ed.appendChild(div);
+  return control;
+}
+function selectTarjetas(valorActual) {
+  const sel = document.createElement("select");
+  const nombres = nombresPagos();
+  if (valorActual && !nombres.includes(valorActual)) nombres.unshift(valorActual);
+  sel.innerHTML = '<option value="">Elige la tarjeta…</option>'
+    + nombres.map(n => '<option value="' + esc(n) + '"'
+      + (n === valorActual ? " selected" : "") + ">" + esc(n)
+      + "</option>").join("");
+  sel.value = valorActual || "";
+  return sel;
+}
+function seccionMsi(cont) {
+  tituloSeccion(cont, "🧾 Meses sin intereses (MSI)",
+    "Tus MSI llegan de tu archivo de Drive (la precarga va en la "
+    + "app). Esa mensualidad ya está en tu deuda de Pagos: no se suma otra "
+    + "vez; si editas o borras uno, solo se ajusta la diferencia. "
+    + "Al guardar un MSI nuevo se suma solo su mensualidad de "
+    + "este ciclo a Pagos, una vez; no el total.");
+  const btnAgregar = document.createElement("button");
+  btnAgregar.type = "button"; btnAgregar.className = "principal";
+  btnAgregar.textContent = "➕ Agregar MSI";
+  btnAgregar.onclick = () => abrirEditorMsi(null,
+    { tarjeta: filtroCompraTarjeta, concepto: "", total: null, meses: null,
+      mensualidad: null, mesesFaltantes: null, fecha: hoyIso() },
+    "Agregar MSI");
+  cont.appendChild(btnAgregar);
+  const nombres = nombresPagos();
+  const visibles = msi.filter(m => !m.borrada
+      && (!filtroCompraTarjeta || m.tarjeta === filtroCompraTarjeta
+        || (coincidenNombresTarjeta(m.tarjeta, filtroCompraTarjeta)
+            && !nombres.includes(m.tarjeta))))
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))
+      || (b.cuando || 0) - (a.cuando || 0));
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  for (const m of visibles) {
+    const d = document.createElement("div"); d.className = "registro";
+    d.innerHTML = '<div class="cab"><span class="nombre">'
+      + esc(m.concepto || "MSI") + '</span><span class="monto">'
+      + dinero(m.mensualidad) + "/mes</span></div>"
+      + '<div class="campos">'
+      + '<div class="campo"><span class="k">Tarjeta</span><span>'
+      + esc(m.tarjeta) + "</span></div>"
+      + '<div class="campo"><span class="k">Total</span><span>'
+      + dinero(m.total) + " a " + m.meses + " meses</span></div>"
+      + '<div class="campo"><span class="k">Mensualidad</span><span>'
+      + dinero(m.mensualidad) + "</span></div>"
+      + '<div class="campo"><span class="k">Meses faltantes</span><span>'
+      + m.mesesFaltantes + "</span></div>"
+      + '<div class="campo"><span class="k">Fecha</span><span>'
+      + esc(fechaIsoBonita(m.fecha)) + "</span></div></div>";
+    const acciones = document.createElement("div");
+    acciones.className = "acciones-compra";
+    const btnEditar = document.createElement("button");
+    btnEditar.type = "button"; btnEditar.className = "secundario";
+    btnEditar.textContent = "✎ Editar";
+    btnEditar.onclick = () => abrirEditorMsi(m, m, "Editar MSI");
+    const btnBorrar = document.createElement("button");
+    btnBorrar.type = "button"; btnBorrar.className = "btn-borrar";
+    btnBorrar.textContent = "🗑 Borrar";
+    btnBorrar.onclick = () => {
+      if (!confirm("¿Borrar el MSI «" + (m.concepto || "MSI") + "» de "
+          + dinero(m.total) + " a " + m.meses + " meses con "
+          + m.tarjeta + "? "
+          + (Number(m.mensualidad) < 0
+              ? "Es un reembolso: al borrarlo se suma de vuelta "
+                + dinero(-m.mensualidad) + " a Pagos"
+              : "Se restará su mensualidad de "
+                + dinero(m.mensualidad) + " de Pagos")
+          + " y se subirá a tu Drive."))
+        return;
+      const r = borrarMsi(m);
+      msi = msi.map(x => x.id === m.id ? r.msi : x);
+      opsPendientes.push(r.op);
+      pintarTodo();
+      guardarAhora();
+    };
+    acciones.appendChild(btnEditar);
+    acciones.appendChild(btnBorrar);
+    d.appendChild(acciones);
+    rej.appendChild(d);
+  }
+  if (!visibles.length)
+    rej.innerHTML = '<p class="suave">Todavía no hay MSI registrados'
+      + (filtroCompraTarjeta ? " con " + esc(filtroCompraTarjeta) : "")
+      + ".</p>";
+  cont.appendChild(rej);
+}
+function abrirEditorMsi(existente, datos, titulo) {
+  const ed = $("editor"); ed.innerHTML = "";
+  const h2 = document.createElement("h2"); h2.textContent = titulo;
+  ed.appendChild(h2);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = "Al guardar se suma solo la mensualidad de este "
+    + "ciclo a Pagos, una vez, y se sube solo a tu INV_IA_LM. "
+    + "Meses faltantes: incluyendo la de este ciclo.";
+  ed.appendChild(sub);
+  const selTarjeta = campoEditorCompra(ed, "Tarjeta",
+    selectTarjetas(datos.tarjeta || ""));
+  const inConcepto = campoEditorCompra(ed, "Concepto",
+    document.createElement("input"));
+  inConcepto.type = "text"; inConcepto.value = datos.concepto || "";
+  inConcepto.placeholder = "qué compraste a meses…";
+  const inTotal = campoEditorCompra(ed, "Total ($)",
+    document.createElement("input"));
+  inTotal.type = "number"; inTotal.step = "0.01";
+  inTotal.min = existente && Number(existente.mensualidad) < 0
+    ? "-999999" : "0";
+  inTotal.inputMode = "decimal";
+  inTotal.value = datos.total == null ? "" : datos.total;
+  const inMeses = campoEditorCompra(ed, "Meses",
+    document.createElement("input"));
+  inMeses.type = "number"; inMeses.step = "1"; inMeses.min = "1";
+  inMeses.inputMode = "numeric";
+  inMeses.value = datos.meses == null ? "" : datos.meses;
+  const inMensualidad = campoEditorCompra(ed, "Mensualidad ($)",
+    document.createElement("input"));
+  inMensualidad.type = "number"; inMensualidad.step = "0.01";
+  inMensualidad.min = existente && Number(existente.mensualidad) < 0
+    ? "-999999" : "0";
+  inMensualidad.inputMode = "decimal";
+  inMensualidad.value = datos.mensualidad == null ? "" : datos.mensualidad;
+  let mensualidadTocada = datos.mensualidad != null;
+  inMensualidad.addEventListener("input", () => { mensualidadTocada = true; });
+  const recalcular = () => {
+    if (!mensualidadTocada && Number(inTotal.value) > 0
+        && Number(inMeses.value) >= 1)
+      inMensualidad.value = redondearCentavos(
+        Number(inTotal.value) / Number(inMeses.value));
+  };
+  inTotal.addEventListener("input", recalcular);
+  inMeses.addEventListener("input", recalcular);
+  const inFaltantes = campoEditorCompra(ed, "Meses faltantes",
+    document.createElement("input"));
+  inFaltantes.type = "number"; inFaltantes.step = "1"; inFaltantes.min = "0";
+  inFaltantes.inputMode = "numeric";
+  inFaltantes.value = datos.mesesFaltantes == null ? "" : datos.mesesFaltantes;
+  const inFecha = campoEditorCompra(ed, "Fecha",
+    document.createElement("input"));
+  inFecha.type = "date"; inFecha.value = datos.fecha || hoyIso();
+  const filaBotones = document.createElement("div");
+  filaBotones.className = "fila-botones";
+  const cancelar = document.createElement("button");
+  cancelar.className = "secundario"; cancelar.type = "button";
+  cancelar.textContent = "Cancelar";
+  cancelar.onclick = cerrarEditor;
+  const guardar = document.createElement("button");
+  guardar.className = "principal"; guardar.type = "button";
+  guardar.textContent = "💾 Guardar MSI y subir";
+  const esReembolso = existente
+    && Number(existente.mensualidad) < 0;
+  const validar = () => {
+    guardar.disabled = !selTarjeta.value
+      || !(esReembolso ? Number(inTotal.value) !== 0
+          : Number(inTotal.value) > 0)
+      || !(Number(inMeses.value) >= 1)
+      || !(esReembolso ? Number(inMensualidad.value) !== 0
+          : Number(inMensualidad.value) > 0)
+      || inFaltantes.value === "" || !(Number(inFaltantes.value) >= 0)
+      || Number(inFaltantes.value) > Number(inMeses.value)
+      || !inFecha.value;
+  };
+  for (const c of [selTarjeta, inTotal, inMeses, inMensualidad,
+      inFaltantes, inFecha])
+    c.addEventListener("input", validar);
+  validar();
+  guardar.onclick = () => {
+    const datosNuevos = { tarjeta: selTarjeta.value,
+      concepto: inConcepto.value.trim(),
+      total: Number(inTotal.value), meses: Number(inMeses.value),
+      mensualidad: Number(inMensualidad.value),
+      mesesFaltantes: Number(inFaltantes.value), fecha: inFecha.value };
+    const r = existente ? editarMsi(existente, datosNuevos)
+      : crearMsi(datosNuevos);
+    msi = existente ? msi.map(x => x.id === existente.id ? r.msi : x)
+      : msi.concat([r.msi]);
+    opsPendientes.push(r.op);
+    cerrarEditor();
+    modulo = "compras";
+    pintarTodo();
+    guardarAhora();
+  };
+  filaBotones.appendChild(cancelar);
+  filaBotones.appendChild(guardar);
+  ed.appendChild(filaBotones);
+  $("fondo-editor").classList.add("abierto");
+  editorAbierto = { msi: true };
+}
+function abrirEditorCompra(existente, datos, titulo, aviso) {
+  const ed = $("editor"); ed.innerHTML = "";
+  const h2 = document.createElement("h2"); h2.textContent = titulo;
+  ed.appendChild(h2);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = (aviso ? aviso + " " : "")
+    + "Al guardar se suma a Pagos y se sube sola a tu INV_IA_LM.";
+  ed.appendChild(sub);
+  const selTarjeta = campoEditorCompra(ed, "Tarjeta",
+    selectTarjetas(datos.tarjeta || ""));
+  const inCantidad = campoEditorCompra(ed, "Cantidad ($)",
+    document.createElement("input"));
+  inCantidad.type = "number"; inCantidad.step = "0.01"; inCantidad.min = "0";
+  inCantidad.inputMode = "decimal";
+  inCantidad.value = datos.cantidad == null ? "" : datos.cantidad;
+  const inConcepto = campoEditorCompra(ed, "Concepto",
+    document.createElement("input"));
+  inConcepto.type = "text"; inConcepto.value = datos.concepto || "";
+  inConcepto.placeholder = "alimentos, farmacia, súper…";
+  const inFecha = campoEditorCompra(ed, "Fecha",
+    document.createElement("input"));
+  inFecha.type = "date"; inFecha.value = datos.fecha || hoyIso();
+  const filaBotones = document.createElement("div");
+  filaBotones.className = "fila-botones";
+  const cancelar = document.createElement("button");
+  cancelar.className = "secundario"; cancelar.type = "button";
+  cancelar.textContent = "Cancelar";
+  cancelar.onclick = cerrarEditor;
+  const guardar = document.createElement("button");
+  guardar.className = "principal"; guardar.type = "button";
+  guardar.textContent = "💾 Guardar compra y subir";
+  const validar = () => {
+    guardar.disabled = !selTarjeta.value
+      || !(Number(inCantidad.value) > 0) || !inFecha.value;
+  };
+  for (const c of [selTarjeta, inCantidad, inFecha])
+    c.addEventListener("input", validar);
+  validar();
+  guardar.onclick = () => {
+    const datosNuevos = { tarjeta: selTarjeta.value,
+      cantidad: Number(inCantidad.value),
+      concepto: inConcepto.value.trim(), fecha: inFecha.value };
+    const r = existente ? editarCompra(existente, datosNuevos)
+      : crearCompra(datosNuevos);
+    compras = existente
+      ? compras.map(x => x.id === existente.id ? r.compra : x)
+      : compras.concat([r.compra]);
+    opsPendientes.push(r.op);
+    capturaTexto = "";
+    cerrarEditor();
+    modulo = "compras";
+    pintarTodo();
+    guardarAhora();
+  };
+  filaBotones.appendChild(cancelar);
+  filaBotones.appendChild(guardar);
+  ed.appendChild(filaBotones);
+  $("fondo-editor").classList.add("abierto");
+  editorAbierto = { compra: true };
+}
+function abrirEditorMinimo(nombre, cantidadInicial, aviso, fechasIniciales) {
+  const ed = $("editor"); ed.innerHTML = "";
+  const h2 = document.createElement("h2");
+  h2.textContent = "🎯 Gasto mínimo forzoso mensual";
+  ed.appendChild(h2);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = (aviso ? aviso + " " : "")
+    + "🟢 logrado · 🟡 en camino · 🔴 falta y la fecha límite está "
+    + "cerca. Las compras cuentan desde el inicio del ciclo de la "
+    + "tarjeta. Se guarda en tu INV_IA_LM y se sincroniza con la app.";
+  ed.appendChild(sub);
+  const selTarjeta = campoEditorCompra(ed, "Tarjeta",
+    selectTarjetas(nombre || ""));
+  const inMinimo = campoEditorCompra(ed, "Gasto mínimo mensual ($)",
+    document.createElement("input"));
+  inMinimo.type = "number"; inMinimo.step = "0.01"; inMinimo.min = "0";
+  inMinimo.inputMode = "decimal";
+  const inInicio = campoEditorCompra(ed,
+    "Día que empieza el ciclo (1 a 31)", document.createElement("input"));
+  inInicio.type = "number"; inInicio.step = "1"; inInicio.min = "1";
+  inInicio.max = "31"; inInicio.inputMode = "numeric";
+  const inLimite = campoEditorCompra(ed,
+    "Día límite (1 a 31; vacío = fin de mes, ciclo desde día 1)",
+    document.createElement("input"));
+  inLimite.type = "number"; inLimite.step = "1"; inLimite.min = "1";
+  inLimite.max = "31"; inLimite.inputMode = "numeric";
+  const regActual = nombre ? minimoDeTarjeta(nombre, minimos) : null;
+  inMinimo.value = cantidadInicial != null ? cantidadInicial
+    : regActual ? regActual.minimo : "";
+  inInicio.value = fechasIniciales && fechasIniciales.diaInicio
+    ? fechasIniciales.diaInicio
+    : regActual && regActual.diaInicio ? regActual.diaInicio : 1;
+  // Si el dictado trajo inicio (p. ej. «antes del día uno» =
+  // inicio 1), su límite manda aunque sea vacío = fin de mes; no
+  // se rellena con un límite viejo guardado.
+  inLimite.value = fechasIniciales && fechasIniciales.diaInicio
+    ? (fechasIniciales.diaLimite ? fechasIniciales.diaLimite : "")
+    : regActual && regActual.diaLimite ? regActual.diaLimite : "";
+  if (regActual && regActual.duda) {
+    const duda = document.createElement("p"); duda.className = "aviso";
+    duda.innerHTML = "⚠️ <b>Monto en duda:</b> la semilla trae "
+      + dinero(regActual.minimo) + " para " + esc(nombre)
+      + ". Corrige el monto si es otro y guarda.";
+    ed.appendChild(duda);
+  }
+  const vista = document.createElement("p"); vista.className = "suave";
+  ed.appendChild(vista);
+  const pintarVistaMinimo = () => {
+    const p = pagos().find(x => x.nombre === selTarjeta.value);
+    if (!p) { vista.textContent = ""; return; }
+    const info = infoMinimo(p);
+    const reg = { minimo: Number(inMinimo.value) || 0,
+      diaInicio: Number(inInicio.value) || 1,
+      diaLimite: inLimite.value === "" ? null : Number(inLimite.value) };
+    const avance = avanceMinimo(p.nombre, compras, reg, new Date(),
+      nombresPagos());
+    vista.textContent = textoSemaforo({ ...info,
+      ...semaforoMinimo(avance.gastado, reg.minimo, avance.diasRestantes),
+      gastado: avance.gastado, minimo: reg.minimo,
+      periodoInicio: avance.periodoInicio,
+      fechaLimite: avance.fechaLimite, diasLimite: avance.diasRestantes,
+      duda: false });
+  };
+  const filaBotones = document.createElement("div");
+  filaBotones.className = "fila-botones";
+  const cancelar = document.createElement("button");
+  cancelar.className = "secundario"; cancelar.type = "button";
+  cancelar.textContent = "Cancelar";
+  cancelar.onclick = cerrarEditor;
+  if (regActual && regActual.minimo > 0) {
+    const quitar = document.createElement("button");
+    quitar.className = "btn-borrar"; quitar.type = "button";
+    quitar.textContent = "Sin mínimo";
+    quitar.onclick = () => {
+      if (!confirm("¿Quitar el gasto mínimo de " + nombre + "?")) return;
+      minimos = { ...minimos, [nombre]: { minimo: 0, diaInicio: 1,
+        diaLimite: null, cuando: Date.now(), equipo: "web" } };
+      minimosPendientes = true; minimosVersion++;
+      cerrarEditor(); pintarTodo(); guardarAhora();
+    };
+    filaBotones.appendChild(quitar);
+  }
+  const guardar = document.createElement("button");
+  guardar.className = "principal"; guardar.type = "button";
+  guardar.textContent = "💾 Guardar mínimo y subir";
+  const validar = () => {
+    const inicioOk = Number(inInicio.value) >= 1
+      && Number(inInicio.value) <= 31;
+    const limiteOk = inLimite.value === ""
+      || (Number(inLimite.value) >= 1 && Number(inLimite.value) <= 31);
+    guardar.disabled = !selTarjeta.value
+      || !(Number(inMinimo.value) > 0) || !inicioOk || !limiteOk;
+  };
+  selTarjeta.addEventListener("input", () => {
+    if (cantidadInicial == null && !fechasIniciales) {
+      const reg = minimoDeTarjeta(selTarjeta.value, minimos);
+      inMinimo.value = reg ? reg.minimo : "";
+      inInicio.value = reg && reg.diaInicio ? reg.diaInicio : 1;
+      inLimite.value = reg && reg.diaLimite ? reg.diaLimite : "";
+    }
+    pintarVistaMinimo(); validar();
+  });
+  for (const c of [inMinimo, inInicio, inLimite])
+    c.addEventListener("input", () => { pintarVistaMinimo(); validar(); });
+  pintarVistaMinimo();
+  validar();
+  guardar.onclick = () => {
+    minimos = { ...minimos, [selTarjeta.value]: {
+      minimo: redondearCentavos(Number(inMinimo.value)),
+      diaInicio: Number(inInicio.value),
+      diaLimite: inLimite.value === "" ? null : Number(inLimite.value),
+      cuando: Date.now(), equipo: "web" } };
+    minimosPendientes = true; minimosVersion++;
+    capturaTexto = "";
+    cerrarEditor(); pintarTodo(); guardarAhora();
+  };
+  filaBotones.appendChild(cancelar);
+  filaBotones.appendChild(guardar);
+  ed.appendChild(filaBotones);
+  $("fondo-editor").classList.add("abierto");
+  editorAbierto = { minimo: true };
+}
 /* ---------- vistas ---------- */
 const VISTAS_BARRA = [
   ["inicio", "🏠", "Inicio"], ["midinero", "💼", "Mi dinero"],
-  ["gbm", "📈", "GBM"], ["invertir", "🏦", "Invertir"],
-  ["tarjetas", "💳", "Tarjetas"],
+  ["compras", "🛒", "Compras"], ["gbm", "📈", "GBM"],
+  ["invertir", "🏦", "Invertir"], ["tarjetas", "💳", "Tarjetas"],
 ];
 function pintarBarra() {
   const nav = $("barra");
@@ -1059,9 +1919,11 @@ function pintarBarra() {
 
 function tarjetaPago(p) {
   const nivel = nivelPago(p);
-  const b = document.createElement("button");
-  b.className = "registro" + (hayCambioEnFila("PAGOS", p.fila) ? " cambiado" : "");
-  b.type = "button";
+  const b = document.createElement("div");
+  b.className = "registro" + (hayCambioEnFila("PAGOS", p.fila)
+    || p.deltaPendiente ? " cambiado" : "");
+  b.style.cursor = "pointer";
+  const info = infoMinimo(p);
   b.innerHTML =
     '<div class="cab"><span class="punto ' + nivel + '"></span>'
     + '<span class="nombre">' + esc(p.nombre) + "</span>"
@@ -1070,8 +1932,20 @@ function tarjetaPago(p) {
     + '<div class="campo"><span class="k">' + esc(textoDias(p)) + "</span>"
     + "<span>" + (p.pago !== null ? "Fecha de pago " + fechaBonita(p.pago) : "") + "</span></div>"
     + '<div class="campo"><span class="k">Fecha de corte</span><span>'
-    + (p.corte !== null ? fechaBonita(p.corte) : "—") + "</span></div></div>"
-    + '<div class="toca">Toca para corregir ›</div>';
+    + (p.corte !== null ? fechaBonita(p.corte) : "—") + "</span></div>"
+    + '<div class="campo"><span class="k">🛒 Compras</span><span>'
+    + dinero(info.gastadoTotal) + " gastado</span></div></div>";
+  b.appendChild(lineaSemaforo(p));
+  const btnMinimo = document.createElement("button");
+  btnMinimo.type = "button"; btnMinimo.className = "btn-minimo";
+  btnMinimo.textContent = info.minimo
+    ? "✎ Mínimo " + dinero(info.minimo) : "✎ Poner mínimo";
+  btnMinimo.onclick = ev => { ev.stopPropagation();
+    abrirEditorMinimo(p.nombre); };
+  b.appendChild(btnMinimo);
+  const toca = document.createElement("div"); toca.className = "toca";
+  toca.textContent = "Toca para corregir ›";
+  b.appendChild(toca);
   b.onclick = () => abrirEditor("PAGOS", p.fila);
   return b;
 }
@@ -1106,6 +1980,12 @@ function vistaHoja(cont, nombre) {
   cont.appendChild(buscar);
 
   if (nombre === "PAGOS") {
+    const btnCompras = document.createElement("button");
+    btnCompras.type = "button"; btnCompras.className = "principal";
+    btnCompras.textContent = "🛒 Compras y mínimos por tarjeta";
+    btnCompras.onclick = () => { modulo = "compras"; pintarTodo();
+      window.scrollTo(0, 0); };
+    cont.appendChild(btnCompras);
     const rej = document.createElement("div"); rej.className = "rejilla";
     for (const p of pagos())
       if (!busqueda || p.nombre.toLowerCase().includes(busqueda.toLowerCase()))
@@ -1179,12 +2059,13 @@ function pintarVista() {
   $("panel-entrar").hidden = !!libro || modulo === "invertir" || modulo === "tarjetas";
   if (modulo === "inicio") vistaInicio(cont);
   else if (modulo === "midinero") vistaMiDinero(cont);
+  else if (modulo === "compras") vistaCompras(cont);
   else if (modulo === "gbm") vistaGbm(cont);
   else if (modulo === "invertir") vistaInvertir(cont);
   else if (modulo === "tarjetas") vistaTarjetas(cont);
 }
 function pintarGuardar() {
-  const n = Object.keys(ediciones).length;
+  const n = hayPendientes();
   const b = $("guardar-flotante");
   b.hidden = !libro || !n || guardandoAhora;
   b.disabled = guardandoAhora;
@@ -1202,7 +2083,7 @@ function avisoGuardado(txt, esError, conReintentar) {
   if (!esError) setTimeout(() => { caja.hidden = true; }, 9000);
 }
 window.addEventListener("beforeunload", ev => {
-  if (Object.keys(ediciones).length) { ev.preventDefault(); ev.returnValue = ""; }
+  if (hayPendientes()) { ev.preventDefault(); ev.returnValue = ""; }
 });
 function pintarTodo() { pintarFranja(); pintarBarra(); pintarVista(); pintarGuardar(); }
 cargarCatalogos();
@@ -1258,9 +2139,16 @@ function abrirEditor(hojaNombre, fila) {
         if (input.type === "number") input.step = "any";
         input.value = actual ? actual.v : "";
       }
+      let deltaPendiente = 0;
+      if (hojaNombre === "PAGOS" && col === 3) {
+        const p = pagos().find(x => x.fila === fila);
+        deltaPendiente = p ? p.deltaPendiente : 0;
+        if (deltaPendiente && actual && actual.t === "n")
+          input.value = redondearCentavos(actual.v + deltaPendiente);
+      }
       if (actual && actual.cambiada) input.classList.add("cambiada");
       div.appendChild(input);
-      entradas.push({ coord, original, input, esFecha });
+      entradas.push({ coord, original, input, esFecha, deltaPendiente });
     }
     ed.appendChild(div);
   }
@@ -1275,7 +2163,7 @@ function abrirEditor(hojaNombre, fila) {
     for (const e of entradas) registrarDesdeEditor(hojaNombre, e);
     cerrarEditor();
     pintarTodo();
-    if (Object.keys(ediciones).length) guardarAhora();
+    if (hayPendientes()) guardarAhora();
     else estado("No cambiaste nada; tu información está al día.");
   };
   filaBotones.appendChild(cancelar); filaBotones.appendChild(guardar);
@@ -1309,7 +2197,8 @@ function registrarDesdeEditor(hojaNombre, e) {
     if (serial === null) return;
     ed = { t: "n", v: serial };
   } else if (e.input.type === "number" && !isNaN(Number(texto)))
-    ed = { t: "n", v: Number(texto) };
+    ed = { t: "n", v: redondearCentavos(Number(texto)
+      - (e.deltaPendiente || 0)) };
   else if (/^-?\d+(\.\d+)?$/.test(texto) && e.original && e.original.t === "n")
     ed = { t: "n", v: Number(texto) };
   else ed = { t: "s", v: texto };
@@ -1372,6 +2261,20 @@ async function cargarInterno() {
   const datos = await adaptadorDrive.bajar();
   libro = await leerLibro(datos);
   foto = celdasDe(libro);
+  const metaCargada = metadatosDe(libro) || {};
+  compras = Array.isArray(metaCargada.compras) ? metaCargada.compras : [];
+  comprasAplicadas = Array.isArray(metaCargada.comprasAplicadas)
+    ? metaCargada.comprasAplicadas : [];
+  minimos = metaCargada.minimos && typeof metaCargada.minimos === "object"
+    ? metaCargada.minimos : {};
+  // Semilla MSI: entra solo si no existe, opId ya aplicados
+  // sin sumar a Pagos (la deuda ya incluia esas mensualidades).
+  msi = conSemillaMsi(Array.isArray(metaCargada.msi)
+    ? metaCargada.msi : []);
+  msiAplicadas = fusionarAplicadas(
+    Array.isArray(metaCargada.msiAplicadas)
+      ? metaCargada.msiAplicadas : [], msiSemillaAplicadas());
+  opsPendientes = []; minimosPendientes = false;
   const visibles = libro.hojas.filter(h => h.nombre !== HOJA_META);
   if (!visibles.length) throw new Error("Tu Excel no trajo hojas.");
   esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
@@ -1405,7 +2308,7 @@ function pintarInfoArchivo() {
 }
 
 async function guardarAhora(yaReautentico) {
-  const n = Object.keys(ediciones).length;
+  const n = hayPendientes();
   if (!n) { estado("No hay cambios que guardar."); return; }
   if (guardandoAhora) return;
   // Modo local: nunca descargar para que Jose suba a mano. Se entra
@@ -1426,23 +2329,38 @@ async function guardarAhora(yaReautentico) {
     // duplicado viejo recordado.
     await resolverArchivoMasReciente();
     estado("Guardando en tu Drive… no cierres la página.");
-    const r = await guardarCambios(adaptadorDrive, foto, ediciones);
-    if (r.noAplicadas && r.noAplicadas.length && !r.aplicadas) {
+    const opsSnapshot = opsPendientes.slice();
+    const minimosVersionSnapshot = minimosVersion;
+    const r = await guardarCambios(adaptadorDrive, foto, ediciones, {
+      comprasLocales: compras,
+      comprasAplicadasLocales: comprasAplicadas,
+      opsPendientes: opsSnapshot,
+      minimosLocales: minimosParaGuardar(),
+      msiLocales: msi, msiAplicadasLocales: msiAplicadas,
+    });
+    if (r.noAplicadas && r.noAplicadas.length && !r.aplicadas
+        && !(r.opsMarcadas && r.opsMarcadas.length) && !r.metaGuardada) {
       avisoGuardado("⚠️ No se guardó tu cambio: en tu Drive había un cambio "
         + "más reciente en la misma celda y ese quedó. Tu valor quedó en "
         + "Ajustes > Sincronización > Valores guardados de la app. "
         + "Recarga la página para ver lo más reciente.", true, false);
       ediciones = {}; libro = r.libroVerificado; foto = celdasDe(libro);
+      sincronizarEstadoCompras(r, opsSnapshot, minimosVersionSnapshot);
       pintarInfoArchivo(); pintarTodo();
       return;
     }
     ediciones = {};
+    sincronizarEstadoCompras(r, opsSnapshot, minimosVersionSnapshot);
     libro = r.libroVerificado; foto = celdasDe(libro);
     esDeLaApp = libro.hojas.some(h => h.nombre === HOJA_META);
     archivoFecha = fechaHora(new Date());
     pintarInfoArchivo(); pintarTodo();
-    avisoGuardado("✅ Guardado en tu Drive: " + r.aplicadas
-      + " cambio(s) en INV_IA_LM.xlsx. No tienes que subir nada; "
+    avisoGuardado("✅ Guardado en tu Drive: "
+      + (r.aplicadas + (r.opsMarcadas ? r.opsMarcadas.length : 0))
+      + " cambio(s) en INV_IA_LM.xlsx"
+      + (r.opsMarcadas && r.opsMarcadas.length
+          ? " (sumado a Pagos, sin doble conteo)" : "")
+      + ". No tienes que subir nada; "
       + "la app lo jalará al sincronizar."
       + (r.conflictos.length ? " " + r.conflictos.length
         + " valor(es) quedaron en Valores guardados de la app." : ""),
