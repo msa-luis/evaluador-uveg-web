@@ -235,6 +235,7 @@
 <header>
   <div class="fila-titulo">
     <h1>💰 Mis Inversiones Jose <span id="total-titulo" style="color:var(--verde);font-size:17px"></span> <span class="ver">v2026-12-31f</span></h1>
+    <button id="btn-sync" class="btn-tema" type="button" title="Actualizar y sincronizar con Drive">⟳</button>
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
@@ -2536,6 +2537,14 @@ $("btn-reintentar").onclick = () => cargarDesdeDrive().then(() => {
   $("panel-entrar").hidden = true;
 }).catch(falloCarga);
 $("btn-recargar").onclick = () => cargarDesdeDrive().catch(falloCarga);
+$("btn-sync").onclick = async () => {
+  const b = $("btn-sync"); b.disabled = true; b.textContent = "⟳…";
+  try {
+    if (hayPendientes()) await guardarAhora();
+    else await cargarDesdeDrive();
+  } catch (e) { falloCarga(e); }
+  b.disabled = false; b.textContent = "⟳";
+};
 $("btn-cambiar").onclick = () => elegirArchivo();
 
 function elegirArchivo() {
