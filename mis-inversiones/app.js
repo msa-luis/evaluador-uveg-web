@@ -1542,9 +1542,9 @@ const FUENTES_ALTERNATIVAS = [
     vigencia: "promo vig. al 31-ene-2027", verificado: "25-dic-2026",
     origenDato: "catalogo.json", esFuenteJose: true },
   { nombre: "Klar DepGar", producto: "Depósito Garantizado",
-    tipo: "SOFIPO", tasa: 13, tope: null, excedente: null, plazoDias: 0,
+    tipo: "SOFIPO", tasa: 13, tope: 200000, excedente: null, plazoDias: 0,
     minimo: 0, requiereCondicion: false,
-    condiciones: "", vigencia: "", verificado: "",
+    condiciones: "Tope $200,000: dato de Jose.", vigencia: "", verificado: "",
     origenDato: "dato de Jose (no está en catalogo.json)",
     esFuenteJose: true },
   { nombre: "OpenBank", producto: "Apartados Open",
@@ -1661,6 +1661,32 @@ function claveProductoAlt(p) {
   return normalizarTexto(p.nombre) + "|" + normalizarTexto(p.producto)
     + "|" + p.tasa + "|" + (p.plazoDias || 0);
 }
+// Clave unica por institucion con alias de Jose (ML=Mercado Pago,
+// KLARK DepGar, guala=Uala...). Saldo real ya invertido por clave.
+function claveInstitucionAlt(nombre) {
+  const n = normalizarTexto(nombre || "");
+  if (n === "ml" || n.includes("mercado pago")
+      || n.includes("mercado libre")) return "mercado-pago";
+  if (n.includes("didi") || n.includes("di di")) return "didi";
+  if ((n.includes("klar") || n.includes("klark"))
+      && (n.includes("depgar") || n.includes("dep gar")
+          || n.includes("garantia"))) return "klar-depgar";
+  if (n.includes("klar") || n.includes("klark")) return "klar";
+  if (n.includes("uala") || n.includes("guala")) return "uala";
+  if (n.includes("openbank") || n.includes("open bank"))
+    return "openbank";
+  if (n.includes("plata af")) return "plata-af";
+  if (n.includes("plata")) return "plata";
+  if (n.includes("revolut")) return "revolut";
+  if (n.includes("mifel")) return "mifel";
+  if (n.includes("finsus")) return "finsus";
+  if (n.includes("stori")) return "stori";
+  if (n === "nu" || n.startsWith("nu ")) return "nu";
+  if (n.includes("gbm")) return "gbm";
+  if (n.includes("cetes")) return "cetes";
+  if (n.includes("hey")) return "hey";
+  return n.split(" ")[0] || n;
+}
 function buscarAlternativas(entrada) {
   const e = entrada || {};
   const cantidad = redondearCentavos(e.cantidad);
@@ -1761,12 +1787,37 @@ function buscarAlternativas(entrada) {
     const base = normalizarTexto(p.nombre).split(" ")[0];
     return ![...clavesFuente].some(c => c.startsWith(base + "|")
       && c.endsWith("|" + p.tasa + "|" + (p.plazoDias || 0)));
-  })).map(p => ({ ...p,
-    vencida: vigenciaVencidaAlt(p.vigencia, hoyIso) }));
-  const evaluar = (monto, p) => ({ ...p, monto: redondearCentavos(monto),
+  })).map(p => {
+    const clave = claveInstitucionAlt(p.nombre);
+    const reg = (e.saldos || {})[clave];
+    const yaTienes = reg && reg.saldo !== null
+      && reg.saldo !== undefined ? redondearCentavos(reg.saldo) : null;
+    const libreEspacio = p.tope
+      ? Math.max(0, redondearCentavos(p.tope
+          - (yaTienes === null ? 0 : yaTienes))) : null;
+    return { ...p, clave, yaTienes, libreEspacio,
+      llena: libreEspacio !== null && libreEspacio <= 0.01
+        && yaTienes !== null,
+      vencida: vigenciaVencidaAlt(p.vigencia, hoyIso) };
+  });
+  const llenas = [];
+  { const vistas = new Set();
+    for (const p of pool) if (p.llena && !vistas.has(p.clave)) {
+      vistas.add(p.clave);
+      llenas.push({ nombre: p.nombre, clave: p.clave,
+        yaTienes: p.yaTienes, tope: p.tope, libre: 0 });
+    } }
+  const evaluar = (monto, p) => ({ ...p,
+    monto: redondearCentavos(p.libreEspacio !== null
+      && p.libreEspacio !== undefined
+      ? Math.min(monto, p.libreEspacio) : monto),
     tasaEfectiva: Math.round(tasaEfectivaAlt(monto, p) * 100) / 100,
-    ganancia30: ganancia30Alt(monto, p),
-    gananciaPlazo: p.plazoDias ? gananciaDiasAlt(monto, p, p.plazoDias)
+    ganancia30: ganancia30Alt(p.libreEspacio !== null
+      && p.libreEspacio !== undefined
+      ? Math.min(monto, p.libreEspacio) : monto, p),
+    gananciaPlazo: p.plazoDias ? gananciaDiasAlt(
+      p.libreEspacio !== null && p.libreEspacio !== undefined
+        ? Math.min(monto, p.libreEspacio) : monto, p, p.plazoDias)
       : null });
   // Orden de recomendacion: primero sin costo/condicion por cumplir
   // (o fuente ya suya) y plazo corto; dentro de eso, mayor ganancia.
@@ -1777,20 +1828,39 @@ function buscarAlternativas(entrada) {
     return (conCondicion ? 1 : 0) + (plazoLargo ? 1 : 0);
   };
   const ordenarAlt = lista => lista.sort((a, b) =>
-    nivelAlt(a) - nivelAlt(b) || b.ganancia30 - a.ganancia30
-    || b.tasaEfectiva - a.tasaEfectiva
+    nivelAlt(a) - nivelAlt(b) || b.tasaEfectiva - a.tasaEfectiva
+    || b.ganancia30 - a.ganancia30
     || (a.plazoDias || 0) - (b.plazoDias || 0));
   const candidatos = (monto, filtro) => ordenarAlt(pool
-    .filter(p => monto > 0 && !p.vencida
-      && !(p.minimo && monto < p.minimo) && filtro(p))
+    .filter(p => monto > 0 && !p.vencida && !p.llena
+      && !(p.minimo && Math.min(monto,
+        p.libreEspacio === null || p.libreEspacio === undefined
+          ? monto : p.libreEspacio) < p.minimo) && filtro(p))
     .map(p => evaluar(monto, p)));
+  // Reparte SOLO hasta el espacio libre de cada tope; la llena
+  // (DiDi/Mercado Pago/DepGar/OpenBank/Uala al maximo) no entra
+  // y el resto pasa a la siguiente opcion.
+  const asignarAlt = (monto, filtro, excluir) => {
+    const partes = [];
+    let restante = redondearCentavos(monto);
+    const usadas = new Set(excluir || []);
+    for (const c of candidatos(monto, filtro)) {
+      if (restante <= 0.01) break;
+      if (usadas.has(c.clave)) continue;
+      const mete = redondearCentavos(Math.min(restante, c.monto));
+      if (mete <= 0.01) continue;
+      partes.push({ ...evaluar(mete, c), monto: mete });
+      usadas.add(c.clave);
+      restante = redondearCentavos(restante - mete);
+    }
+    return { partes, restante };
+  };
   const mejorDe = (monto, filtro, excluir) => candidatos(monto, filtro)
     .find(p => !excluir || !excluir.has(claveProductoAlt(p))) || null;
-  const parteReserva = () => {
-    if (!(reserva > 0)) return null;
-    const v = mejorDe(reserva, p => !p.plazoDias);
-    return v ? { uso: "reserva para pagos (a la vista)", ...v } : null;
-  };
+  const partesReserva = () => asignarAlt(reserva,
+    p => !p.plazoDias).partes
+    .map(v => ({ uso: "reserva para pagos (a la vista)", ...v }));
+  const parteReserva = () => partesReserva()[0] || null;
   const armarOpcion = (nivel, titulo, motivo, partes) => ({
     nivel, titulo, motivo, partes,
     ganancia30: redondearCentavos(partes
@@ -1806,17 +1876,17 @@ function buscarAlternativas(entrada) {
     const usados = new Set();
     // VERDE: cobertura + libre a la mejor tasa conocida (vista o
     // plazo corto, sin condicion por cumplir primero).
-    const partesVerde = [];
-    const resV = parteReserva();
-    if (resV) { partesVerde.push(resV); usados.add(claveProductoAlt(resV)); }
+    const partesVerde = partesReserva();
+    for (const v of partesVerde) usados.add(v.clave);
     if (libre > 0) {
-      const g = mejorDe(libre, () => true);
-      if (g) { partesVerde.push({ uso: "libre", ...g });
-        usados.add(claveProductoAlt(g)); }
+      for (const g of asignarAlt(libre, () => true).partes) {
+        partesVerde.push({ uso: "libre", ...g });
+        usados.add(g.clave);
+      }
     }
     if (!partesVerde.length) {
-      const v = mejorDe(cantidad, p => !p.plazoDias);
-      if (v) partesVerde.push({ uso: "todo a la vista", ...v });
+      for (const v of asignarAlt(cantidad, p => !p.plazoDias).partes)
+        partesVerde.push({ uso: "todo a la vista", ...v });
     }
     opciones.push(armarOpcion("verde",
       reserva > 0 && libre > 0
@@ -1828,9 +1898,7 @@ function buscarAlternativas(entrada) {
     // AMARILLO: cobertura + libre a GBM fraccion extranjera. Sin
     // libre (todo es reserva) o libre muy chico, segunda a la vista:
     // la cobertura manda sobre la bolsa.
-    const partesAmarillo = [];
-    const resA = parteReserva();
-    if (resA) partesAmarillo.push(resA);
+    const partesAmarillo = partesReserva();
     let tituloAmarillo, motivoAmarillo;
     if (libre >= GBM_ALTERNATIVA.minimoMxnReferencia) {
       partesAmarillo.push({ uso: "libre en bolsa (variable)",
@@ -1840,17 +1908,20 @@ function buscarAlternativas(entrada) {
       tituloAmarillo = "Cobertura + libre en GBM: fracción extranjera";
       motivoAmarillo = "Media: puede ganar más o bajar; rendimiento no estimado y en dólares. Solo con lo libre, nunca con la reserva.";
     } else {
-      const segunda = mejorDe(reserva > 0 ? reserva : cantidad,
-        p => !p.plazoDias, usados);
       partesAmarillo.length = 0;
-      if (segunda) { partesAmarillo.push({
-        uso: reserva > 0 ? "reserva para pagos (a la vista)"
-          : "todo a la vista", ...segunda });
-        usados.add(claveProductoAlt(segunda)); }
+      for (const segunda of asignarAlt(
+          reserva > 0 ? reserva : cantidad,
+          p => !p.plazoDias, usados).partes) {
+        partesAmarillo.push({
+          uso: reserva > 0 ? "reserva para pagos (a la vista)"
+            : "todo a la vista", ...segunda });
+        usados.add(segunda.clave);
+      }
       if (reserva > 0 && libre > 0) {
-        const libreVista = mejorDe(libre, p => !p.plazoDias);
-        if (libreVista) partesAmarillo.push(
-          { uso: "libre a la vista", ...libreVista });
+        for (const libreVista of asignarAlt(libre,
+            p => !p.plazoDias).partes)
+          partesAmarillo.push(
+            { uso: "libre a la vista", ...libreVista });
       }
       tituloAmarillo = libre > 0
         ? "Cobertura a la vista (libre muy chico para GBM)"
@@ -1863,21 +1934,24 @@ function buscarAlternativas(entrada) {
       motivoAmarillo, partesAmarillo));
     // ROJO: tercera. Con libre, plazo largo de mayor tasa conocida
     // (amarra el dinero); sin plazo largo distinto, todo a la vista.
-    const partesRojo = [];
-    const resR = parteReserva();
-    if (resR) partesRojo.push(resR);
+    const partesRojo = partesReserva();
     let tituloRojo, motivoRojo;
-    const plazoLargo = libre > 0
-      ? mejorDe(libre, p => (p.plazoDias || 0) > 180, usados) : null;
-    if (plazoLargo) {
-      partesRojo.push({ uso: "libre a plazo largo", ...plazoLargo });
+    const plazoLargoPartes = libre > 0
+      ? asignarAlt(libre, p => (p.plazoDias || 0) > 180,
+          usados).partes : [];
+    if (plazoLargoPartes.length) {
+      for (const plazoLargo of plazoLargoPartes)
+        partesRojo.push({ uso: "libre a plazo largo", ...plazoLargo });
       tituloRojo = "Cobertura + libre a plazo largo";
       motivoRojo = "Tercera: tasa conocida, pero el libre queda amarrado al plazo; si surge un pago, no está a la vista.";
     } else {
-      const tercera = mejorDe(cantidad, p => !p.plazoDias, usados)
-        || mejorDe(cantidad, p => !p.plazoDias);
       partesRojo.length = 0;
-      if (tercera) partesRojo.push({ uso: "todo a la vista", ...tercera });
+      let terceras = asignarAlt(cantidad, p => !p.plazoDias,
+        usados).partes;
+      if (!terceras.length)
+        terceras = asignarAlt(cantidad, p => !p.plazoDias).partes;
+      for (const tercera of terceras)
+        partesRojo.push({ uso: "todo a la vista", ...tercera });
       tituloRojo = "Todo a la vista (liquidez total)";
       motivoRojo = "Tercera: liquidez total para cualquier pago, pero rinde menos que la verde.";
     }
@@ -1889,9 +1963,11 @@ function buscarAlternativas(entrada) {
   // vigencia y costos/condiciones tal cual el catalogo.
   const montoComparar = libre > 0 ? libre : cantidad;
   const mejorCategoria = (tipo, esPlazo) => {
-    const lista = pool.filter(p => p.tipo === tipo
+    const lista = pool.filter(p => p.tipo === tipo && !p.llena
       && (esPlazo ? (p.plazoDias || 0) > 0 : !(p.plazoDias || 0))
-      && montoComparar > 0 && !(p.minimo && montoComparar < p.minimo))
+      && montoComparar > 0 && !(p.minimo && Math.min(montoComparar,
+        p.libreEspacio === null || p.libreEspacio === undefined
+          ? montoComparar : p.libreEspacio) < p.minimo))
       .map(p => evaluar(montoComparar, p))
       .sort((a, b) => (a.vencida ? 1 : 0) - (b.vencida ? 1 : 0)
         || b.ganancia30 - a.ganancia30);
@@ -1911,7 +1987,8 @@ function buscarAlternativas(entrada) {
       : tipo === "CASA_BOLSA"
         ? "Smart Cash/fondo de deuda del catálogo; la fracción de acción extranjera va en la opción amarilla, sin rendimiento estimado."
         : "" }));
-  const gbmCatalogo = pool.filter(p => p.tipo === "CASA_BOLSA"
+  const gbmCatalogo = pool.filter(p => !p.llena
+    && p.tipo === "CASA_BOLSA"
     && normalizarTexto(p.nombre) === "gbm")
     .map(p => evaluar(montoComparar || cantidad, p));
   // Tarjetas: cashback/promos/MSI no son rendimiento de la cantidad;
@@ -1963,6 +2040,7 @@ function buscarAlternativas(entrada) {
   };
   return { cantidad, hoyIso, reserva, libre, faltaTrasCantidad,
     cobertura, compromisos, eventos, fuentes, opciones, comparativa,
+    llenas,
     faltantes: e.faltantes || [] };
 }
 
@@ -2682,6 +2760,7 @@ if (typeof module !== "undefined" && module.exports) {
     esProceso, estadoProcesoDe, cambiarEstadoProceso,
     contribucionCompra,
     ultimasCompras, resumenComprasMsi, buscarAlternativas,
+    claveInstitucionAlt,
     eventosIngresos, generarIcsPago, FUENTES_ALTERNATIVAS,
     GBM_ALTERNATIVA, vigenciaVencidaAlt,
     filasPagosDe, filaPagosParaTarjeta,

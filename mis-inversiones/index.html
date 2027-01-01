@@ -277,7 +277,7 @@
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2027-01-01b</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2027-01-01c</span></h1>
     <span id="total-titulo" class="total-titulo"
       title="Total invertido (Mi dinero)"></span>
     <button id="btn-sync" class="btn-tema" type="button"
@@ -336,7 +336,7 @@
 </div>
 
 <script src="config.js?v=20270101b"></script>
-<script src="app.js?v=20270101b"></script>
+<script src="app.js?v=20270101c"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -1284,13 +1284,52 @@ function datosAlternativasDelLibro() {
     if (!saldo) faltantes.push("saldo de " + f.nombre
       + " no localizado en INVERSIONES/SOFIPO");
   }
+  // Saldo real ya invertido por institucion: SOFIPO E total
+  // (o C vista); INVERSIONES solo si no esta en SOFIPO.
+  const saldos = {};
+  if (libro) {
+    const hojaS = libro.hojas.find(h => h.nombre === "SOFIPO");
+    if (hojaS) for (const coord of Object.keys(hojaS.celdas)) {
+      const m = coord.match(/^B(\d+)$/);
+      if (!m) continue;
+      const nom = valorActual("SOFIPO", coord);
+      if (!nom || nom.t !== "s" || !String(nom.v).trim()
+          || /INSTITUCI/.test(String(nom.v))) continue;
+      const fila = m[1];
+      const tot = valorActual("SOFIPO", "E" + fila);
+      const vis = valorActual("SOFIPO", "C" + fila);
+      const saldo = tot && tot.t === "n" ? Number(tot.v)
+        : vis && vis.t === "n" ? Number(vis.v) : null;
+      if (saldo === null) continue;
+      const clave = claveInstitucionAlt(String(nom.v));
+      if (!saldos[clave] || saldo > saldos[clave].saldo)
+        saldos[clave] = { nombre: String(nom.v).trim(),
+          saldo: redondearCentavos(saldo) };
+    }
+    const hojaI = libro.hojas.find(h => h.nombre === "INVERSIONES");
+    if (hojaI) for (const coord of Object.keys(hojaI.celdas)) {
+      const m = coord.match(/^B(\d+)$/);
+      if (!m) continue;
+      const nom = valorActual("INVERSIONES", coord);
+      if (!nom || nom.t !== "s" || !String(nom.v).trim()
+          || /INSTITUCI/.test(String(nom.v))) continue;
+      const clave = claveInstitucionAlt(String(nom.v));
+      if (saldos[clave]) continue;
+      const mon = valorActual("INVERSIONES", "C" + m[1]);
+      if (!mon || mon.t !== "n") continue;
+      if (!saldos[clave]) saldos[clave] =
+        { nombre: String(nom.v).trim(), saldo: 0 };
+      saldos[clave].saldo = redondearCentavos(
+        saldos[clave].saldo + Number(mon.v));
+    }
+  }
   const pendientes = libro ? pagos().filter(x => !x.pagado) : [];
   const sinFecha = pendientes.filter(x => x.pago === null).length;
   if (sinFecha) faltantes.push(sinFecha
     + " pago(s) de PAGOS sin fecha: no entraron a la cobertura");
   const meta = libro ? resumenMeta() : null;
   const sep = resumenComprasMsi(compras, msi);
-  return { ingresos, fuentes, faltantes,
+  return { ingresos, fuentes, faltantes, saldos,
     gastos: { gastadoMinimos: meta ? meta.gastado : 0,
       metaMinimos: meta ? meta.meta : 0,
       faltaMinimos: meta ? meta.falta : 0,
@@ -1318,6 +1357,14 @@ function lineaProductoAlt(x) {
           + (x.excedente !== null && x.excedente !== undefined
               ? ", excedente " + x.excedente + "%" : ", excedente consultar")
           + ")" : "")
+      + " · ya tienes " + (x.yaTienes === null
+          || x.yaTienes === undefined ? "sin dato en tu libro"
+          : dinero(x.yaTienes))
+      + " · tope " + (x.tope ? dinero(x.tope) : "sin tope conocido")
+      + " · libre " + (x.libreEspacio === null
+          || x.libreEspacio === undefined ? "sin tope conocido"
+          : dinero(x.libreEspacio))
+      + " · mete solo " + dinero(x.monto)
       + (x.minimo ? " · mínimo " + dinero(x.minimo) : "")
       + " · ganancia aprox. 30 días " + dinero(x.ganancia30)
       + (x.gananciaPlazo !== null && x.gananciaPlazo !== undefined
@@ -1425,6 +1472,7 @@ function seccionAlternativas(cont) {
     resultadoAlternativas = buscarAlternativas({
       cantidad, hoyIso: hoyIso(), pagos: datos.pagos,
       ingresos: datos.ingresos, fuentes: datos.fuentes,
+      saldos: datos.saldos,
       gastos: datos.gastos, catalogo, tarjetasCatalogo: tarjetasCat,
       faltantes: datos.faltantes });
     resultadoAlternativas.ingresos = datos.ingresos;
@@ -1456,6 +1504,11 @@ function seccionAlternativas(cont) {
           ? " · saldo " + dinero(f.saldo) + " (" + esc(f.saldoFuente) + ")"
           : " · saldo no localizado")
       + " [" + esc(f.origenDato) + "]").join(" · ") + "</p>";
+    if (r.llenas && r.llenas.length)
+      html += '<p class="suave">⛔ Ya al máximo, excluidas: '
+        + r.llenas.map(x => esc(x.nombre) + " ya tienes "
+            + dinero(x.yaTienes) + " · tope " + dinero(x.tope)
+            + " · libre $0").join(" · ") + "</p>";
     if (r.compromisos) {
       const pv = r.compromisos.porVencer, g = r.compromisos.gastos;
       html += '<p class="suave">Pagos por vencer: vencidos '
