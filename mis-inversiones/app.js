@@ -667,7 +667,11 @@ function fechaLimiteProxima(diaLimite, hoy) {
   return { fecha: ciclo.fechaLimite, diasRestantes: ciclo.diasRestantes };
 }
 // Avance del minimo mensual: compras desde el inicio del ciclo de
-// la tarjeta hasta su fecha limite, inclusive.
+// la tarjeta hasta su fecha limite, inclusive. El proceso/
+// autocompra SI cuenta aqui (Uala lo detecta como compra) en
+// cualquier estado (pendiente/completada/retornada); solo deja de
+// contar si se borra o su fecha sale del ciclo. No suma deuda a
+// Pagos (contribucionCompra = 0). Igual que la app.
 function esRevolutNombre(nombre) {
   const g = grupoSemillaDe(nombre);
   return !!g && g.claves.includes("revolut");
@@ -696,7 +700,7 @@ function avanceMinimo(nombre, compras, reg, hoy, nombresPagos) {
     if (String(c.fecha || "") >= ciclo.inicio
         && String(c.fecha || "") <= ciclo.fechaLimite) {
       gastado += Number(c.cantidad) || 0;
-      if (casillasRevolut !== null && !c.recurrente
+      if (casillasRevolut !== null && !c.recurrente && !esProceso(c)
           && Number(c.cantidad) >= 50)
         casillasRevolut++;
     }
@@ -707,8 +711,9 @@ function avanceMinimo(nombre, compras, reg, hoy, nombresPagos) {
     empieza: ciclo.empieza, diasParaEmpezar: ciclo.diasParaEmpezar,
     diaInicio: ciclo.diaInicio };
 }
-// Semaforo del minimo forzoso: verde logrado, amarillo en camino,
-// rojo falta y la fecha limite esta cerca (3 dias o menos) o es hoy.
+// Semaforo del minimo forzoso (Jose 1-ene-2027): verde = cumplio,
+// rojo = pendiente. Sin amarillo de «en camino»; solo el arranque
+// futuro (empieza) va amarillo neutro porque aun no toca gastar.
 function semaforoMinimo(gastado, minimo, diasRestantes, casillasRevolut,
     empieza) {
   const g = redondearCentavos(gastado);
@@ -724,9 +729,7 @@ function semaforoMinimo(gastado, minimo, diasRestantes, casillasRevolut,
   // Todavia no empieza (Klar antes del 1-ene-2027): amarillo
   // neutro, nunca rojo aunque el ciclo anterior cerrara hoy.
   return { nivel: logrado ? "verde"
-      : empieza ? "amarillo"
-      : diasRestantes !== null && diasRestantes !== undefined
-        && diasRestantes <= 3 ? "rojo" : "amarillo",
+      : empieza ? "amarillo" : "rojo",
     gastado: g, minimo: m, falta, logrado,
     empieza: empieza || null,
     porcentaje: m ? g / m * 100 : null };
@@ -798,10 +801,12 @@ function ordenarTarjetasParaComprar(lista) {
     return (b.dias == null ? -1 : b.dias) - (a.dias == null ? -1 : a.dias);
   });
 }
+// Total de compras vivas de la tarjeta, sin procesos: el proceso
+// cuenta para el minimo pero no es deuda ni compra normal (app).
 function totalComprasDe(nombre, compras, nombresPagos) {
   let total = 0;
   for (const c of compras || []) {
-    if (!c || c.borrada) continue;
+    if (!c || c.borrada || esProceso(c)) continue;
     const exacta = c.tarjeta === nombre;
     const porAlias = !exacta && coincidenNombresTarjeta(c.tarjeta, nombre)
       && !(nombresPagos || []).includes(c.tarjeta);
@@ -880,7 +885,7 @@ function generarRecurrentesVencidos(compras, aplicadas, hoyIso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy))
     return { compras: compras || [], generadas, ops };
   for (const t of compras || []) {
-    if (!t || t.borrada || !t.recurrente) continue;
+    if (!t || t.borrada || !t.recurrente || esProceso(t)) continue;
     const tarjeta = String(t.tarjeta || "").trim();
     const dia = Number(t.diaCargo);
     if (!tarjeta || !(dia >= 1 && dia <= 31)
@@ -939,6 +944,12 @@ function nuevoIdCompra() {
   return "web-" + Date.now().toString(36) + "-"
     + Math.random().toString(36).slice(2, 10);
 }
+function esProceso(c) { return !!c && c.tipo === "proceso"; }
+const ESTADOS_PROCESO = ["pendiente", "completada", "retornada"];
+function estadoProcesoDe(c) {
+  return ESTADOS_PROCESO.includes(c && c.estadoProceso)
+    ? c.estadoProceso : "pendiente";
+}
 function crearCompra(datos, opciones) {
   const op = opciones || {};
   const compra = {
@@ -950,10 +961,23 @@ function crearCompra(datos, opciones) {
     cuando: op.cuando || Date.now(),
     equipo: op.equipo || "web",
     borrada: false,
+    tipo: datos.tipo === "proceso" ? "proceso"
+      : datos.recurrente ? "recurrente" : "normal",
   };
+  if (compra.tipo === "proceso") {
+    // Autocompra/proceso: vive en compras[] para fusionar y
+    // sincronizar igual que una compra (mismo id/opId) y cuenta
+    // para el minimo de su tarjeta, pero NO suma deuda a Pagos:
+    // su op va sin ajustes (igual que la app).
+    compra.estadoProceso = ESTADOS_PROCESO.includes(datos.estadoProceso)
+      ? datos.estadoProceso : "pendiente";
+    compra.origen = String(datos.origen || compra.tarjeta || "");
+    compra.destino = String(datos.destino || "");
+  }
   return { compra, op: { opId: compra.id, compraId: compra.id,
     clase: "compra", tipo: "crear", cuando: compra.cuando,
-    ajustes: [{ tarjeta: compra.tarjeta, delta: compra.cantidad }] } };
+    ajustes: compra.tipo === "proceso" ? []
+      : [{ tarjeta: compra.tarjeta, delta: compra.cantidad }] } };
 }
 function editarCompra(anterior, datos, opciones) {
   const op = opciones || {};
@@ -966,6 +990,16 @@ function editarCompra(anterior, datos, opciones) {
       ? datos.concepto : anterior.concepto || ""),
     fecha: String(datos.fecha != null ? datos.fecha : anterior.fecha || ""),
     cuando, equipo: op.equipo || "web", borrada: false };
+  if (datos.tipo != null) compra.tipo = datos.tipo;
+  if (esProceso(compra) || datos.tipo === "proceso") {
+    compra.tipo = "proceso";
+    compra.estadoProceso = ESTADOS_PROCESO.includes(datos.estadoProceso)
+      ? datos.estadoProceso : estadoProcesoDe(anterior);
+    compra.origen = String(datos.origen != null ? datos.origen
+      : anterior.origen || compra.tarjeta || "");
+    compra.destino = String(datos.destino != null ? datos.destino
+      : anterior.destino || "");
+  }
   if (anterior.recurrente) {
     compra.recurrente = true;
     const dia = Number(datos.diaCargo);
@@ -991,7 +1025,10 @@ function editarCompra(anterior, datos, opciones) {
     && compra.tarjeta !== anterior.tarjeta
     && (!String(anterior.tarjeta || "").trim()
         || !compra.tarjeta.trim());
-  const ajustes = recurrenteSinTarjeta ? []
+  // Proceso antes o despues: Pagos no se mueve (app
+  // operacionesParaGuardar); solo cambia su avance del minimo.
+  const ajustes = (esProceso(anterior) || esProceso(compra)
+      || recurrenteSinTarjeta) ? []
     : compra.tarjeta === anterior.tarjeta
     ? [{ tarjeta: compra.tarjeta,
         delta: redondearCentavos(compra.cantidad
@@ -1012,15 +1049,34 @@ function borrarCompra(anterior, opciones) {
     borrada: true };
   return { compra, op: { opId: compra.id + ":x" + cuando,
     compraId: compra.id, clase: "compra", tipo: "borrar", cuando,
-    ajustes: anterior.borrada
+    ajustes: anterior.borrada || esProceso(anterior)
         || !String(anterior.tarjeta || "").trim() ? []
       : [{ tarjeta: anterior.tarjeta,
            delta: -redondearCentavos(anterior.cantidad) }] } };
 }
+// Cambiar el estado de un proceso NO ajusta Pagos: nunca sumo
+// deuda; completada/retornada solo marca el estado y sigue
+// contando para el minimo. La op sin ajustes, al fusionar contra
+// el archivo fresco, da neto cero (contribucion proceso = 0),
+// asi nunca suma aunque la app ya lo haya marcado.
+function cambiarEstadoProceso(anterior, estado, opciones) {
+  const op = opciones || {};
+  const cuando = op.cuando || Date.now();
+  const compra = { ...anterior, tipo: "proceso",
+    estadoProceso: ESTADOS_PROCESO.includes(estado)
+      ? estado : estadoProcesoDe(anterior),
+    origen: String(anterior.origen || anterior.tarjeta || ""),
+    destino: String(anterior.destino || ""),
+    cuando, equipo: op.equipo || "web", borrada: false };
+  return { compra, op: { opId: compra.id + ":p" + cuando,
+    compraId: compra.id, clase: "compra", tipo: "proceso-estado",
+    cuando, ajustes: [] } };
+}
 function esCompraVacia(c) {
   // Un recurrente sin tarjeta asignada (Totalplay) no es vacio.
   return !c || !c.id
-    || (!String(c.tarjeta || "").trim() && !c.recurrente)
+    || (!String(c.tarjeta || "").trim() && !c.recurrente
+        && !(esProceso(c) && String(c.origen || "").trim()))
     || c.cantidad === null || c.cantidad === undefined
     || c.cantidad === "" || isNaN(Number(c.cantidad));
 }
@@ -1048,8 +1104,11 @@ function fusionarAplicadas(locales, remotas) {
   return [...new Set([...(remotas || []), ...(locales || [])]
     .filter(x => typeof x === "string" && x))];
 }
+// Aporte a la deuda de Pagos: el proceso/autocompra aporta 0
+// (cuenta para el minimo, no suma deuda; igual que la app).
 function contribucionCompra(c) {
-  return !c || c.borrada ? 0 : redondearCentavos(c.cantidad);
+  return !c || c.borrada || esProceso(c)
+    ? 0 : redondearCentavos(c.cantidad);
 }
 /**
  * Plan de guardado de compras contra el archivo fresco.
@@ -1138,7 +1197,10 @@ function planAplicarGenerico(entrada, fusionar, contribucion, monto) {
 }
 function planAplicarCompras(entrada) {
   // La semilla recurrente BBVA entra solo si no existe y sus opId
-  // ya van aplicados: registrarla no suma a Pagos.
+  // ya van aplicados: registrarla no suma a Pagos. Un proceso
+  // tampoco: crear/editar/estado/borrar dan ajuste neto cero
+  // (contribucion 0) y su opId se marca aplicado sin sumar; si
+  // venia de la app sin marcar, se marca igual sin sumar deuda.
   const plan = planAplicarGenerico({
     locales: conSemillaCompras(entrada.comprasLocales),
     remotas: entrada.comprasRemotas,
@@ -1147,7 +1209,7 @@ function planAplicarCompras(entrada) {
     aplicadasRemotas: entrada.aplicadasRemotas,
     opsPendientes: entrada.opsPendientes,
   }, fusionarCompras, contribucionCompra,
-    c => redondearCentavos(c.cantidad));
+    c => esProceso(c) ? 0 : redondearCentavos(c.cantidad));
   return { compras: plan.registros, comprasAplicadas: plan.aplicadas,
     ajustes: plan.ajustes, opsMarcadas: plan.opsMarcadas };
 }
@@ -1382,6 +1444,557 @@ function totalPendienteMensualDe(nombre, compras, listaMsi, nombresPagos) {
     totalMsiDe(nombre, listaMsi, nombresPagos)
     + totalRecurrenteMensualDe(nombre, compras, nombresPagos));
 }
+
+// Ultimas compras agregadas: normales, recurrentes, procesos y MSI
+// en una sola lista, ultimas 5 por agregado (cuando se agrego; las
+// semillas con cuando=0 se ordenan por su fecha). Cada renglon trae
+// tarjeta/concepto/cantidad/fecha/tipo; el MSI trae mensualidad y
+// meses, el proceso su estado y origen/destino.
+function ultimasCompras(compras, listaMsi, limite) {
+  // Semillas cuando=0: son lo mas viejo agregado; entre ellas
+  // desempata la fecha. Una fecha futura (primer pago MSI) no
+  // finge ser recien agregada.
+  const agregadoDe = x => x.cuando || 0;
+  const deCompras = (compras || []).filter(c => c && !c.borrada)
+    .map(c => ({
+      id: c.id, tarjeta: c.tarjeta || "", concepto: c.concepto || "",
+      cantidad: redondearCentavos(c.cantidad), fecha: c.fecha || "",
+      cuando: c.cuando || 0, agregado: agregadoDe(c),
+      tipo: esProceso(c) ? "proceso"
+        : (c.recurrente || c.recurrenteDe) ? "recurrente" : "normal",
+      recurrente: !!c.recurrente, diaCargo: c.diaCargo || null,
+      estadoProceso: esProceso(c) ? estadoProcesoDe(c) : null,
+      origen: c.origen || "", destino: c.destino || "",
+    }));
+  const deMsi = (listaMsi || []).filter(m => m && !m.borrada)
+    .map(m => ({
+      id: m.id, tarjeta: m.tarjeta || "", concepto: m.concepto || "",
+      cantidad: redondearCentavos(m.mensualidad),
+      mensualidad: redondearCentavos(m.mensualidad),
+      total: redondearCentavos(m.total), meses: m.meses,
+      mesesFaltantes: m.mesesFaltantes, fecha: m.fecha || "",
+      cuando: m.cuando || 0, agregado: agregadoDe(m), tipo: "msi",
+    }));
+  return deCompras.concat(deMsi).sort((a, b) =>
+    b.agregado - a.agregado
+    || String(b.fecha).localeCompare(String(a.fecha))
+    || String(b.id).localeCompare(String(a.id)))
+    .slice(0, limite || 5);
+}
+// Resumen con normales y MSI separados (no se mezclan): normales
+// sin plantilla recurrente ni procesos, recurrentes como
+// mensualidad de plantilla, procesos aparte con su estado
+// (cuentan para el minimo, no suman deuda ni normales) y MSI su
+// mensualidad.
+function resumenComprasMsi(compras, listaMsi) {
+  const r = { normales: { cantidad: 0, conteo: 0 },
+    recurrentes: { cantidad: 0, conteo: 0 },
+    procesos: { cantidad: 0, conteo: 0, pendientes: 0,
+      completadas: 0, retornadas: 0 },
+    msi: { mensualidad: 0, conteo: 0, total: 0 } };
+  for (const c of compras || []) {
+    if (!c || c.borrada) continue;
+    if (esProceso(c)) {
+      r.procesos.cantidad += Number(c.cantidad) || 0;
+      r.procesos.conteo++;
+      r.procesos[estadoProcesoDe(c) === "completada" ? "completadas"
+        : estadoProcesoDe(c) === "retornada" ? "retornadas"
+        : "pendientes"]++;
+    } else if (c.recurrente) {
+      r.recurrentes.cantidad += Number(c.cantidad) || 0;
+      r.recurrentes.conteo++;
+    } else {
+      r.normales.cantidad += Number(c.cantidad) || 0;
+      r.normales.conteo++;
+    }
+  }
+  for (const m of listaMsi || []) {
+    if (!m || m.borrada) continue;
+    r.msi.conteo++;
+    r.msi.mensualidad += contribucionMsi(m);
+    r.msi.total += Number(m.total) || 0;
+  }
+  r.normales.cantidad = redondearCentavos(r.normales.cantidad);
+  r.recurrentes.cantidad = redondearCentavos(r.recurrentes.cantidad);
+  r.procesos.cantidad = redondearCentavos(r.procesos.cantidad);
+  r.msi.mensualidad = redondearCentavos(r.msi.mensualidad);
+  r.msi.total = redondearCentavos(r.msi.total);
+  return r;
+}
+
+// ---------- Buscar alternativas (Inicio) ----------
+// Con la cantidad que Jose pone, sus PAGOS/SUELDO del libro y los
+// catalogos: PRIORIDAD COBERTURA. Primero se reserva a la vista lo
+// que vence antes de que entren los sueldos; solo lo libre puede ir
+// a plazo o a GBM. Da 3 opciones semaforo: verde la mejor, amarillo
+// la media (GBM fraccion extranjera si hay libre) y rojo la tercera.
+// Fuentes que el dio: Mifel 10, Klar DepGar 13, OpenBank 13; Mifel
+// y OpenBank se confirman contra catalogo.json en la vista, Klar
+// DepGar no esta en el catalogo y va marcado como su dato. Nada se
+// inventa: ingreso o saldo no localizado llega en faltantes, el
+// rendimiento de una accion GBM no se estima y una vigencia ya
+// vencida segun su texto no entra a las opciones.
+const FUENTES_ALTERNATIVAS = [
+  { nombre: "Mifel", producto: "Cuenta Digital/Evoluciona a la vista",
+    tipo: "BANCO", tasa: 10, tope: 500000, excedente: 0, plazoDias: 0,
+    minimo: 0, requiereCondicion: false,
+    condiciones: "Promo vig. al 31-ene-2027 (catalogo.json).",
+    vigencia: "promo vig. al 31-ene-2027", verificado: "25-dic-2026",
+    origenDato: "catalogo.json", esFuenteJose: true },
+  { nombre: "Klar DepGar", producto: "Depósito Garantizado",
+    tipo: "SOFIPO", tasa: 13, tope: null, excedente: null, plazoDias: 0,
+    minimo: 0, requiereCondicion: false,
+    condiciones: "", vigencia: "", verificado: "",
+    origenDato: "dato de Jose (no está en catalogo.json)",
+    esFuenteJose: true },
+  { nombre: "OpenBank", producto: "Apartados Open",
+    tipo: "BANCO", tasa: 13, tope: 30000, excedente: 6.4, plazoDias: 0,
+    minimo: 0.01, requiereCondicion: true,
+    condiciones: "1 compra/pago/recarga al mes; sin compra: 6.4% (catalogo.json).",
+    vigencia: "vig. al 2-jun-2027", verificado: "25-dic-2026",
+    origenDato: "catalogo.json", esFuenteJose: true },
+];
+// GBM empresa de alto valor por accion / fraccion extranjera.
+// Datos de la web oficial de GBM consultada el 1-ene-2027 y del
+// catalogo local; sin precio de una empresa concreta en ninguna de
+// las dos fuentes no se nombra una como recomendada ni se estima
+// rendimiento: la fraccion permite entrar por monto a una accion
+// cara de NYSE/Nasdaq, pero su precio sube y baja igual que la
+// accion completa y va en dolares.
+const GBM_ALTERNATIVA = {
+  nombre: "GBM Trading USA",
+  producto: "Fracción de acción extranjera de alto valor por acción (NYSE/Nasdaq, la empresa que elijas en la app)",
+  tipo: "CASA_BOLSA",
+  minimoTexto: "desde $1 USD (sitio oficial GBM)",
+  minimoMxnReferencia: 100,
+  condiciones: "Cuenta en dólares; títulos completos o fraccionados de NYSE/Nasdaq y ADRs. Sin precio ni rendimiento en el catálogo: no se estima ganancia.",
+  costos: "Comisión Trading USA no publicada en la FAQ oficial consultada; comparadores de dic-2026 dicen 0.25% por compra/venta y difieren en el IVA: confirma el total en la orden antes de operar. Smart Cash Dólares: 1.5% anual + IVA si dejas dólares estacionados (FAQ oficial). Trading MX/SIC en pesos, título completo: corretaje 0.25% hasta $1,000,000 operado en promedio de 3 meses (FAQ oficial; confirma IVA/total en la orden).",
+  vigencia: "web oficial consultada el 1-ene-2027",
+  verificado: "1-ene-2027 (web oficial GBM)",
+  origenDato: "gbm.com/trading y gbm.com/faqs (consulta 1-ene-2027); Smart Cash/GBMGUBL en catalogo.json 28-dic-2026",
+  url: "https://gbm.com/trading",
+};
+const MESES_ALT = { ene: 1, enero: 1, feb: 2, febrero: 2, mar: 3,
+  marzo: 3, abr: 4, abril: 4, may: 5, mayo: 5, jun: 6, junio: 6,
+  jul: 7, julio: 7, ago: 8, agosto: 8, sep: 9, sept: 9,
+  septiembre: 9, oct: 10, octubre: 10, nov: 11, noviembre: 11,
+  dic: 12, diciembre: 12 };
+// ¿La vigencia escrita ya vencio a hoyIso? Solo cuando el texto trae
+// una fecha de fin clara (al/hasta/a/rango/mes de promo). «Desde X
+// sin fecha de fin», «subasta el...» o «captura el...» no vencen por
+// esa fecha: se muestran tal cual y se confirman en la app.
+function vigenciaVencidaAlt(vigencia, hoyIso) {
+  const texto = String(vigencia || "").toLowerCase();
+  if (!texto || /sin fecha de fin|sin fecha.*publicada|fin por consultar/.test(texto))
+    return false;
+  if (/captura|subasta|tasa mostrada|calculad/.test(texto)
+      && !/al \d|hasta|terminos|términos/.test(texto)) return false;
+  const fechas = [];
+  const rxDia = /(\d{1,2})[- ]?(ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)[a-z]*[- ](\d{4})/g;
+  let m;
+  while ((m = rxDia.exec(texto)))
+    fechas.push(m[3] + "-" + String(MESES_ALT[m[2]]).padStart(2, "0")
+      + "-" + String(+m[1]).padStart(2, "0"));
+  const rxIso = /(\d{4})-(\d{2})-(\d{2})/g;
+  while ((m = rxIso.exec(texto))) fechas.push(m[0]);
+  if (!fechas.length) {
+    // «promo dic-2026» / «Diciembre 2026»: vence al fin de ese mes.
+    const mm = texto.match(/(ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)[a-z]*[- ](\d{4})/);
+    if (mm && /promo|vig|diciembre|enero/.test(texto)) {
+      const ultimo = new Date(Date.UTC(+mm[2], MESES_ALT[mm[1]], 0))
+        .getUTCDate();
+      fechas.push(mm[2] + "-" + String(MESES_ALT[mm[1]]).padStart(2, "0")
+        + "-" + ultimo);
+    }
+  }
+  if (!fechas.length) return false;
+  if (/^desde/.test(texto.trim()) && !/al \d|hasta/.test(texto))
+    return false;
+  const fin = fechas.sort()[fechas.length - 1];
+  return fin < hoyIso;
+}
+function isoDeFechaUtc(d) {
+  return d.getUTCFullYear() + "-"
+    + String(d.getUTCMonth() + 1).padStart(2, "0") + "-"
+    + String(d.getUTCDate()).padStart(2, "0");
+}
+function eventosIngresos(ingresos, hoyIso, dias) {
+  const hoy = new Date(hoyIso + "T12:00:00Z");
+  const fin = new Date(hoy.getTime() + (dias || 62) * 86400000);
+  const eventos = [];
+  for (const ing of ingresos || []) {
+    if (!(Number(ing.monto) > 0)) continue;
+    for (let k = 0; k < 4; k++) {
+      const anio = hoy.getUTCFullYear(), mes = hoy.getUTCMonth() + k;
+      const ultimo = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+      const diasPago = ing.periodicidad === "quincenal"
+        ? [15, ultimo] : [Math.min(Number(ing.dia) || 30, ultimo)];
+      for (const dia of diasPago) {
+        const f = new Date(Date.UTC(anio, mes, dia));
+        if (f >= new Date(Date.UTC(hoy.getUTCFullYear(),
+              hoy.getUTCMonth(), hoy.getUTCDate())) && f <= fin)
+          eventos.push({ nombre: ing.nombre,
+            monto: redondearCentavos(ing.monto),
+            fecha: isoDeFechaUtc(f),
+            periodicidad: ing.periodicidad || "mensual" });
+      }
+    }
+  }
+  return eventos.sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+function tasaEfectivaAlt(monto, p) {
+  if (p.tope && monto > p.tope) {
+    const exc = p.excedente !== null && p.excedente !== undefined
+      ? p.excedente : 0;
+    return (p.tasa * p.tope + exc * (monto - p.tope)) / monto;
+  }
+  return p.tasa;
+}
+function gananciaDiasAlt(monto, p, dias) {
+  // Aprox., neta con ISR provisional 0.90% anual, igual que
+  // calcularOpciones de la vista. Solo para tasas conocidas.
+  return redondearCentavos(monto * tasaEfectivaAlt(monto, p) / 100
+    * dias / 365 - monto * 0.009 * dias / 365);
+}
+function ganancia30Alt(monto, p) { return gananciaDiasAlt(monto, p, 30); }
+function claveProductoAlt(p) {
+  return normalizarTexto(p.nombre) + "|" + normalizarTexto(p.producto)
+    + "|" + p.tasa + "|" + (p.plazoDias || 0);
+}
+function buscarAlternativas(entrada) {
+  const e = entrada || {};
+  const cantidad = redondearCentavos(e.cantidad);
+  const hoyIso = e.hoyIso || isoDeFechaLocal(new Date());
+  const eventos = eventosIngresos(e.ingresos, hoyIso, 62);
+  const ingresosHasta = fecha => redondearCentavos(eventos
+    .filter(x => x.fecha <= fecha)
+    .reduce((a, x) => a + x.monto, 0));
+  let acumulado = 0, faltaMaxima = 0;
+  const cobertura = (e.pagos || [])
+    .filter(p => p && Number(p.monto) > 0 && p.fecha)
+    .map(p => ({ nombre: p.nombre || "",
+      monto: redondearCentavos(p.monto), fecha: p.fecha,
+      corte: p.corte || null,
+      montoBase: p.montoBase !== undefined && p.montoBase !== null
+        ? redondearCentavos(p.montoBase) : null,
+      arrastrado: redondearCentavos(p.arrastrado || 0),
+      gastado: p.gastado !== undefined && p.gastado !== null
+        ? redondearCentavos(p.gastado) : null,
+      minimo: p.minimo ? redondearCentavos(p.minimo) : 0,
+      faltaMinimo: p.faltaMinimo ? redondearCentavos(p.faltaMinimo) : 0,
+      fechaEfectiva: p.fecha < hoyIso ? hoyIso : p.fecha,
+      vencido: p.fecha < hoyIso }))
+    .sort((a, b) => a.fechaEfectiva.localeCompare(b.fechaEfectiva))
+    .map(p => {
+      acumulado = redondearCentavos(acumulado + p.monto);
+      const ingresos = ingresosHasta(p.fechaEfectiva);
+      const falta = Math.max(0, redondearCentavos(acumulado - ingresos));
+      if (falta > faltaMaxima) faltaMaxima = falta;
+      return { ...p, acumulado, ingresosHasta: ingresos, falta,
+        faltaTrasCantidad: Math.max(0,
+          redondearCentavos(falta - cantidad)),
+        cubierto: falta === 0 };
+    });
+  const reserva = Math.min(cantidad, faltaMaxima);
+  const libre = redondearCentavos(cantidad - reserva);
+  const faltaTrasCantidad = Math.max(0,
+    redondearCentavos(faltaMaxima - cantidad));
+  // Compromisos: por vencer y arrastrado ya van DENTRO del monto de
+  // PAGOS (montoBase + delta pendiente); gastos/MSI/recurrentes se
+  // muestran pero no se suman otra vez a la reserva.
+  const diasEntre = iso => Math.round(
+    (Date.parse(iso + "T12:00:00Z") - Date.parse(hoyIso + "T12:00:00Z"))
+    / 86400000);
+  const sumaSi = fn => redondearCentavos(cobertura
+    .filter(fn).reduce((a, x) => a + x.monto, 0));
+  const gastosIn = e.gastos || {};
+  const compromisos = {
+    porVencer: {
+      vencidos: sumaSi(x => x.vencido),
+      en7Dias: sumaSi(x => !x.vencido && diasEntre(x.fecha) <= 7),
+      en30Dias: sumaSi(x => !x.vencido && diasEntre(x.fecha) <= 30),
+      total: sumaSi(() => true),
+      conteo: cobertura.length,
+    },
+    arrastrado: redondearCentavos(cobertura
+      .reduce((a, x) => a + x.arrastrado, 0)),
+    arrastradosConteo: cobertura.filter(x => x.arrastrado !== 0).length,
+    gastos: {
+      gastadoMinimos: redondearCentavos(gastosIn.gastadoMinimos || 0),
+      metaMinimos: redondearCentavos(gastosIn.metaMinimos || 0),
+      faltaMinimos: redondearCentavos(gastosIn.faltaMinimos || 0),
+      normales: redondearCentavos(gastosIn.normales || 0),
+      recurrentesMes: redondearCentavos(gastosIn.recurrentesMes || 0),
+      msiMensualidad: redondearCentavos(gastosIn.msiMensualidad || 0),
+      msiTotal: redondearCentavos(gastosIn.msiTotal || 0),
+      procesosPendientes: gastosIn.procesosPendientes || 0,
+    },
+    nota: "El arrastrado (delta pendiente) ya va dentro del monto de PAGOS y los MSI/recurrentes ya se suman a Pagos: se muestran para comparar, no se cuentan dos veces en la reserva.",
+  };
+  const fuentes = (e.fuentes && e.fuentes.length
+    ? e.fuentes : FUENTES_ALTERNATIVAS).map(f => ({ ...f }));
+  const deCatalogo = [];
+  for (const inst of (e.catalogo && e.catalogo.instituciones) || [])
+    for (const prod of inst.productos || []) {
+      if (prod.tasa === null || prod.tasa === undefined) continue;
+      deCatalogo.push({ nombre: inst.nombre, producto: prod.nombre,
+        tipo: inst.tipo || "", tasa: prod.tasa,
+        tope: prod.tope || null, excedente: prod.excedente,
+        plazoDias: prod.plazoDias || 0, minimo: prod.minimo || 0,
+        gat: prod.gat !== undefined ? prod.gat : null,
+        liquidez: prod.liquidez || "",
+        requiereCondicion: !!prod.requiereCondicion,
+        condiciones: prod.condiciones || "",
+        vigencia: prod.vigencia || "",
+        verificado: inst.verificado || "",
+        proteccion: inst.proteccion || "",
+        nicap: inst.nicap !== undefined ? inst.nicap : null,
+        nicapCat: inst.nicapCat || "", nicapCorte: inst.nicapCorte || "",
+        origenDato: "catalogo.json" });
+    }
+  // Sin duplicar: la fuente de Jose manda sobre su gemela del
+  // catalogo (Mifel/OpenBank); Klar DepGar no tiene gemela.
+  const clavesFuente = new Set(fuentes.map(f =>
+    normalizarTexto(f.nombre.replace(/ DepGar$/, "")) + "|" + f.tasa
+    + "|" + (f.plazoDias || 0)));
+  const pool = fuentes.concat(deCatalogo.filter(p => {
+    const base = normalizarTexto(p.nombre).split(" ")[0];
+    return ![...clavesFuente].some(c => c.startsWith(base + "|")
+      && c.endsWith("|" + p.tasa + "|" + (p.plazoDias || 0)));
+  })).map(p => ({ ...p,
+    vencida: vigenciaVencidaAlt(p.vigencia, hoyIso) }));
+  const evaluar = (monto, p) => ({ ...p, monto: redondearCentavos(monto),
+    tasaEfectiva: Math.round(tasaEfectivaAlt(monto, p) * 100) / 100,
+    ganancia30: ganancia30Alt(monto, p),
+    gananciaPlazo: p.plazoDias ? gananciaDiasAlt(monto, p, p.plazoDias)
+      : null });
+  // Orden de recomendacion: primero sin costo/condicion por cumplir
+  // (o fuente ya suya) y plazo corto; dentro de eso, mayor ganancia.
+  // Una promo con membresia/gasto no gana solo por su tasa bruta.
+  const nivelAlt = p => {
+    const conCondicion = p.requiereCondicion && !p.esFuenteJose;
+    const plazoLargo = (p.plazoDias || 0) > 180;
+    return (conCondicion ? 1 : 0) + (plazoLargo ? 1 : 0);
+  };
+  const ordenarAlt = lista => lista.sort((a, b) =>
+    nivelAlt(a) - nivelAlt(b) || b.ganancia30 - a.ganancia30
+    || b.tasaEfectiva - a.tasaEfectiva
+    || (a.plazoDias || 0) - (b.plazoDias || 0));
+  const candidatos = (monto, filtro) => ordenarAlt(pool
+    .filter(p => monto > 0 && !p.vencida
+      && !(p.minimo && monto < p.minimo) && filtro(p))
+    .map(p => evaluar(monto, p)));
+  const mejorDe = (monto, filtro, excluir) => candidatos(monto, filtro)
+    .find(p => !excluir || !excluir.has(claveProductoAlt(p))) || null;
+  const parteReserva = () => {
+    if (!(reserva > 0)) return null;
+    const v = mejorDe(reserva, p => !p.plazoDias);
+    return v ? { uso: "reserva para pagos (a la vista)", ...v } : null;
+  };
+  const armarOpcion = (nivel, titulo, motivo, partes) => ({
+    nivel, titulo, motivo, partes,
+    ganancia30: redondearCentavos(partes
+      .reduce((a, x) => a + (x.ganancia30 || 0), 0)),
+    gananciaConocida30: redondearCentavos(partes
+      .reduce((a, x) => a + (x.ganancia30 || 0), 0)),
+    tieneVariable: partes.some(x => x.variable),
+    cobertura: { reserva, libre, faltaTrasCantidad,
+      cubrePagos: faltaTrasCantidad === 0 },
+  });
+  const opciones = [];
+  if (cantidad > 0) {
+    const usados = new Set();
+    // VERDE: cobertura + libre a la mejor tasa conocida (vista o
+    // plazo corto, sin condicion por cumplir primero).
+    const partesVerde = [];
+    const resV = parteReserva();
+    if (resV) { partesVerde.push(resV); usados.add(claveProductoAlt(resV)); }
+    if (libre > 0) {
+      const g = mejorDe(libre, () => true);
+      if (g) { partesVerde.push({ uso: "libre", ...g });
+        usados.add(claveProductoAlt(g)); }
+    }
+    if (!partesVerde.length) {
+      const v = mejorDe(cantidad, p => !p.plazoDias);
+      if (v) partesVerde.push({ uso: "todo a la vista", ...v });
+    }
+    opciones.push(armarOpcion("verde",
+      reserva > 0 && libre > 0
+        ? "Cobertura primero + libre a la mejor tasa conocida"
+        : reserva > 0 ? "Todo en reserva a la vista (cobertura)"
+        : "Libre a la mejor tasa conocida del catálogo",
+      "Reserva lo que vence antes de tus sueldos y lo libre va a la mejor tasa conocida sin condición por cumplir primero.",
+      partesVerde));
+    // AMARILLO: cobertura + libre a GBM fraccion extranjera. Sin
+    // libre (todo es reserva) o libre muy chico, segunda a la vista:
+    // la cobertura manda sobre la bolsa.
+    const partesAmarillo = [];
+    const resA = parteReserva();
+    if (resA) partesAmarillo.push(resA);
+    let tituloAmarillo, motivoAmarillo;
+    if (libre >= GBM_ALTERNATIVA.minimoMxnReferencia) {
+      partesAmarillo.push({ uso: "libre en bolsa (variable)",
+        ...GBM_ALTERNATIVA, monto: libre, tasa: null,
+        tasaEfectiva: null, ganancia30: null, gananciaPlazo: null,
+        plazoDias: 0, variable: true, vencida: false });
+      tituloAmarillo = "Cobertura + libre en GBM: fracción extranjera";
+      motivoAmarillo = "Media: puede ganar más o bajar; rendimiento no estimado y en dólares. Solo con lo libre, nunca con la reserva.";
+    } else {
+      const segunda = mejorDe(reserva > 0 ? reserva : cantidad,
+        p => !p.plazoDias, usados);
+      partesAmarillo.length = 0;
+      if (segunda) { partesAmarillo.push({
+        uso: reserva > 0 ? "reserva para pagos (a la vista)"
+          : "todo a la vista", ...segunda });
+        usados.add(claveProductoAlt(segunda)); }
+      if (reserva > 0 && libre > 0) {
+        const libreVista = mejorDe(libre, p => !p.plazoDias);
+        if (libreVista) partesAmarillo.push(
+          { uso: "libre a la vista", ...libreVista });
+      }
+      tituloAmarillo = libre > 0
+        ? "Cobertura a la vista (libre muy chico para GBM)"
+        : "Cobertura a la vista, segunda opción";
+      motivoAmarillo = libre > 0
+        ? "Lo libre no llega a la referencia de $100 MXN para GBM Trading USA; queda a la vista."
+        : "Todo es reserva para pagos: GBM no entra sin romper la cobertura.";
+    }
+    opciones.push(armarOpcion("amarillo", tituloAmarillo,
+      motivoAmarillo, partesAmarillo));
+    // ROJO: tercera. Con libre, plazo largo de mayor tasa conocida
+    // (amarra el dinero); sin plazo largo distinto, todo a la vista.
+    const partesRojo = [];
+    const resR = parteReserva();
+    if (resR) partesRojo.push(resR);
+    let tituloRojo, motivoRojo;
+    const plazoLargo = libre > 0
+      ? mejorDe(libre, p => (p.plazoDias || 0) > 180, usados) : null;
+    if (plazoLargo) {
+      partesRojo.push({ uso: "libre a plazo largo", ...plazoLargo });
+      tituloRojo = "Cobertura + libre a plazo largo";
+      motivoRojo = "Tercera: tasa conocida, pero el libre queda amarrado al plazo; si surge un pago, no está a la vista.";
+    } else {
+      const tercera = mejorDe(cantidad, p => !p.plazoDias, usados)
+        || mejorDe(cantidad, p => !p.plazoDias);
+      partesRojo.length = 0;
+      if (tercera) partesRojo.push({ uso: "todo a la vista", ...tercera });
+      tituloRojo = "Todo a la vista (liquidez total)";
+      motivoRojo = "Tercera: liquidez total para cualquier pago, pero rinde menos que la verde.";
+    }
+    opciones.push(armarOpcion("rojo", tituloRojo, motivoRojo, partesRojo));
+    opciones.forEach((o, i) => { o.puesto = i + 1; o.mejor = i === 0; });
+  }
+  // Comparativa por categoria con el monto libre (o la cantidad si
+  // todo es reserva): mejor a la vista y mejor a plazo, con fecha,
+  // vigencia y costos/condiciones tal cual el catalogo.
+  const montoComparar = libre > 0 ? libre : cantidad;
+  const mejorCategoria = (tipo, esPlazo) => {
+    const lista = pool.filter(p => p.tipo === tipo
+      && (esPlazo ? (p.plazoDias || 0) > 0 : !(p.plazoDias || 0))
+      && montoComparar > 0 && !(p.minimo && montoComparar < p.minimo))
+      .map(p => evaluar(montoComparar, p))
+      .sort((a, b) => (a.vencida ? 1 : 0) - (b.vencida ? 1 : 0)
+        || b.ganancia30 - a.ganancia30);
+    return lista[0] || null;
+  };
+  const notaSofom = ((e.catalogo && e.catalogo.instituciones) || [])
+    .find(i => i.tipo === "SOFOM");
+  const categorias = [
+    ["SOFIPO", "SOFIPOs"], ["BANCO", "Bancos"], ["IFPE", "Fintech/IFPE"],
+    ["GOBIERNO", "Gobierno (CETES)"], ["CASA_BOLSA", "Casas de bolsa"],
+    ["SOFOM", "SOFOM / antes SOFOLES"],
+  ].map(([tipo, etiqueta]) => ({ tipo, etiqueta,
+    vista: mejorCategoria(tipo, false),
+    plazo: mejorCategoria(tipo, true),
+    nota: tipo === "SOFOM" && notaSofom
+      ? (notaSofom.nota || notaSofom.proteccion || "")
+      : tipo === "CASA_BOLSA"
+        ? "Smart Cash/fondo de deuda del catálogo; la fracción de acción extranjera va en la opción amarilla, sin rendimiento estimado."
+        : "" }));
+  const gbmCatalogo = pool.filter(p => p.tipo === "CASA_BOLSA"
+    && normalizarTexto(p.nombre) === "gbm")
+    .map(p => evaluar(montoComparar || cantidad, p));
+  // Tarjetas: cashback/promos/MSI no son rendimiento de la cantidad;
+  // solo convienen en gasto que ya ibas a hacer (y para minimos).
+  const tarjetasIn = (e.tarjetasCatalogo
+    && e.tarjetasCatalogo.tarjetas) || [];
+  const catDe = t => {
+    const m = String(t.cat_texto || "").match(/([\d.]+)\s*%/);
+    return m ? Number(m[1]) : null;
+  };
+  const mejoresCashback = tarjetasIn.map(t => {
+    const entradas = Object.entries(t.cashback || {});
+    const mejor = entradas.sort((a, b) => b[1] - a[1])[0];
+    return mejor ? { nombre: t.nombre, categoria: mejor[0],
+      pct: mejor[1], topeMes: t.tope_cashback_mes || null,
+      anualidad: t.anualidad || 0,
+      anualidadTexto: t.anualidad_texto || "", cat: catDe(t),
+      catTexto: t.cat_texto || "", vigenciaPromo: t.vigencia_promo || "",
+      verificado: t.verificado || "",
+      vencida: vigenciaVencidaAlt(t.vigencia_promo, hoyIso) } : null;
+  }).filter(Boolean).sort((a, b) => (a.vencida ? 1 : 0) - (b.vencida ? 1 : 0)
+      || b.pct - a.pct).slice(0, 3);
+  const promos = [];
+  for (const t of tarjetasIn) for (const x of t.promos || [])
+    promos.push({ tarjeta: t.nombre, pct: x.pct, comercio: x.comercio,
+      categoria: x.categoria, titulo: x.titulo, vigencia: x.vigencia,
+      condiciones: x.condiciones, fuente: x.fuente,
+      vencida: vigenciaVencidaAlt(x.vigencia, hoyIso) });
+  promos.sort((a, b) => (a.vencida ? 1 : 0) - (b.vencida ? 1 : 0)
+    || (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct));
+  const menorCat = tarjetasIn.map(t => ({ nombre: t.nombre,
+      cat: catDe(t), catTexto: t.cat_texto || "",
+      anualidadTexto: t.anualidad_texto || "",
+      verificado: t.verificado || "" }))
+    .filter(x => x.cat !== null).sort((a, b) => a.cat - b.cat)[0] || null;
+  const comparativa = {
+    fechaCatalogo: (e.catalogo && e.catalogo.fecha) || "",
+    notaCatalogo: (e.catalogo && e.catalogo.nota) || "",
+    fechaTarjetas: (e.tarjetasCatalogo && e.tarjetasCatalogo.fecha) || "",
+    montoComparar, categorias,
+    gbm: { ...GBM_ALTERNATIVA, catalogo: gbmCatalogo,
+      entraEnAmarillo: libre >= GBM_ALTERNATIVA.minimoMxnReferencia,
+      montoLibre: libre },
+    tarjetas: { mejoresCashback, promos: promos.slice(0, 5),
+      totalPromos: promos.length, menorCat,
+      sinAnualidad: tarjetasIn.filter(t => !t.anualidad).length,
+      total: tarjetasIn.length,
+      nota: "Cashback y promos no rinden sobre la cantidad guardada: solo regresan en gasto que ya ibas a hacer o para cumplir mínimos. Paga el total; el CAT es el costo si arrastras saldo." },
+  };
+  return { cantidad, hoyIso, reserva, libre, faltaTrasCantidad,
+    cobertura, compromisos, eventos, fuentes, opciones, comparativa,
+    faltantes: e.faltantes || [] };
+}
+
+// Evento .ics de un pago: alerta un dia antes (VALARM -P1D), en
+// la fecha de pago tal cual esta en PAGOS. Sin fecha no aplica.
+function generarIcsPago(pago) {
+  if (!pago || !/^\d{4}-\d{2}-\d{2}$/.test(pago.fecha || "")) return "";
+  const dia = pago.fecha.replace(/-/g, "");
+  const siguiente = new Date(Date.parse(pago.fecha + "T12:00:00Z")
+    + 86400000);
+  const fin = isoDeFechaUtc(siguiente).replace(/-/g, "");
+  const monto = redondearCentavos(pago.monto);
+  const escIcs = t => String(t || "").replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const uid = "pago-" + normalizarTexto(pago.nombre).replace(/ /g, "-")
+    + "-" + dia + "@mis-inversiones-jose";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0",
+    "PRODID:-//Mis Inversiones Jose//Pagos//ES", "BEGIN:VEVENT",
+    "UID:" + uid, "DTSTAMP:" + dia + "T120000Z",
+    "DTSTART;VALUE=DATE:" + dia, "DTEND;VALUE=DATE:" + fin,
+    "SUMMARY:" + escIcs("Pagar " + (pago.nombre || "tarjeta")
+      + " $" + monto.toFixed(2)),
+    "DESCRIPTION:" + escIcs("Pago de " + (pago.nombre || "")
+      + " por $" + monto.toFixed(2)
+      + " (fecha tal cual en PAGOS de INV_IA_LM)."),
+    "BEGIN:VALARM", "ACTION:DISPLAY",
+    "DESCRIPTION:" + escIcs("Mañana paga " + (pago.nombre || "")
+      + " $" + monto.toFixed(2)),
+    "TRIGGER:-P1D", "END:VALARM", "END:VEVENT",
+    "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
+
 function filasPagosDe(libro) {
   const hoja = libro.hojas.find(h => h.nombre === "PAGOS");
   const filas = [];
@@ -2066,6 +2679,11 @@ if (typeof module !== "undefined" && module.exports) {
     comprasSemilla, comprasSemillaAplicadas, conSemillaCompras,
     generarRecurrentesVencidos, esRevolutNombre, textoCasillasRevolut,
     totalRecurrenteMensualDe, totalPendienteMensualDe,
+    esProceso, estadoProcesoDe, cambiarEstadoProceso,
+    contribucionCompra,
+    ultimasCompras, resumenComprasMsi, buscarAlternativas,
+    eventosIngresos, generarIcsPago, FUENTES_ALTERNATIVAS,
+    GBM_ALTERNATIVA, vigenciaVencidaAlt,
     filasPagosDe, filaPagosParaTarjeta,
     parsearCapturaRapida, buscarTarjetaEnTokens, numeroPalabras,
     aliasTarjeta };

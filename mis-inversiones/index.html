@@ -42,7 +42,6 @@
   .total-titulo{flex:0 0 auto;white-space:nowrap;color:var(--verde);
     font-size:clamp(15px,4.4vw,18px);font-weight:800}
   .total-titulo:empty{display:none}
-  .subtitulo{max-width:1280px;margin:2px auto 0;color:#cfe3d4;font-size:13px}
   .nube{font-size:20px;color:var(--verde);flex:0 0 auto}
   .btn-tema{background:transparent;border:1px solid #2c6b45;color:#eaf5ec;
     border-radius:999px;padding:6px 10px;font-size:13px;flex:0 0 auto}
@@ -241,12 +240,44 @@
   .registro-pago .semaforo .punto{width:9px;height:9px;margin-top:3px}
   .registro-pago .btn-minimo{font-size:11px;padding:4px 8px}
   .registro-pago .toca{font-size:11px;margin-top:6px}
+  /* Compras: un renglon de botones chiquitos */
+  .fila-acciones-compras{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+  .btn-chiquito{width:44px;height:44px;flex:0 0 auto;font-size:20px;
+    border-radius:12px;border:1px solid var(--borde);
+    background:var(--tarjeta2);color:var(--texto)}
+  .btn-chiquito.activa{border-color:var(--oro);
+    box-shadow:inset 0 0 0 2px var(--oro)}
+  .btn-chiquito:disabled{opacity:.45}
+  /* Minimo cumplido: verde distinguible con palomita */
+  .punto.logrado{background:var(--verde);color:#fff;font-size:9px;
+    font-weight:900;display:inline-flex;align-items:center;
+    justify-content:center;box-shadow:0 0 0 2px var(--verde)}
+  .cumplido{color:var(--verde);font-weight:800}
+  .pendiente-rojo{color:var(--rojo);font-weight:700}
+  .btn-ics{background:transparent;border:1px solid var(--borde);
+    color:var(--verde);border-radius:8px;padding:1px 6px;font-size:11px;
+    font-weight:700;white-space:nowrap}
+  .alerta-manana{border:2px solid var(--rojo);border-radius:12px;
+    padding:9px 12px;margin:0 0 8px;background:var(--tarjeta);
+    font-size:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .alerta-manana b{color:var(--rojo)}
+  /* Buscar alternativas: semaforo verde mejor, amarillo media, rojo tercera */
+  .mejor-subrayada{text-decoration:underline;text-decoration-color:var(--verde);
+    text-decoration-thickness:3px;text-underline-offset:4px}
+  .opcion-alt{border:1px solid var(--borde);border-left:8px solid var(--borde);
+    border-radius:14px;padding:12px;margin:8px 0;background:var(--tarjeta2)}
+  .opcion-alt.verde{border-left-color:var(--verde)}
+  .opcion-alt.amarillo{border-left-color:var(--amarillo)}
+  .opcion-alt.rojo{border-left-color:var(--rojo)}
+  .opcion-alt.mejor{border-color:var(--verde);border-left-color:var(--verde)}
+  .fila-alt{display:flex;gap:8px;align-items:stretch;margin:8px 0}
+  .fila-alt input{flex:1;min-width:0;margin:0}
 </style>
 </head>
 <body>
 <header>
   <div class="fila-titulo">
-    <h1>💰 Mis Inversiones Jose <span class="ver">v2026-12-31j</span></h1>
+    <h1>💰 Mis Inversiones Jose <span class="ver">v2027-01-01b</span></h1>
     <span id="total-titulo" class="total-titulo"
       title="Total invertido (Mi dinero)"></span>
     <button id="btn-sync" class="btn-tema" type="button"
@@ -254,8 +285,6 @@
     <span class="nube" id="nube" title="Sincronización">☁</span>
     <button id="btn-tema" class="btn-tema" type="button">Claro</button>
   </div>
-  <p class="subtitulo">Mi dinero · GBM · dónde invertir · tarjetas
-    · <span id="auto-txt">se actualiza cada 5 min o con ⟳</span></p>
 </header>
 
 <main>
@@ -306,8 +335,8 @@
   <div id="editor"></div>
 </div>
 
-<script src="config.js?v=20261231g"></script>
-<script src="app.js?v=20261231g"></script>
+<script src="config.js?v=20270101b"></script>
+<script src="app.js?v=20270101b"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
@@ -326,6 +355,9 @@ let compras = [], comprasAplicadas = [], opsPendientes = [], minimos = {};
 let msi = [], msiAplicadas = [];
 let filtroCompraTarjeta = "", minimosPendientes = false, minimosVersion = 0;
 let capturaTexto = "";
+let comprasFijada = localStorage.getItem("misInversionesComprasFijada") === "1";
+let cantidadAlternativas = "", resultadoAlternativas = null;
+let contadorAlternativas = 0;
 /* Velocidad: versionDatos sube solo cuando cambian datos (cargar,
    guardar, editar), no al cambiar de pestana. Con eso se cachean
    la franja de arriba y el DOM de cada pestana ya pintada. */
@@ -537,9 +569,14 @@ function nombresPagos() {
 }
 function deltaPendienteTarjeta(nombre) {
   let delta = 0;
-  for (const op of opsPendientes)
+  for (const op of opsPendientes) {
+    // Proceso/autocompra: cuenta minimo, nunca deuda (tambien si
+    // una op vieja pendiente traia ajuste de antes del cambio).
+    const reg = compras.find(c => c.id === op.compraId);
+    if (reg && esProceso(reg)) continue;
     for (const ajuste of op.ajustes || [])
       if (ajuste.tarjeta === nombre) delta += ajuste.delta;
+  }
   return redondearCentavos(delta);
 }
 function infoMinimo(p) {
@@ -566,8 +603,7 @@ function textoSemaforo(info) {
   if (!info.minimo)
     return "⚪ Gastado " + dinero(info.gastadoTotal != null
       ? info.gastadoTotal : info.gastado) + " · sin mínimo";
-  const icono = info.nivel === "rojo" ? "🔴"
-    : info.nivel === "amarillo" ? "🟡" : "🟢";
+  const icono = info.logrado ? "✅" : info.empieza ? "🟡" : "🔴";
   const fecha = info.fechaLimite
     ? " · desde " + fechaIsoBonita(info.periodoInicio)
       + " · fecha límite " + fechaIsoBonita(info.fechaLimite)
@@ -588,9 +624,9 @@ function textoSemaforo(info) {
       + " · mínimo " + dinero(info.minimo)
       + " · fecha límite " + fechaIsoBonita(info.fechaLimite) + duda;
   if (info.logrado)
-    return icono + " Mínimo logrado: gastado " + dinero(info.gastado)
+    return icono + " ✓ Mínimo cumplido: gastado " + dinero(info.gastado)
       + " de " + dinero(info.minimo) + casillas + fecha + duda;
-  return icono + " Gastado " + dinero(info.gastado) + " de "
+  return icono + " Pendiente: gastado " + dinero(info.gastado) + " de "
     + dinero(info.minimo) + " mínimo" + casillas
     + (info.falta > 0 ? " · faltan " + dinero(info.falta)
         : " · faltan " + (4 - Math.min(4, info.casillasRevolut || 0))
@@ -601,7 +637,10 @@ function lineaSemaforo(p) {
   const info = infoMinimo(p);
   const d = document.createElement("div"); d.className = "semaforo";
   d.innerHTML = '<span class="punto '
-    + (info.nivel === "gris" ? "gris" : info.nivel) + '"></span><span>'
+    + (info.logrado ? "logrado" : info.nivel === "gris" ? "gris" : info.nivel)
+    + '">' + (info.logrado ? "✓" : "") + '</span><span class="'
+    + (info.logrado ? "cumplido" : info.minimo && !info.empieza
+        ? "pendiente-rojo" : "") + '">'
     + esc(textoSemaforo(info)) + "</span>";
   return d;
 }
@@ -610,8 +649,7 @@ function lineaSemaforoCorta(p) {
   const info = infoMinimo(p);
   const d = document.createElement("div"); d.className = "semaforo";
   if (!info.minimo) { d.textContent = ""; return d; }
-  const icono = info.nivel === "rojo" ? "🔴"
-    : info.nivel === "amarillo" ? "🟡" : "🟢";
+  const icono = info.logrado ? "✅" : info.empieza ? "🟡" : "🔴";
   const casillas = info.casillasRevolut === null
       || info.casillasRevolut === undefined ? ""
     : "<br>" + textoCasillasRevolut(info.casillasRevolut);
@@ -620,7 +658,8 @@ function lineaSemaforoCorta(p) {
       + dinero(info.minimo)
     : icono + " " + dinero(info.gastado) + " / "
       + dinero(info.minimo) + casillas + "<br>"
-      + (info.falta > 0 ? "Falta " + dinero(info.falta) : "Logrado")
+      + (info.falta > 0 ? "Falta " + dinero(info.falta)
+          : '<span class="cumplido">✓ Cumplido</span>')
       + (info.fechaLimite ? " · " + fechaIsoBonita(info.fechaLimite) : "");
   return d;
 }
@@ -635,9 +674,8 @@ function resumenMeta() {
   // lista, pero no suma como pendiente de hoy ni como faltante.
   const falta = conMinimo.reduce((a, x) =>
     a + (x.info.empieza ? 0 : x.info.falta || 0), 0);
-  const nivel = conMinimo.some(x => x.info.nivel === "rojo") ? "rojo"
-    : conMinimo.some(x => !x.info.empieza
-        && x.info.nivel === "amarillo") ? "amarillo"
+  const nivel = conMinimo.some(x => !x.info.logrado && !x.info.empieza)
+      ? "rojo"
     : conMinimo.length ? "verde" : "gris";
   cacheRender.resumenMeta = { conMinimo,
     gastado: redondearCentavos(gastado),
@@ -852,11 +890,21 @@ function tablaPagosResumen(pendientes) {
           + esc(nombreCortoTarjeta(p.nombre)) + "</span></button></td>"
           + '<td class="num">' + dinero(p.monto) + "</td>"
           + '<td class="num" title="' + esc(textoDias(p)) + '">'
-          + fechaCortaSerial(p.pago) + "</td></tr>").join("")
+          + fechaCortaSerial(p.pago)
+          + (p.pago !== null
+              ? ' <button type="button" class="btn-ics ics-pago"'
+                + ' title="Descargar evento .ics (alerta un día antes)">📅</button>'
+              : "")
+          + "</td></tr>").join("")
         + "</tbody></table>"
       : '<div class="vacia">✅ Sin pagos pendientes</div>');
   caja.querySelectorAll(".banco").forEach((b, i) => {
     b.onclick = () => abrirEditor("PAGOS", visibles[i].fila);
+  });
+  caja.querySelectorAll(".ics-pago").forEach((b, i) => {
+    const conFecha = visibles.filter(p => p.pago !== null);
+    b.onclick = ev => { ev.stopPropagation();
+      descargarIcsPago(conFecha[i]); };
   });
   if (pendientes.length > visibles.length) {
     const mas = document.createElement("button");
@@ -892,9 +940,13 @@ function tablaComprasResumen(lista) {
           return "<tr><td><button type=\"button\" class=\"banco\" title=\""
             + esc(x.nombre + " · mínimo " + dinero(info.minimo)
                 + " · " + textoSemaforo(info)) + "\">"
-            + '<span class="punto ' + info.nivel + '"></span>'
-            + '<span class="nombre-corto">'
-            + esc(nombreCortoTarjeta(x.nombre)) + "</span></button></td>"
+            + '<span class="punto '
+            + (info.logrado ? "logrado" : info.nivel) + '">'
+            + (info.logrado ? "✓" : "") + "</span>"
+            + '<span class="nombre-corto'
+            + (info.logrado ? " cumplido" : "") + '">'
+            + esc(nombreCortoTarjeta(x.nombre))
+            + (info.logrado ? " ✓" : "") + "</span></button></td>"
             + '<td class="num">' + dinero(info.gastado) + "</td>"
             + '<td class="num">' + pendiente + "</td>"
             + '<td class="num" title="Fecha límite '
@@ -908,6 +960,25 @@ function tablaComprasResumen(lista) {
   });
   return caja;
 }
+function fechaIsoDeSerial(serial) {
+  return serial === null || serial === undefined ? ""
+    : fechaDeSerial(serial).toISOString().slice(0, 10);
+}
+function descargarIcsPago(p) {
+  const ics = generarIcsPago({ nombre: p.nombre, monto: p.monto,
+    fecha: fechaIsoDeSerial(p.pago) });
+  if (!ics) { estado("Ese pago no tiene fecha: no aplica calendario."); return; }
+  const url = URL.createObjectURL(new Blob([ics],
+    { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "pago-" + nombreCortoTarjeta(p.nombre)
+    .replace(/[^A-Za-z0-9]+/g, "-") + "-"
+    + fechaIsoDeSerial(p.pago) + ".ics";
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  estado("📅 Evento descargado: " + p.nombre + " "
+    + fechaBonita(p.pago) + ", con alerta un día antes.");
+}
 function pintarFranja() {
   const cont = $("franja");
   if (libro && franjaVersion === versionDatos && cont.childNodes.length)
@@ -917,6 +988,22 @@ function pintarFranja() {
   if (!libro) return;
   const pendientes = ordenarPagosPorVencimiento(
     pagos().filter(p => !p.pagado));
+  // Alerta un dia antes segun semaforo (rojo): paga manana.
+  for (const p of pendientes.filter(x => x.pago !== null
+      && diasPara(x.pago) === 1)) {
+    const alerta = document.createElement("div");
+    alerta.className = "alerta-manana";
+    alerta.innerHTML = "<span>🔔 <b>Alerta: mañana paga "
+      + esc(p.nombre) + " " + dinero(p.monto) + "</b> ("
+      + fechaBonita(p.pago) + ")</span>";
+    const btnIcs = document.createElement("button");
+    btnIcs.type = "button"; btnIcs.className = "btn-ics";
+    btnIcs.textContent = "📅 Descargar .ics";
+    btnIcs.title = "Evento de calendario con alerta un día antes";
+    btnIcs.onclick = () => descargarIcsPago(p);
+    alerta.appendChild(btnIcs);
+    cont.appendChild(alerta);
+  }
   const caja = document.createElement("div");
   caja.className = "resumen-arriba";
   caja.appendChild(tablaComprasResumen(
@@ -986,8 +1073,8 @@ function rejillaKpis() {
 async function cargarCatalogos(silencioso) {
   try {
     const [a, b] = await Promise.all([
-      fetch("catalogo.json?v=20261231g", { cache: "no-store" }).then(r => r.json()),
-      fetch("tarjetas.json?v=20261231g", { cache: "no-store" }).then(r => r.json()),
+      fetch("catalogo.json?v=20270101b", { cache: "no-store" }).then(r => r.json()),
+      fetch("tarjetas.json?v=20270101b", { cache: "no-store" }).then(r => r.json()),
     ]);
     catalogo = a; tarjetasCat = b;
   } catch (e) { /* sin catálogo, Mi dinero sigue igual */ }
@@ -1109,11 +1196,353 @@ function tituloSeccion(cont, texto, sub) {
     p.textContent = sub; cont.appendChild(p); }
 }
 
+
+/* ---------- Buscar alternativas: datos del libro cargado ----------
+   PAGOS sale de pagos(); SUELDO/INVERSIONES/SOFIPO se leen de las
+   hojas tal cual: fila que nombra UPB/UVEG/IMSS (o la fuente) y su
+   monto en esa fila. Si no se localiza, se dice; no se inventa. */
+function montoEnHojas(nombresHoja, regexNombre, regexPref) {
+  if (!libro) return null;
+  for (const nombreHoja of nombresHoja) {
+    const hoja = libro.hojas.find(h => h.nombre === nombreHoja);
+    if (!hoja) continue;
+    const est = estructura(hoja);
+    const filas = {};
+    for (const coord of Object.keys(hoja.celdas)) {
+      const f = coordFila(coord);
+      (filas[f] = filas[f] || []).push(coord);
+    }
+    for (const [fila, coords] of Object.entries(filas)) {
+      const textos = coords.map(c => valorActual(nombreHoja, c))
+        .filter(v => v && v.t === "s").map(v => String(v.v));
+      if (!regexNombre.test(textos.join(" "))) continue;
+      let mejor = null;
+      for (const coord of coords) {
+        const v = valorActual(nombreHoja, coord);
+        if (!v || v.t !== "n" || v.esFecha) continue;
+        const monto = Number(v.v);
+        if (!(monto > 100) || monto > 10000000) continue;
+        const encabezado = est.encabezados[coordCol(coord)] || "";
+        const enc = normalizarTexto(encabezado);
+        if (/fecha|tasa|porcent|%|dia|ano|anual/.test(enc)) continue;
+        let puntos = 0;
+        if (regexPref && regexPref.test(enc)) puntos += 10;
+        if (/neto/.test(enc)) puntos += 5;
+        if (/sueldo|ingreso|monto|saldo|capital|invertido|total|pago/.test(enc))
+          puntos += 2;
+        if (/bruto/.test(enc)) puntos -= 3;
+        if (!mejor || puntos > mejor.puntos
+            || (puntos === mejor.puntos && monto < mejor.monto))
+          mejor = { monto: redondearCentavos(monto), puntos,
+            hoja: nombreHoja, fila: +fila, encabezado,
+            etiqueta: textos.join(" · ") };
+      }
+      if (mejor) return mejor;
+    }
+  }
+  return null;
+}
+function datosAlternativasDelLibro() {
+  const faltantes = [];
+  const ingresos = [];
+  const defs = [
+    ["UPB", /\bUPB\b|Bicentenario/i, /quincen|neto/, "quincenal", 15],
+    ["UVEG", /\bUVEG\b/i, /quincen|neto/, "quincenal", 15],
+    ["IMSS", /\bIMSS\b/i, /mensual|neto|pension/, "mensual", 30],
+  ];
+  for (const [nombre, rx, pref, periodicidad, dia] of defs) {
+    const hallado = montoEnHojas(["SUELDO"], rx, pref);
+    if (hallado) ingresos.push({ nombre, monto: hallado.monto,
+      periodicidad, dia, fuente: "SUELDO fila " + hallado.fila
+        + (hallado.encabezado ? " · " + hallado.encabezado : "") });
+    else faltantes.push("sueldo " + nombre
+      + " no localizado en la hoja SUELDO");
+  }
+  const fuentes = FUENTES_ALTERNATIVAS.map(f => ({ ...f }));
+  // Confirmar Mifel/OpenBank contra catalogo.json si ya cargo.
+  if (catalogo) for (const f of fuentes) {
+    const inst = catalogo.instituciones.find(i =>
+      normalizarTexto(i.nombre).includes(normalizarTexto(
+        f.nombre.replace(" DepGar", ""))));
+    const prod = inst && (inst.productos || [])
+      .find(x => x.tasa === f.tasa && !x.plazoDias);
+    if (prod) { f.producto = prod.nombre; f.tope = prod.tope || null;
+      f.excedente = prod.excedente; f.tipo = inst.tipo || f.tipo;
+      f.minimo = prod.minimo || 0;
+      f.requiereCondicion = !!prod.requiereCondicion;
+      f.condiciones = prod.condiciones || f.condiciones;
+      f.vigencia = prod.vigencia || f.vigencia;
+      f.verificado = inst.verificado || f.verificado;
+      f.origenDato = "catalogo.json"; }
+  }
+  for (const f of fuentes) {
+    const rx = new RegExp(f.nombre.replace(" DepGar", ""), "i");
+    const saldo = montoEnHojas(["INVERSIONES", "SOFIPO"], rx,
+      /saldo|capital|invertido|monto/);
+    f.saldo = saldo ? saldo.monto : null;
+    f.saldoFuente = saldo ? saldo.hoja + " fila " + saldo.fila : "";
+    if (!saldo) faltantes.push("saldo de " + f.nombre
+      + " no localizado en INVERSIONES/SOFIPO");
+  }
+  const pendientes = libro ? pagos().filter(x => !x.pagado) : [];
+  const sinFecha = pendientes.filter(x => x.pago === null).length;
+  if (sinFecha) faltantes.push(sinFecha
+    + " pago(s) de PAGOS sin fecha: no entraron a la cobertura");
+  const meta = libro ? resumenMeta() : null;
+  const sep = resumenComprasMsi(compras, msi);
+  return { ingresos, fuentes, faltantes,
+    gastos: { gastadoMinimos: meta ? meta.gastado : 0,
+      metaMinimos: meta ? meta.meta : 0,
+      faltaMinimos: meta ? meta.falta : 0,
+      normales: sep.normales.cantidad,
+      recurrentesMes: sep.recurrentes.cantidad,
+      msiMensualidad: sep.msi.mensualidad, msiTotal: sep.msi.total,
+      procesosPendientes: sep.procesos.pendientes },
+    pagos: pendientes.filter(x => x.pago !== null)
+      .map(x => { const info = infoMinimo(x);
+        return { nombre: x.nombre, monto: x.monto,
+          montoBase: x.montoBase, arrastrado: x.deltaPendiente,
+          corte: x.corte !== null ? fechaIsoDeSerial(x.corte) : null,
+          gastado: info.gastadoTotal, minimo: info.minimo,
+          faltaMinimo: info.empieza ? 0 : (info.falta || 0),
+          fecha: fechaIsoDeSerial(x.pago) }; }) };
+}
+function lineaProductoAlt(x) {
+  if (!x) return "sin producto con tasa en el catálogo";
+  let t = esc(x.nombre) + " · " + esc(x.producto) + " · ";
+  t += x.variable
+    ? "rendimiento variable, no estimado · " + esc(x.minimoTexto || "")
+    : x.tasaEfectiva + "% anual efectivo para " + dinero(x.monto)
+      + (x.plazoDias ? " a " + x.plazoDias + " días" : " a la vista")
+      + (x.tope ? " (tasa alta hasta " + dinero(x.tope)
+          + (x.excedente !== null && x.excedente !== undefined
+              ? ", excedente " + x.excedente + "%" : ", excedente consultar")
+          + ")" : "")
+      + (x.minimo ? " · mínimo " + dinero(x.minimo) : "")
+      + " · ganancia aprox. 30 días " + dinero(x.ganancia30)
+      + (x.gananciaPlazo !== null && x.gananciaPlazo !== undefined
+          ? " · al plazo " + dinero(x.gananciaPlazo) : "");
+  if (x.vencida) t += " · ⚠️ vigencia vencida según su texto, no entra a opciones";
+  if (x.condiciones) t += "<br>Condiciones/costos: " + esc(x.condiciones);
+  if (x.costos) t += "<br>Costos: " + esc(x.costos);
+  if (x.vigencia) t += "<br>Vigencia: " + esc(x.vigencia);
+  t += " [" + esc(x.origenDato || "")
+    + (x.verificado ? " · verificado " + esc(x.verificado)
+        : " · sin fecha en catálogo") + "]";
+  return t;
+}
+function bloqueComparativaAlt(r) {
+  const c = r.comparativa;
+  if (!c) return "";
+  let html = "<b>Comparativa con " + dinero(c.montoComparar)
+    + " (lo libre, o la cantidad si todo es reserva)</b>"
+    + '<p class="suave">Catálogo de instituciones: '
+    + esc(c.fechaCatalogo || "sin fecha")
+    + " · tarjetas: " + esc(c.fechaTarjetas || "sin fecha")
+    + ". Tasas antes de impuestos; ganancia neta aprox. con ISR "
+    + "provisional. Una vigencia vencida se marca y no entra a "
+    + "las 3 opciones.</p>";
+  for (const cat of c.categorias) {
+    html += '<div class="suave" style="font-size:13px"><b>'
+      + esc(cat.etiqueta) + "</b>"
+      + "<br>A la vista: " + lineaProductoAlt(cat.vista)
+      + "<br>A plazo: " + lineaProductoAlt(cat.plazo)
+      + (cat.nota ? "<br>" + esc(cat.nota) : "") + "</div>";
+  }
+  html += '<div class="suave" style="font-size:13px"><b>GBM</b><br>'
+    + lineaProductoAlt({ ...c.gbm, monto: c.gbm.montoLibre,
+        variable: true })
+    + (c.gbm.catalogo.length
+        ? "<br>En catálogo: " + c.gbm.catalogo
+            .map(x => lineaProductoAlt(x)).join("<br>")
+        : "")
+    + "<br>" + (c.gbm.entraEnAmarillo
+        ? "Entra solo en la opción amarilla, con lo libre."
+        : "No entra en las opciones: no hay libre suficiente sin romper la cobertura.")
+    + "</div>";
+  const t = c.tarjetas;
+  html += '<div class="suave" style="font-size:13px"><b>Tarjetas: '
+    + "promos/cashback/CAT</b> (" + t.total + " en catálogo, "
+    + t.sinAnualidad + " sin anualidad, " + t.totalPromos
+    + " promos de capturas)<br>" + esc(t.nota);
+  for (const x of t.mejoresCashback)
+    html += "<br>Cashback: " + esc(x.nombre) + " " + x.pct + "% en "
+      + esc(x.categoria)
+      + (x.topeMes ? " (tope " + dinero(x.topeMes) + "/mes)" : "")
+      + " · anualidad: " + esc(x.anualidadTexto)
+      + " · " + esc(x.catTexto)
+      + (x.vigenciaPromo ? " · vigencia: " + esc(x.vigenciaPromo) : "")
+      + (x.vencida ? " · ⚠️ vencida según su texto" : "")
+      + " [verificado " + esc(x.verificado) + "]";
+  for (const x of t.promos)
+    html += "<br>Promo: " + (x.pct === null ? "cashback" : x.pct + "%")
+      + " " + esc(x.comercio) + " con " + esc(x.tarjeta)
+      + " (" + esc(x.categoria) + ") · " + esc(x.titulo)
+      + " · vigencia: " + esc(x.vigencia)
+      + (x.vencida ? " · ⚠️ vencida según su texto" : "")
+      + "<br>Condiciones: " + esc(x.condiciones)
+      + " [" + esc(x.fuente) + "]";
+  if (t.menorCat)
+    html += "<br>Menor CAT del catálogo: " + esc(t.menorCat.nombre)
+      + " · " + esc(t.menorCat.catTexto)
+      + " · anualidad: " + esc(t.menorCat.anualidadTexto)
+      + " [verificado " + esc(t.menorCat.verificado) + "]";
+  html += "</div>";
+  return html;
+}
+function seccionAlternativas(cont) {
+  const caja = document.createElement("div"); caja.className = "tarjeta";
+  caja.innerHTML = "<h3 style=\"margin-top:0\">🔎 Buscar alternativas</h3>"
+    + '<p class="suave">Pon una cantidad y te doy 3 opciones '
+    + "semáforo (🟢 mejor, 🟡 media, 🔴 tercera) con tu libro "
+    + "(PAGOS, SUELDO, INVERSIONES, SOFIPO) y los catálogos: "
+    + "prioridad cobertura, primero se reserva a la vista lo que "
+    + "vence antes de tu quincena (UPB/UVEG quincenales día 15 y "
+    + "fin de mes; IMSS mensual día 30) y solo lo libre va a plazo "
+    + "o a GBM fracción extranjera. Compara SOFIPOs, bancos, "
+    + "SOFOM/SOFOLES, tarjetas, promos, tasas, plazo y costos con "
+    + "su fecha. Fuentes: Mifel 10%, Klar DepGar 13%, OpenBank 13%.</p>";
+  const fila = document.createElement("div"); fila.className = "fila-alt";
+  const input = document.createElement("input");
+  input.type = "number"; input.step = "0.01"; input.min = "0";
+  input.inputMode = "decimal"; input.className = "campo-num";
+  input.placeholder = "Cantidad ($)";
+  input.value = cantidadAlternativas;
+  input.oninput = () => { cantidadAlternativas = input.value; };
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "principal";
+  btn.textContent = "Buscar alternativas";
+  btn.onclick = async () => {
+    const cantidad = Number(input.value);
+    if (!(cantidad > 0)) {
+      estado("Pon la cantidad para buscar alternativas."); return;
+    }
+    cantidadAlternativas = input.value;
+    if (!catalogo || !tarjetasCat) await cargarCatalogos(true);
+    const datos = datosAlternativasDelLibro();
+    if (!libro) datos.faltantes.unshift(
+      "sin tu libro cargado no hay PAGOS/SUELDO que cubrir");
+    resultadoAlternativas = buscarAlternativas({
+      cantidad, hoyIso: hoyIso(), pagos: datos.pagos,
+      ingresos: datos.ingresos, fuentes: datos.fuentes,
+      gastos: datos.gastos, catalogo, tarjetasCatalogo: tarjetasCat,
+      faltantes: datos.faltantes });
+    resultadoAlternativas.ingresos = datos.ingresos;
+    contadorAlternativas++;
+    pintarTodo(false);
+  };
+  fila.appendChild(input); fila.appendChild(btn);
+  caja.appendChild(fila);
+  const r = resultadoAlternativas;
+  if (r) {
+    let html = "<p><b>Para " + dinero(r.cantidad) + ":</b> reserva "
+      + dinero(r.reserva) + " para pagos · libre " + dinero(r.libre)
+      + "</p>";
+    if (r.ingresos && r.ingresos.length)
+      html += '<p class="suave">Sueldos de tu hoja SUELDO: '
+        + r.ingresos.map(i => esc(i.nombre) + " " + dinero(i.monto)
+            + (i.periodicidad === "quincenal"
+                ? " quincenal (15 y fin de mes)"
+                : " mensual (día " + i.dia + ")")
+            + " [" + esc(i.fuente) + "]").join(" · ") + "</p>";
+    if (r.eventos.length)
+      html += '<p class="suave">Próximos ingresos: '
+        + r.eventos.slice(0, 4).map(x => esc(x.nombre) + " "
+            + dinero(x.monto) + " el "
+            + esc(fechaIsoBonita(x.fecha))).join(" · ") + "</p>";
+    html += '<p class="suave">Fuentes: ' + r.fuentes.map(f =>
+      esc(f.nombre) + " " + f.tasa + "%"
+      + (f.saldo !== null && f.saldo !== undefined
+          ? " · saldo " + dinero(f.saldo) + " (" + esc(f.saldoFuente) + ")"
+          : " · saldo no localizado")
+      + " [" + esc(f.origenDato) + "]").join(" · ") + "</p>";
+    if (r.compromisos) {
+      const pv = r.compromisos.porVencer, g = r.compromisos.gastos;
+      html += '<p class="suave">Pagos por vencer: vencidos '
+        + dinero(pv.vencidos) + " · en 7 días " + dinero(pv.en7Dias)
+        + " · en 30 días " + dinero(pv.en30Dias) + " · total "
+        + dinero(pv.total) + " (" + pv.conteo + " pagos)"
+        + " · arrastrado en PAGOS " + dinero(r.compromisos.arrastrado)
+        + " (" + r.compromisos.arrastradosConteo + " con delta)"
+        + "<br>Gastos: gastado de mínimos " + dinero(g.gastadoMinimos)
+        + " de " + dinero(g.metaMinimos) + " · faltan "
+        + dinero(g.faltaMinimos) + " de mínimos · compras normales "
+        + dinero(g.normales) + " · recurrentes " + dinero(g.recurrentesMes)
+        + "/mes · MSI " + dinero(g.msiMensualidad) + "/mes (total "
+        + dinero(g.msiTotal) + ")"
+        + "<br>" + esc(r.compromisos.nota) + "</p>";
+    }
+    if (r.cobertura.length) {
+      html += "<b>Cobertura de pagos por vencimiento</b>"
+        + r.cobertura.slice(0, 8).map(x =>
+          '<div class="suave" style="font-size:13px">'
+          + (x.cubierto ? "🟢" : x.faltaTrasCantidad > 0 ? "🔴" : "🟡")
+          + " " + esc(x.nombre) + " " + dinero(x.monto) + " · vence "
+          + esc(fechaIsoBonita(x.fecha))
+          + (x.vencido ? " (vencido)" : "")
+          + (x.corte ? " · corte " + esc(fechaIsoBonita(x.corte)) : "")
+          + (x.arrastrado ? " · arrastrado " + dinero(x.arrastrado)
+              + " (base " + dinero(x.montoBase) + ")" : "")
+          + (x.gastado !== null && x.gastado !== undefined
+              ? " · gastado " + dinero(x.gastado)
+                + (x.minimo ? " / mínimo " + dinero(x.minimo)
+                    + (x.faltaMinimo ? ", faltan " + dinero(x.faltaMinimo) : "")
+                  : "") : "")
+          + " · acumulado " + dinero(x.acumulado)
+          + " · sueldos hasta ahí " + dinero(x.ingresosHasta)
+          + (x.cubierto ? " · cubierto con sueldos"
+              : " · faltan " + dinero(x.falta)
+                + (x.faltaTrasCantidad > 0
+                    ? " (ni con esta cantidad: faltan "
+                      + dinero(x.faltaTrasCantidad) + ")"
+                    : " (se cubre con la reserva)"))
+          + "</div>").join("")
+        + (r.cobertura.length > 8
+            ? '<div class="suave" style="font-size:13px">+ '
+              + (r.cobertura.length - 8) + " pago(s) más</div>" : "");
+    }
+    const iconosAlt = { verde: "🟢", amarillo: "🟡", rojo: "🔴" };
+    r.opciones.forEach((o, i) => {
+      html += '<div class="opcion-alt ' + esc(o.nivel)
+        + (o.mejor ? " mejor" : "") + '">'
+        + "<b" + (o.mejor ? ' class="mejor-subrayada"' : "") + ">"
+        + iconosAlt[o.nivel] + " Opción " + (o.puesto || i + 1)
+        + (o.mejor ? " · ⭐ Mejor" : o.nivel === "amarillo"
+            ? " · Media" : " · Tercera") + ": "
+        + esc(o.titulo) + "</b>"
+        + '<div class="suave">' + esc(o.motivo)
+        + "<br>Cobertura: reserva " + dinero(o.cobertura.reserva)
+        + " · libre " + dinero(o.cobertura.libre)
+        + (o.cobertura.cubrePagos ? " · pagos cubiertos con reserva + sueldos"
+            : " · ⚠️ ni con esta cantidad alcanza: faltan "
+              + dinero(o.cobertura.faltaTrasCantidad))
+        + "</div>"
+        + o.partes.map(x => '<div class="suave">'
+            + esc(x.uso) + ": " + dinero(x.monto) + " en "
+            + lineaProductoAlt(x) + "</div>").join("")
+        + "<div><b>Ganancia conocida aprox. 30 días: "
+        + dinero(o.gananciaConocida30) + "</b> (neta aprox. con ISR "
+        + "provisional"
+        + (o.tieneVariable
+            ? "; la parte GBM es variable y no va estimada" : "")
+        + ")</div></div>";
+    });
+    html += bloqueComparativaAlt(r);
+    if (r.faltantes.length)
+      html += '<p class="suave">⚠️ Sin inventar: '
+        + r.faltantes.map(esc).join(" · ") + ".</p>";
+    const res = document.createElement("div"); res.innerHTML = html;
+    caja.appendChild(res);
+  }
+  cont.appendChild(caja);
+}
+
 /* ---------- Inicio igualito a la app ---------- */
 function vistaInicio(cont) {
   if (!libro) {
     tituloSeccion(cont, "🏠 Inicio",
       "Entra con tu Google y elige INV_IA_LM.xlsx para ver tus saldos y pagos urgentes, igual que en la aplicación.");
+    seccionAlternativas(cont);
     return;
   }
   const tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
@@ -1145,12 +1574,9 @@ function vistaInicio(cont) {
       () => irA("PAGOS")],
     ["🛒","Compras", (() => {
         const meta = resumenMeta();
-        return meta.faltan === 0 ? "🟢 mínimos logrados"
-          : meta.falta > 0
-            ? (meta.nivel === "rojo" ? "🔴 faltan " : "🟡 faltan ")
-              + dinero(meta.falta)
-            : (meta.nivel === "rojo" ? "🔴 " : "🟡 ")
-              + "faltan compras de $50 en Revolut";
+        return meta.faltan === 0 ? "✅ ✓ mínimos cumplidos"
+          : meta.falta > 0 ? "🔴 faltan " + dinero(meta.falta)
+            : "🔴 faltan compras de $50 en Revolut";
       })(), "#F5C542",
       () => { modulo = "compras"; pintarTodo(false); window.scrollTo(0, 0); }],
     ["💰","Inversiones", kpis[0].valor, "#3ECF8E", () => irA("INVERSIONES")],
@@ -1174,6 +1600,7 @@ function vistaInicio(cont) {
     cuad.appendChild(b);
   }
   cont.appendChild(cuad);
+  seccionAlternativas(cont);
   cont.appendChild(bannerMejorTarjeta());
   cont.appendChild(listaTarjetasOrdenadas());
   const pendientes = pagos().filter(p => !p.pagado);
@@ -1473,11 +1900,46 @@ function hoyIso() {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
     + "-" + String(d.getDate()).padStart(2, "0");
 }
+
+function formatoUltima(u) {
+  // Jose: ese renglon dice solo «$550 Totalplay», sin palabras de mas.
+  if (!u.tarjeta && normalizarTexto(u.concepto) === "totalplay")
+    return "$" + Number(u.cantidad).toLocaleString("es-MX",
+      { maximumFractionDigits: 2 }) + " Totalplay";
+  const tarjeta = nombreCortoTarjeta(u.tarjeta) || "Sin tarjeta";
+  const concepto = u.concepto || (u.tipo === "msi" ? "MSI"
+    : u.tipo === "proceso" ? "Proceso" : "Compra");
+  if (u.tipo === "msi")
+    return tarjeta + " · " + concepto + " · "
+      + dinero(u.mensualidad) + "/mes · total " + dinero(u.total)
+      + " · " + fechaIsoBonita(u.fecha) + " · MSI a " + u.meses
+      + " meses (faltan " + u.mesesFaltantes + ")";
+  if (u.tipo === "proceso")
+    return tarjeta + " · " + concepto + " · " + dinero(u.cantidad)
+      + " · " + fechaIsoBonita(u.fecha) + " · Proceso "
+      + u.estadoProceso
+      + (u.origen || u.destino
+          ? " · " + (u.origen || tarjeta) + " → " + (u.destino || "—")
+          : "");
+  return tarjeta + " · " + concepto + " · " + dinero(u.cantidad)
+    + " · " + fechaIsoBonita(u.fecha) + " · "
+    + (u.tipo === "recurrente" ? "Recurrente" : "Normal");
+}
+function cambiarEstadoProcesoUI(c, estado) {
+  if (estadoProcesoDe(c) === estado) return;
+  const r = cambiarEstadoProceso(c, estado);
+  compras = compras.map(x => x.id === c.id ? r.compra : x);
+  opsPendientes.push(r.op);
+  pintarTodo();
+  guardarAhora();
+}
 function vistaCompras(cont) {
   tituloSeccion(cont, "🛒 Compras",
     "Gasto mínimo forzoso mensual por tarjeta: gastado de mínimo, "
     + "lo que falta y fecha límite. Al guardar una compra cuenta "
-    + "para el avance, se suma sola a Pagos y se sube a tu INV_IA_LM.");
+    + "para el avance, se suma sola a Pagos y se sube a tu "
+    + "INV_IA_LM. El proceso/autocompra cuenta para el mínimo "
+    + "pero no suma deuda a Pagos.");
   if (!libro) {
     const p = document.createElement("p"); p.className = "suave";
     p.textContent = "Entra con tu Google y abre tu INV_IA_LM.xlsx "
@@ -1486,18 +1948,79 @@ function vistaCompras(cont) {
     return;
   }
   const activas = compras.filter(c => !c.borrada);
-  const gastadoTotal = activas.reduce((a, c) => a + (Number(c.cantidad) || 0), 0);
+  const gastadoTotal = activas.filter(c => !esProceso(c))
+    .reduce((a, c) => a + (Number(c.cantidad) || 0), 0);
   const meta = resumenMeta();
+  const sep = resumenComprasMsi(compras, msi);
   const resumen = document.createElement("div"); resumen.className = "tarjeta";
   resumen.innerHTML = "<b>Meta de mínimos: gastado " + dinero(meta.gastado)
     + " de " + dinero(meta.meta) + "</b> · "
-    + (meta.faltan === 0 ? "🟢 mínimos logrados"
-        : meta.falta > 0 ? "faltan " + dinero(meta.falta)
-          + " en " + meta.faltan + " tarjeta(s)"
-        : "faltan compras de $50 en Revolut")
-    + "<br>Gastado en compras (total): " + dinero(gastadoTotal)
-    + " · " + activas.length + " compra(s)";
+    + (meta.faltan === 0
+        ? '<span class="cumplido">✅ ✓ mínimos cumplidos</span>'
+        : meta.falta > 0 ? '<span class="pendiente-rojo">🔴 faltan '
+            + dinero(meta.falta) + " en " + meta.faltan
+            + " tarjeta(s)</span>"
+        : '<span class="pendiente-rojo">🔴 faltan compras de $50 '
+            + "en Revolut</span>")
+    + "<br>Normales: " + dinero(sep.normales.cantidad)
+    + " · " + sep.normales.conteo + " compra(s)"
+    + "<br>MSI: " + dinero(sep.msi.mensualidad) + "/mes"
+    + " · " + sep.msi.conteo + " MSI"
+    + "<br>Procesos: " + dinero(sep.procesos.cantidad)
+    + " · " + sep.procesos.conteo + " (" + sep.procesos.pendientes
+    + " pendiente(s), " + sep.procesos.completadas + " completada(s), "
+    + sep.procesos.retornadas + " retornada(s))"
+    + " · cuentan para el mínimo, no suman deuda"
+    + "<br>Recurrentes: " + dinero(sep.recurrentes.cantidad)
+    + "/mes · " + sep.recurrentes.conteo;
   cont.appendChild(resumen);
+
+  // Un solo renglon de botones chiquitos: dictar, fijar, agregar.
+  const filaAcciones = document.createElement("div");
+  filaAcciones.className = "fila-acciones-compras";
+  const Reconocimiento0 = window.SpeechRecognition
+    || window.webkitSpeechRecognition;
+  const btnDictar = document.createElement("button");
+  btnDictar.type = "button"; btnDictar.className = "btn-chiquito";
+  btnDictar.textContent = "🎤";
+  btnDictar.title = Reconocimiento0 ? "Dictar compra"
+    : "Dictado no disponible en este navegador: escribe en Captura rápida";
+  btnDictar.setAttribute("aria-label", btnDictar.title);
+  btnDictar.disabled = !Reconocimiento0;
+  btnDictar.onclick = () => dictarCompra();
+  const btnFijar = document.createElement("button");
+  btnFijar.type = "button";
+  btnFijar.className = "btn-chiquito" + (comprasFijada ? " activa" : "");
+  btnFijar.textContent = "📌";
+  btnFijar.title = "Fijar Compras: al abrir o recargar la web "
+    + "entras directo a Compras";
+  btnFijar.setAttribute("aria-label", btnFijar.title);
+  btnFijar.onclick = () => {
+    comprasFijada = !comprasFijada;
+    localStorage.setItem("misInversionesComprasFijada",
+      comprasFijada ? "1" : "0");
+    estado(comprasFijada
+      ? "📌 Compras fijada: al abrir o recargar entrarás directo aquí."
+      : "📌 Compras ya no está fijada: al abrir entrarás a Inicio.");
+    pintarTodo(false);
+  };
+  const btnMas = document.createElement("button");
+  btnMas.type = "button"; btnMas.className = "btn-chiquito";
+  btnMas.textContent = "➕";
+  btnMas.title = "Agregar: normal, MSI o proceso (un solo formulario)";
+  btnMas.setAttribute("aria-label", btnMas.title);
+  btnMas.onclick = () => abrirEditorUnico("normal",
+    { tarjeta: filtroCompraTarjeta, fecha: hoyIso() });
+  filaAcciones.appendChild(btnDictar);
+  filaAcciones.appendChild(btnFijar);
+  filaAcciones.appendChild(btnMas);
+  const notaFijar = document.createElement("span");
+  notaFijar.className = "suave"; notaFijar.style.fontSize = "12px";
+  notaFijar.textContent = comprasFijada
+    ? "📌 fijada: entras directo a Compras"
+    : "📌 fija Compras al abrir · ➕ normal/MSI/proceso";
+  filaAcciones.appendChild(notaFijar);
+  cont.appendChild(filaAcciones);
 
   // Captura rapida: texto dictado pegado o escrito.
   const captura = document.createElement("div");
@@ -1528,62 +2051,47 @@ function vistaCompras(cont) {
       abrirEditorMinimo(r.tarjeta, r.cantidad, aviso,
         { diaLimite: r.diaLimite, diaInicio: r.diaInicio });
     else
-      abrirEditorCompra(null, r, "Revisa tu compra", aviso);
+      abrirEditorUnico("normal", r, null, aviso);
   };
   filaCaptura.appendChild(btnRevisar);
-  const Reconocimiento = window.SpeechRecognition
-    || window.webkitSpeechRecognition;
-  if (Reconocimiento) {
-    const btnVoz = document.createElement("button");
-    btnVoz.type = "button"; btnVoz.className = "secundario";
-    btnVoz.textContent = "🎤 Dictar";
-    btnVoz.onclick = () => {
-      const rec = new Reconocimiento();
-      rec.lang = "es-MX"; rec.interimResults = false;
-      rec.onresult = ev => {
-        texto.value = ev.results[0][0].transcript;
-        capturaTexto = texto.value;
-        btnRevisar.click();
-      };
-      rec.onerror = () => estado("No se pudo dictar; pega o escribe el texto.");
-      rec.start();
-      estado("Escuchando… di tu compra.");
-    };
-    filaCaptura.appendChild(btnVoz);
-  }
   captura.appendChild(filaCaptura);
+  function dictarCompra() {
+    const Reconocimiento = window.SpeechRecognition
+      || window.webkitSpeechRecognition;
+    if (!Reconocimiento) {
+      estado("Dictado no disponible en este navegador; "
+        + "pega o escribe el texto."); return;
+    }
+    const rec = new Reconocimiento();
+    rec.lang = "es-MX"; rec.interimResults = false;
+    rec.onresult = ev => {
+      texto.value = ev.results[0][0].transcript;
+      capturaTexto = texto.value;
+      btnRevisar.click();
+    };
+    rec.onerror = () => estado("No se pudo dictar; pega o escribe el texto.");
+    rec.start();
+    estado("Escuchando… di tu compra.");
+  }
   cont.appendChild(captura);
 
-  const btnAgregar = document.createElement("button");
-  btnAgregar.type = "button"; btnAgregar.className = "principal";
-  btnAgregar.textContent = "➕ Agregar compra";
-  btnAgregar.onclick = () => abrirEditorCompra(null,
-    { tarjeta: filtroCompraTarjeta, cantidad: null, concepto: "",
-      fecha: hoyIso() }, "Agregar compra", "");
-  cont.appendChild(btnAgregar);
-
-  // Ultimas 5 compras agregadas, en pequeno: tarjeta, cantidad
-  // y fecha, mas reciente primero.
-  const ultimas = activas.slice()
-    .sort((a, b) => (b.cuando || 0) - (a.cuando || 0)
-      || String(b.fecha).localeCompare(String(a.fecha)))
-    .slice(0, 5);
+  // Ultimas 5 por agregado: tarjeta/concepto/cantidad/fecha/tipo,
+  // con MSI (mensualidad/meses) y procesos (estado) incluidos.
+  const ultimas = ultimasCompras(compras, msi, 5);
   const cajaUltimas = document.createElement("div");
   cajaUltimas.className = "tarjeta";
   cajaUltimas.innerHTML = "<b>Últimas compras agregadas</b>"
     + (ultimas.length
-      ? ultimas.map(c => '<div class="suave" style="font-size:13px">'
-          + esc(nombreCortoTarjeta(c.tarjeta) || "Sin tarjeta") + "  "
-          + dinero(c.cantidad) + "  ·  "
-          + esc(fechaIsoBonita(c.fecha)) + "</div>").join("")
+      ? ultimas.map(u => '<div class="suave" style="font-size:13px">'
+          + esc(formatoUltima(u)) + "</div>").join("")
       : '<div class="suave" style="font-size:13px">'
           + "Todavía no agregas compras.</div>");
   cont.appendChild(cajaUltimas);
 
   // Botoncitos por tarjeta de PAGOS: total compras, deuda y semaforo.
   tituloSeccion(cont, "💳 Por tarjeta",
-    "Toca una para ver solo sus compras. 🟢 mínimo logrado · "
-    + "🟡 en camino · 🔴 falta y la fecha límite está cerca.");
+    "Toca una para ver solo sus compras. ✅ ✓ verde = mínimo "
+    + "cumplido · 🔴 rojo = pendiente.");
   const botoncitos = document.createElement("div");
   botoncitos.className = "botoncitos";
   const btnTodas = document.createElement("button");
@@ -1627,6 +2135,39 @@ function vistaCompras(cont) {
       pintarTodo(false);
     };
     envoltorio.appendChild(b);
+    const grupo = grupoSemillaDe(p.nombre);
+    if (grupo && grupo.claves.includes("uala")) {
+      const procesosUala = compras.filter(c => esProceso(c)
+          && !c.borrada && estadoProcesoDe(c) !== "retornada"
+          && (c.tarjeta === p.nombre
+            || coincidenNombresTarjeta(c.tarjeta, p.nombre)
+            || coincidenNombresTarjeta(c.origen, p.nombre)))
+        .sort((a, b) => (b.cuando || 0) - (a.cuando || 0));
+      const proc = procesosUala[0];
+      const nota = document.createElement("div");
+      nota.className = "suave"; nota.style.fontSize = "12px";
+      nota.textContent = proc
+        ? "🔄 Proceso " + estadoProcesoDe(proc) + ": "
+          + dinero(proc.cantidad) + " " + (proc.origen || p.nombre)
+          + " → " + (proc.destino || "—")
+        : "🔄 Sin proceso de Ualá: agrégalo con ➕ (tipo Proceso).";
+      envoltorio.appendChild(nota);
+      if (proc) {
+        const filaProc = document.createElement("div");
+        filaProc.className = "acciones-compra";
+        for (const [estadoProc, etiqueta] of
+            [["completada", "✅ Completada"],
+             ["retornada", "↩ Retornada"]]) {
+          const bp = document.createElement("button");
+          bp.type = "button"; bp.className = "secundario";
+          bp.textContent = etiqueta;
+          bp.disabled = estadoProcesoDe(proc) === estadoProc;
+          bp.onclick = () => cambiarEstadoProcesoUI(proc, estadoProc);
+          filaProc.appendChild(bp);
+        }
+        envoltorio.appendChild(filaProc);
+      }
+    }
     const btnMinimo = document.createElement("button");
     btnMinimo.type = "button"; btnMinimo.className = "btn-minimo";
     btnMinimo.textContent = info.minimo
@@ -1637,14 +2178,16 @@ function vistaCompras(cont) {
   }
   cont.appendChild(botoncitos);
 
+  seccionProcesos(cont);
   seccionMsi(cont);
 
   // Lista de compras (filtrada si tocaste una tarjeta).
   const nombres = nombresPagos();
-  const visibles = activas.filter(c => !filtroCompraTarjeta
+  const visibles = activas.filter(c => !esProceso(c)
+      && (!filtroCompraTarjeta
       || c.tarjeta === filtroCompraTarjeta
       || (coincidenNombresTarjeta(c.tarjeta, filtroCompraTarjeta)
-          && !nombres.includes(c.tarjeta)))
+          && !nombres.includes(c.tarjeta))))
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))
       || (b.cuando || 0) - (a.cuando || 0));
   tituloSeccion(cont,
@@ -1698,7 +2241,7 @@ function vistaCompras(cont) {
   }
   if (!visibles.length)
     rej.innerHTML = '<p class="suave">Todavía no hay compras aquí. '
-      + "Agrega la primera con captura rápida o con ➕ Agregar compra.</p>";
+      + "Agrega la primera con captura rápida o con ➕.</p>";
   cont.appendChild(rej);
 }
 
@@ -1721,6 +2264,269 @@ function selectTarjetas(valorActual) {
   sel.value = valorActual || "";
   return sel;
 }
+
+function seccionProcesos(cont) {
+  tituloSeccion(cont, "🔄 Procesos / autocompras",
+    "🔴 pendiente · ✅ completada/retornada. Cuentan para el mínimo "
+    + "de su tarjeta pero NO suman deuda a Pagos; cambiar el "
+    + "estado tampoco suma. Se fusionan y sincronizan igual "
+    + "que las compras.");
+  const nombres = nombresPagos();
+  const visibles = compras.filter(c => esProceso(c) && !c.borrada
+      && (!filtroCompraTarjeta || c.tarjeta === filtroCompraTarjeta
+        || (coincidenNombresTarjeta(c.tarjeta, filtroCompraTarjeta)
+            && !nombres.includes(c.tarjeta))))
+    .sort((a, b) => (b.cuando || 0) - (a.cuando || 0)
+      || String(b.fecha).localeCompare(String(a.fecha)));
+  const rej = document.createElement("div"); rej.className = "rejilla";
+  for (const c of visibles) {
+    const est = estadoProcesoDe(c);
+    const d = document.createElement("div"); d.className = "registro";
+    d.innerHTML = '<div class="cab"><span class="nombre">'
+      + (est === "pendiente" ? "🔴 " : "✅ ")
+      + esc(c.concepto || "Proceso") + '</span><span class="monto">'
+      + dinero(c.cantidad) + "</span></div>"
+      + '<div class="campos">'
+      + '<div class="campo"><span class="k">Estado</span><span class="'
+      + (est === "pendiente" ? "pendiente-rojo" : "cumplido") + '">'
+      + (est === "pendiente" ? "🔴 pendiente" : "✅ " + est)
+      + "</span></div>"
+      + '<div class="campo"><span class="k">Origen → destino</span><span>'
+      + esc(c.origen || c.tarjeta || "—") + " → "
+      + esc(c.destino || "—") + "</span></div>"
+      + '<div class="campo"><span class="k">Tarjeta</span><span>'
+      + esc(c.tarjeta || "sin tarjeta") + "</span></div>"
+      + '<div class="campo"><span class="k">Fecha</span><span>'
+      + esc(fechaIsoBonita(c.fecha)) + "</span></div></div>";
+    const acciones = document.createElement("div");
+    acciones.className = "acciones-compra";
+    for (const [estadoProc, etiqueta] of
+        [["completada", "✅ Completada"], ["retornada", "↩ Retornada"]]) {
+      const bp = document.createElement("button");
+      bp.type = "button"; bp.className = "secundario";
+      bp.textContent = etiqueta;
+      bp.disabled = est === estadoProc;
+      bp.onclick = () => cambiarEstadoProcesoUI(c, estadoProc);
+      acciones.appendChild(bp);
+    }
+    d.appendChild(acciones);
+    const acciones2 = document.createElement("div");
+    acciones2.className = "acciones-compra";
+    const btnEditar = document.createElement("button");
+    btnEditar.type = "button"; btnEditar.className = "secundario";
+    btnEditar.textContent = "✎ Editar";
+    btnEditar.onclick = () => abrirEditorUnico("proceso", c, c);
+    const btnBorrar = document.createElement("button");
+    btnBorrar.type = "button"; btnBorrar.className = "btn-borrar";
+    btnBorrar.textContent = "🗑 Borrar";
+    btnBorrar.onclick = () => {
+      if (!confirm("¿Borrar este proceso de " + dinero(c.cantidad)
+          + " (" + (c.origen || c.tarjeta) + " → " + (c.destino || "—")
+          + ")? No suma deuda: borrarlo solo quita su avance del "
+          + "mínimo y se subirá a tu Drive.")) return;
+      const r = borrarCompra(c);
+      compras = compras.map(x => x.id === c.id ? r.compra : x);
+      opsPendientes.push(r.op);
+      pintarTodo();
+      guardarAhora();
+    };
+    acciones2.appendChild(btnEditar);
+    acciones2.appendChild(btnBorrar);
+    d.appendChild(acciones2);
+    rej.appendChild(d);
+  }
+  if (!visibles.length)
+    rej.innerHTML = '<p class="suave">Todavía no hay procesos'
+      + (filtroCompraTarjeta ? " con " + esc(filtroCompraTarjeta) : "")
+      + ". Agrega uno con ➕ y tipo Proceso.</p>";
+  cont.appendChild(rej);
+}
+
+/* Unico formulario ➕: normal / MSI / proceso en el mismo editor. */
+function abrirEditorUnico(tipoInicial, datos, existente, aviso) {
+  datos = datos || {};
+  const ed = $("editor"); ed.innerHTML = "";
+  const h2 = document.createElement("h2");
+  h2.textContent = existente ? "Editar proceso" : "➕ Agregar";
+  ed.appendChild(h2);
+  const sub = document.createElement("p"); sub.className = "suave";
+  sub.textContent = (aviso ? aviso + " " : "")
+    + "Un solo formulario: elige Normal, MSI o Proceso. Normal y "
+    + "MSI se suman una sola vez a Pagos; el proceso cuenta para "
+    + "el mínimo pero no suma deuda. Todo se sube a tu INV_IA_LM.";
+  ed.appendChild(sub);
+  const selTipo = campoEditorCompra(ed, "Tipo",
+    document.createElement("select"));
+  selTipo.innerHTML = '<option value="normal">Normal</option>'
+    + '<option value="msi">MSI (meses sin intereses)</option>'
+    + '<option value="proceso">Proceso / autocompra</option>';
+  selTipo.value = tipoInicial || "normal";
+  selTipo.disabled = !!existente;
+  const selTarjeta = campoEditorCompra(ed, "Tarjeta",
+    selectTarjetas(datos.tarjeta || filtroCompraTarjeta || ""));
+  const inConcepto = campoEditorCompra(ed, "Concepto",
+    document.createElement("input"));
+  inConcepto.type = "text"; inConcepto.value = datos.concepto || "";
+  inConcepto.placeholder = "qué fue…";
+  const inFecha = campoEditorCompra(ed, "Fecha",
+    document.createElement("input"));
+  inFecha.type = "date"; inFecha.value = datos.fecha || hoyIso();
+
+  const secNormal = document.createElement("div"); ed.appendChild(secNormal);
+  const inCantidad = campoEditorCompra(secNormal, "Cantidad ($)",
+    document.createElement("input"));
+  inCantidad.type = "number"; inCantidad.step = "0.01";
+  inCantidad.min = "0"; inCantidad.inputMode = "decimal";
+  inCantidad.value = datos.cantidad == null ? "" : datos.cantidad;
+
+  const secMsi = document.createElement("div"); ed.appendChild(secMsi);
+  const inTotal = campoEditorCompra(secMsi, "Total MSI ($)",
+    document.createElement("input"));
+  inTotal.type = "number"; inTotal.step = "0.01"; inTotal.min = "0";
+  inTotal.inputMode = "decimal";
+  inTotal.value = datos.total == null ? "" : datos.total;
+  const inMeses = campoEditorCompra(secMsi, "Meses",
+    document.createElement("input"));
+  inMeses.type = "number"; inMeses.step = "1"; inMeses.min = "1";
+  inMeses.inputMode = "numeric";
+  inMeses.value = datos.meses == null ? "" : datos.meses;
+  const inMensualidad = campoEditorCompra(secMsi, "Mensualidad ($)",
+    document.createElement("input"));
+  inMensualidad.type = "number"; inMensualidad.step = "0.01";
+  inMensualidad.min = "0"; inMensualidad.inputMode = "decimal";
+  inMensualidad.value = datos.mensualidad == null ? "" : datos.mensualidad;
+  let mensualidadTocada = datos.mensualidad != null;
+  inMensualidad.addEventListener("input",
+    () => { mensualidadTocada = true; });
+  const recalcular = () => {
+    if (!mensualidadTocada && Number(inTotal.value) > 0
+        && Number(inMeses.value) >= 1)
+      inMensualidad.value = redondearCentavos(
+        Number(inTotal.value) / Number(inMeses.value));
+  };
+  inTotal.addEventListener("input", recalcular);
+  inMeses.addEventListener("input", recalcular);
+  const inFaltantes = campoEditorCompra(secMsi, "Meses faltantes",
+    document.createElement("input"));
+  inFaltantes.type = "number"; inFaltantes.step = "1";
+  inFaltantes.min = "0"; inFaltantes.inputMode = "numeric";
+  inFaltantes.value = datos.mesesFaltantes == null
+    ? "" : datos.mesesFaltantes;
+
+  const secProceso = document.createElement("div");
+  ed.appendChild(secProceso);
+  const inCantidadP = campoEditorCompra(secProceso, "Cantidad ($)",
+    document.createElement("input"));
+  inCantidadP.type = "number"; inCantidadP.step = "0.01";
+  inCantidadP.min = "0"; inCantidadP.inputMode = "decimal";
+  inCantidadP.value = datos.cantidad == null ? "" : datos.cantidad;
+  const inOrigen = campoEditorCompra(secProceso, "Origen",
+    document.createElement("input"));
+  inOrigen.type = "text";
+  inOrigen.value = datos.origen || datos.tarjeta || "";
+  inOrigen.placeholder = "de dónde sale (ej. UALA-9274-F)";
+  const inDestino = campoEditorCompra(secProceso, "Destino",
+    document.createElement("input"));
+  inDestino.type = "text"; inDestino.value = datos.destino || "";
+  inDestino.placeholder = "a dónde llega";
+  inDestino.setAttribute("list", "destinos-proceso");
+  const listaDestinos = document.createElement("datalist");
+  listaDestinos.id = "destinos-proceso";
+  listaDestinos.innerHTML = nombresPagos()
+    .map(n => '<option value="' + esc(n) + '">').join("");
+  secProceso.appendChild(listaDestinos);
+  const selEstado = campoEditorCompra(secProceso, "Estado del proceso",
+    document.createElement("select"));
+  selEstado.innerHTML = '<option value="pendiente">🔴 pendiente</option>'
+    + '<option value="completada">✅ completada</option>'
+    + '<option value="retornada">↩ retornada</option>';
+  selEstado.value = estadoProcesoDe(datos);
+  selTarjeta.addEventListener("change", () => {
+    if (!inOrigen.value) inOrigen.value = selTarjeta.value;
+  });
+
+  const filaBotones = document.createElement("div");
+  filaBotones.className = "fila-botones";
+  const cancelar = document.createElement("button");
+  cancelar.className = "secundario"; cancelar.type = "button";
+  cancelar.textContent = "Cancelar";
+  cancelar.onclick = cerrarEditor;
+  const guardar = document.createElement("button");
+  guardar.className = "principal"; guardar.type = "button";
+  guardar.textContent = "💾 Guardar y subir";
+  const pintarTipo = () => {
+    secNormal.style.display = selTipo.value === "normal" ? "" : "none";
+    secMsi.style.display = selTipo.value === "msi" ? "" : "none";
+    secProceso.style.display = selTipo.value === "proceso" ? "" : "none";
+    validar();
+  };
+  const validar = () => {
+    const base = !!selTarjeta.value && !!inFecha.value;
+    guardar.disabled = !base || (selTipo.value === "normal"
+      ? !(Number(inCantidad.value) > 0)
+      : selTipo.value === "msi"
+      ? !(Number(inTotal.value) > 0) || !(Number(inMeses.value) >= 1)
+        || !(Number(inMensualidad.value) > 0)
+        || inFaltantes.value === ""
+        || !(Number(inFaltantes.value) >= 0)
+        || Number(inFaltantes.value) > Number(inMeses.value)
+      : !(Number(inCantidadP.value) > 0)
+        || !inOrigen.value.trim() || !inDestino.value.trim());
+  };
+  for (const c of [selTipo, selTarjeta, inFecha, inCantidad, inTotal,
+      inMeses, inMensualidad, inFaltantes, inCantidadP, inOrigen,
+      inDestino, selEstado])
+    c.addEventListener("input", () => { pintarTipo(); });
+  selTipo.addEventListener("change", pintarTipo);
+  guardar.onclick = () => {
+    if (selTipo.value === "msi") {
+      const r = crearMsi({ tarjeta: selTarjeta.value,
+        concepto: inConcepto.value.trim(),
+        total: Number(inTotal.value), meses: Number(inMeses.value),
+        mensualidad: Number(inMensualidad.value),
+        mesesFaltantes: Number(inFaltantes.value),
+        fecha: inFecha.value });
+      msi = msi.concat([r.msi]);
+      opsPendientes.push(r.op);
+    } else if (selTipo.value === "proceso") {
+      const datosP = { tipo: "proceso", tarjeta: selTarjeta.value,
+        cantidad: Number(inCantidadP.value),
+        concepto: inConcepto.value.trim(), fecha: inFecha.value,
+        estadoProceso: selEstado.value,
+        origen: inOrigen.value.trim(), destino: inDestino.value.trim() };
+      const r = existente ? editarCompra(existente, datosP)
+        : crearCompra(datosP);
+      compras = existente
+        ? compras.map(x => x.id === existente.id ? r.compra : x)
+        : compras.concat([r.compra]);
+      opsPendientes.push(r.op);
+    } else {
+      const r = crearCompra({ tipo: "normal",
+        tarjeta: selTarjeta.value, cantidad: Number(inCantidad.value),
+        concepto: inConcepto.value.trim(), fecha: inFecha.value });
+      compras = compras.concat([r.compra]);
+      opsPendientes.push(r.op);
+      const rec = generarRecurrentesVencidos(compras,
+        comprasAplicadas, hoyIso());
+      compras = rec.compras;
+      for (const op of rec.ops)
+        if (!opsPendientes.some(o => o.opId === op.opId))
+          opsPendientes.push(op);
+    }
+    capturaTexto = "";
+    cerrarEditor();
+    modulo = "compras";
+    pintarTodo();
+    guardarAhora();
+  };
+  filaBotones.appendChild(cancelar);
+  filaBotones.appendChild(guardar);
+  ed.appendChild(filaBotones);
+  pintarTipo();
+  $("fondo-editor").classList.add("abierto");
+  editorAbierto = { compra: true };
+}
+
 function seccionMsi(cont) {
   tituloSeccion(cont, "🧾 Meses sin intereses (MSI)",
     "Precargados: Mercado Pago MP-3624-F $3,089.62/mes (ya con el "
@@ -1732,14 +2538,10 @@ function seccionMsi(cont) {
     + "borras uno, solo se ajusta la diferencia. Al guardar un "
     + "MSI nuevo se suma solo su mensualidad de este ciclo a "
     + "Pagos, una vez; no el total.");
-  const btnAgregar = document.createElement("button");
-  btnAgregar.type = "button"; btnAgregar.className = "principal";
-  btnAgregar.textContent = "➕ Agregar MSI";
-  btnAgregar.onclick = () => abrirEditorMsi(null,
-    { tarjeta: filtroCompraTarjeta, concepto: "", total: null, meses: null,
-      mensualidad: null, mesesFaltantes: null, fecha: hoyIso() },
-    "Agregar MSI");
-  cont.appendChild(btnAgregar);
+  const notaMas = document.createElement("p"); notaMas.className = "suave";
+  notaMas.textContent = "Para agregar un MSI toca ➕ arriba y elige "
+    + "tipo MSI (un solo formulario para normal, MSI y proceso).";
+  cont.appendChild(notaMas);
   const nombres = nombresPagos();
   const visibles = msi.filter(m => !m.borrada
       && (!filtroCompraTarjeta || m.tarjeta === filtroCompraTarjeta
@@ -1992,8 +2794,8 @@ function abrirEditorMinimo(nombre, cantidadInicial, aviso, fechasIniciales) {
   ed.appendChild(h2);
   const sub = document.createElement("p"); sub.className = "suave";
   sub.textContent = (aviso ? aviso + " " : "")
-    + "🟢 logrado · 🟡 en camino · 🔴 falta y la fecha límite está "
-    + "cerca. Las compras cuentan desde el inicio del ciclo de la "
+    + "✅ ✓ verde = mínimo cumplido · 🔴 rojo = pendiente. "
+    + "Las compras cuentan desde el inicio del ciclo de la "
     + "tarjeta. Se guarda en tu INV_IA_LM y se sincroniza con la app.";
   ed.appendChild(sub);
   const selTarjeta = campoEditorCompra(ed, "Tarjeta",
@@ -2162,6 +2964,20 @@ function tarjetaPago(p) {
     + '<div class="campo"><span class="k">🛒 Compras:</span> <span>'
     + dinero(info.gastadoTotal) + " gastado</span></div></div>";
   b.appendChild(lineaSemaforo(p));
+  if (!p.pagado && p.pago !== null && diasPara(p.pago) === 1) {
+    const alerta = document.createElement("div");
+    alerta.className = "pendiente-rojo";
+    alerta.textContent = "🔔 Alerta: paga mañana";
+    b.appendChild(alerta);
+  }
+  if (!p.pagado && p.pago !== null) {
+    const btnIcs = document.createElement("button");
+    btnIcs.type = "button"; btnIcs.className = "btn-ics";
+    btnIcs.textContent = "📅 .ics (alerta 1 día antes)";
+    btnIcs.onclick = ev => { ev.stopPropagation();
+      descargarIcsPago(p); };
+    b.appendChild(btnIcs);
+  }
   const btnMinimo = document.createElement("button");
   btnMinimo.type = "button"; btnMinimo.className = "btn-minimo";
   btnMinimo.textContent = info.minimo
@@ -2284,7 +3100,8 @@ function claveVista() {
   return [versionDatos, modulo, subMi, subInv, vistaActual, busqueda,
     filtroTipo, filtroTarjetas, busquedaCat, busquedaTar, montoCalc,
     diasCalc, modoCalc, aceptarCond, filtroCompraTarjeta,
-    libro ? 1 : 0, catalogo ? 1 : 0, tarjetasCat ? 1 : 0].join("|");
+    libro ? 1 : 0, catalogo ? 1 : 0, tarjetasCat ? 1 : 0,
+    comprasFijada ? 1 : 0, contadorAlternativas].join("|");
 }
 function pintarVista() {
   const cont = $("vista");
@@ -2560,7 +3377,8 @@ async function cargarInterno(conservarVista) {
     filtroCompraTarjeta = dondeIba.filtroCompraTarjeta;
     capturaTexto = dondeIba.capturaTexto;
   } else {
-    vistaActual = "Resumen"; subMi = "Resumen"; modulo = "inicio";
+    vistaActual = "Resumen"; subMi = "Resumen";
+    modulo = comprasFijada ? "compras" : "inicio";
     busqueda = "";
   }
   ultimaActualizacion = Date.now();
